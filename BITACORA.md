@@ -28,3 +28,11 @@
 
   1. Los subtítulos automáticos venían sin puntuación y con errores ("dama y down" por "DAM y DAW").
      Resolución: frases cortadas por pausas y un glosario con las correcciones claras.
+
+## Cursos · 28/11/2026
+
+- Plan de trabajo de Astra con esfuerzo alto, conservado en [agents/cursos-instrucciones.md](agents/cursos-instrucciones.md). Implementación y pruebas con **GPT-6.2 Sol**, esfuerzo alto, en **Codex Desktop**. Se utilizó para conectar el catálogo Java con un contrato JavaScript, comprobar la persistencia y verificar los casos de concurrencia en el repositorio.
+- Se actualizaron las referencias de `origin` y se incorporó el catálogo del PR #8 en `Cursos` por avance rápido hasta `be3f5c2`. `git fetch` necesitó autorización de escritura en `.git` y, tras concederla, terminó correctamente.
+- Cursos entrega la inscripción, «Mis cursos», el temario, la reanudación de vídeo y shorts y el avance confirmado por Lección o Test. El agente de interfaz conecta ese contrato a Inicio y a la cuadrícula de Cursos, implementa la navegación y el reproductor, y comprueba el flujo con una mano en el teléfono. Quedan documentados la [API y el recorrido para Expo Go](src/cursos/README.md).
+- Se eligió AsyncStorage porque aún no había almacenamiento compartido. Guarda por alumno y curso, con marcadores independientes por modo y escrituras serializadas por inscripción. El catálogo se consume empaquetado y las operaciones del alumno tienen un coste de inferencia de 0 € por alumno y mes. La preparación del catálogo se contabiliza una vez por vídeo. [Ficha del segmentador](agents/segmentador.md) · [Hipótesis de costes](SPEC.md#9-coste)
+- Node exige indicar el tipo del JSON que Metro importa directamente. Se resolvió en el cargador de pruebas, con el catálogo generado intacto. Pasaron nueve pruebas en Node 22.23.1 con la red desactivada, incluidas la reapertura desde disco, la separación entre alumnos, los marcadores obsoletos y las escrituras concurrentes. El ejemplo reabrió Java en la lección 1.1, segundo 42. La verificación del almacenamiento nativo queda en el recorrido de integración en Expo Go.
