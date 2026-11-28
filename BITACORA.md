@@ -19,7 +19,7 @@
 
 ## Catálogo · 28/11/2026
 
-- Hemos generado el catálogo de los 15 vídeos del curso de Java: 4 módulos, 15 lecciones, 72 apartados y 185 shorts de 30–90 s, en `src/data/`.
+- Hemos generado el catálogo de los 15 vídeos del curso de Java: 4 módulos, 15 lecciones, 72 apartados, 185 tramos de 30–90 s (destino de las preguntas) y 51 shorts con los momentos importantes de cada lección, en `src/data/`.
 - Lo ha hecho un agente (Claude Opus en T3 Code) a partir de los subtítulos de YouTube. Andrés ha validado el esquema, el temario y los tramos.
 - Los shorts son marcas de tiempo sobre el vídeo de YouTube, así que no hay que cortar ni subir vídeo.
 - Gasto: unos 17,8 M de tokens en total (≈ 1,2 M por vídeo, casi todo lectura de caché). Se hace una vez por vídeo, no por alumno.

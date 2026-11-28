@@ -22,9 +22,15 @@ Trabajó en un pipeline local, fuera de este repo: Python con un CLI `pipeline i
    - **Inventado:** no encontraron nada.
    - **Corregido:** había 10 puntos que arreglar: datos que estaban en el tramo de al lado, cortes a mitad de idea y "ejercicio" donde el profesor dice "expresión".
 6. **Revisión humana.** Generó un informe por lección con cada tramo: título, inicio–fin con enlace a YouTube, y primera y última frase. Andrés lo revisó.
-7. **Export.** Escribió `src/data/` en la rama Catalogo y lo comprobó con un script de Node:
+7. **Selección de shorts.** Al principio cada tramo era un short, así que los 185 cubrían el vídeo entero. Se cambió para que los shorts sean solo los momentos importantes:
+   - **Investigación:** en un hilo aparte propuso qué es un momento importante y una rúbrica para puntuarlo. Se apoyó en los principios de señalización y segmentación de Mayer, el efecto del ejemplo resuelto y la práctica de recuperación. Comprobó que el mapa de calor "Más vistos" de YouTube no servía: solo lo tenía 1 de los 15 vídeos. Andrés validó la rúbrica y un piloto de 10 shorts en tres lecciones.
+   - **Selección:** con esa rúbrica eligió los shorts de las otras 12 lecciones, por índice de frase y siempre dentro de un tramo. Cada short lleva un tipo de momento (`kind`), un título y un `reason` para el alumno.
+   - **Verificación:** cuatro subagentes compararon cada título, `reason` y límite con el texto del clip. No encontraron nada inventado. Se corrigieron 17 puntos: rangos ampliados para que entrara el contexto y matices del texto.
+   - **Resultado:** 51 shorts en lugar de 185, entre 1 y 6 por lección y de duración variable. Los 185 tramos siguen igual, como destino de las preguntas (`schemaVersion` 2).
+8. **Export.** Escribió `src/data/` en la rama Catalogo y lo comprobó con un script de Node:
    - funcionan todos los helpers;
    - los 185 tramos duran entre 30 y 90 s y quedan dentro de su vídeo;
+   - cada uno de los 51 shorts queda dentro de su tramo;
    - los índices de frase existen;
    - cargan las 15 transcripciones.
 

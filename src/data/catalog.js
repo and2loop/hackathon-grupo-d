@@ -13,14 +13,32 @@ import manifest from './manifest.json';
  */
 
 /**
- * @typedef {Object} Segment  Tramo del vídeo: es el short y el destino de una pregunta fallada.
+ * @typedef {Object} Segment  Tramo del vídeo: destino de una pregunta fallada ("ver el tramo que lo explica").
  * @property {string} id          Id estable: apartado + letra, p. ej. "1.2.1-a".
  * @property {number} start       Inicio en segundos enteros (modo virtual: redondeado hacia abajo).
  * @property {number} end         Fin en segundos enteros (modo virtual: redondeado hacia arriba).
  * @property {[number, number]} sentences  Primera y última frase de la transcripción (índices).
  * @property {string} title       Título; sale solo de lo que se dice en el vídeo.
  * @property {string} explanation Resumen; sale solo de lo que se dice en el vídeo.
- * @property {boolean} isShort    false si dura < 30 s: sirve de destino de preguntas pero no sale en shorts.
+ */
+
+/**
+ * @typedef {'rule'|'definition'|'pitfall'|'contrast'|'worked-example'|'why'|'analogy'|'takeaway'} ShortKind
+ *   Tipo de momento: regla, definición, error típico, contraste A/B, ejemplo resuelto, porqué,
+ *   analogía o conclusión.
+ */
+
+/**
+ * @typedef {Object} Short  Momento importante de la lección: un subtramo de UN solo tramo.
+ *   Modo virtual: se reproduce el vídeo de YouTube entre start y end.
+ * @property {string} id          Id estable: id del tramo + "-s", p. ej. "1.2.2-e-s" (como mucho uno por tramo).
+ * @property {string} segmentId   Tramo que lo contiene ("ver completo" y enlace con las preguntas).
+ * @property {number} start       Inicio en segundos enteros (>= start del tramo).
+ * @property {number} end         Fin en segundos enteros (<= end del tramo).
+ * @property {[number, number]} sentences  Primera y última frase (dentro de las del tramo).
+ * @property {string} title       Título; sale solo de lo que se dice en el clip.
+ * @property {ShortKind} kind
+ * @property {string} reason      Se muestra al alumno: una frase con lo que se lleva, solo de lo que se dice en el clip.
  */
 
 /**
@@ -47,6 +65,7 @@ import manifest from './manifest.json';
  * @property {{youtubeId: string, duration: number}} video   duration en segundos.
  * @property {string} transcript         Ruta relativa a src/data (p. ej. "transcripts/1.2.json").
  * @property {Section[]} sections
+ * @property {Short[]} shorts            Selección de momentos importantes, en orden de vídeo (1–6 por lección).
  * @property {Question[]} questions
  */
 
@@ -85,6 +104,7 @@ export const course = manifest.course;
 // Índices para búsquedas rápidas (se construyen una vez al importar).
 const lessonsById = new Map();
 const segmentsById = new Map();
+const shortsById = new Map();
 for (const module of course.modules) {
   for (const lesson of module.lessons) {
     lessonsById.set(lesson.id, { lesson, module });
@@ -92,6 +112,9 @@ for (const module of course.modules) {
       for (const segment of section.segments) {
         segmentsById.set(segment.id, { segment, section, lesson, module });
       }
+    }
+    for (const short of lesson.shorts) {
+      shortsById.set(short.id, { short, lesson, module });
     }
   }
 }
@@ -153,12 +176,40 @@ export function getSegments(lessonId) {
 }
 
 /**
- * Shorts de una lección: los tramos con isShort, en orden.
+ * Shorts de una lección, en orden de vídeo.
  * @param {string} lessonId
- * @returns {Segment[]}
+ * @returns {Short[]}
  */
 export function getShorts(lessonId) {
-  return getSegments(lessonId).filter((segment) => segment.isShort);
+  return findLesson(lessonId)?.shorts ?? [];
+}
+
+/**
+ * Short por id, con su lección y módulo.
+ * @param {string} shortId  P. ej. "1.2.2-e-s".
+ * @returns {{short: Short, lesson: Lesson, module: Module}|undefined}
+ */
+export function findShort(shortId) {
+  return shortsById.get(shortId);
+}
+
+/**
+ * Todos los shorts del curso, en orden de curso y de vídeo, con el id de su lección (para un feed).
+ * @returns {Array<Short & {lessonId: string}>}
+ */
+export function getAllShorts() {
+  return course.modules.flatMap((module) =>
+    module.lessons.flatMap((lesson) => lesson.shorts.map((short) => ({ ...short, lessonId: lesson.id }))),
+  );
+}
+
+/**
+ * Tramo completo que contiene un short: para "ver completo" y para enseñar su explanation.
+ * @param {Short} short
+ * @returns {Segment|undefined}
+ */
+export function getShortSegment(short) {
+  return findSegment(short.segmentId)?.segment;
 }
 
 /**

@@ -6,7 +6,7 @@ La app nunca procesa vídeo: solo lee estos ficheros.
 
 | Fichero | Qué es |
 |---|---|
-| `manifest.json` | Curso → módulos → lecciones → apartados → tramos. Unos 96 KB, va empaquetado en la app (no hace falta red). |
+| `manifest.json` | Curso → módulos → lecciones → apartados → tramos, y los shorts de cada lección. Unos 112 KB, va empaquetado en la app (no hace falta red). |
 | `transcripts/<lección>.json` | Transcripción por frases de cada lección (`1.1.json` … `4.3.json`). Se cargan solo cuando se piden. |
 | `catalog.js` | Tipos documentados con JSDoc y helpers. **Importad siempre desde aquí**, no el JSON directamente. |
 
@@ -23,7 +23,7 @@ El curso no traía temario; el nuestro es este:
 | 3 · Instrucciones y estructuras de control en pseudocódigo | 3.1 Instrucciones · 3.2 Alternativas (SI) · 3.3 Bucles y MIENTRAS · 3.4 Ejercicio: multiplicar sumando · 3.5 REPETIR-MIENTRAS · 3.6 PARA |
 | 4 · Ejercicios y seguimiento de algoritmos | 4.1 Ejercicios resueltos · 4.2 Seguimiento de algoritmos · 4.3 Bucles anidados |
 
-En total: 4 módulos, 15 lecciones, 72 apartados y 185 tramos.
+En total: 4 módulos, 15 lecciones, 72 apartados, 185 tramos y 51 shorts.
 
 ## Cómo se organiza
 
@@ -32,14 +32,15 @@ course
 └── modules[]            id "1"            Módulo: agrupa vídeos por tema
     └── lessons[]        id "1.2"          Lección = UN vídeo de YouTube (video.youtubeId, video.duration)
         ├── sections[]   id "1.2.1"        Apartado del temario dentro del vídeo
-        │   └── segments[] id "1.2.1-a"    Tramo: trozo del vídeo de 30–90 s = un short
+        │   └── segments[] id "1.2.1-a"    Tramo: trozo del vídeo de 30–90 s, destino de las preguntas
+        ├── shorts[]     id "1.2.1-b-s"    Momento importante: un trozo de UN tramo (1–6 por lección)
         ├── transcript   "transcripts/1.2.json"
         └── questions[]  (vacío por ahora)  Cada pregunta apunta a un tramo con segmentId
 ```
 
 - **Ids estables.** Un tramo es el id del apartado más una letra (`1.2.1-a`, `1.2.1-b`). Se pueden guardar en el progreso del alumno.
 - **Tiempos en segundos.** `start` y `end` son enteros. Para mostrarlos, usad `secondsToMMSS(s)`, que devuelve "MM:SS".
-- **Contenido fiel.** `title` y `explanation` de cada tramo salen solo de lo que se dice en ese trozo del vídeo.
+- **Contenido fiel.** `title` y `explanation` de cada tramo, y `title` y `reason` de cada short, salen solo de lo que se dice en ese trozo del vídeo.
 - **Qué falta.** No hay `code` ni `highlight` como en los mocks antiguos de Shorts: de una transcripción no se puede sacar código fiable.
 - **Huecos entre tramos.** Las introducciones ("en este vídeo veremos…") y los cierres de cada vídeo no tienen tramo, pero sí están en el vídeo completo.
 
@@ -48,7 +49,12 @@ course
 **Lección.** Con `findLesson(id)` tenéis el título, la duración y los apartados. Con `getNextLesson(id)`, la siguiente lección.
 El vídeo completo se reproduce con su `video.youtubeId`.
 
-**Shorts.** `getShorts(lessonId)` devuelve los tramos con `isShort: true`, en orden. Ahora mismo son todos.
+**Shorts.** No son el vídeo troceado entero: son una **selección de los momentos importantes** de cada lección
+(una definición o regla clave, un contraste, un error típico, un ejemplo resuelto, una analogía…).
+`getShorts(lessonId)` devuelve los de una lección en orden de vídeo, y `getAllShorts()` todos los del curso, para un feed.
+Cada short tiene `title`, `kind` (tipo de momento) y `reason`, una frase para el alumno con lo que se lleva; se puede mostrar debajo del vídeo.
+Su duración es variable: dura lo que dura la idea, y siempre cabe dentro de un tramo (`segmentId`).
+Para un botón de "ver completo", `getShortSegment(short)` devuelve ese tramo, con su `explanation`.
 El modo es `virtual`, así que no hay mp4: cada short es el mismo vídeo de YouTube reproducido entre `start` y `end`.
 Con `react-native-youtube-iframe`:
 
@@ -65,7 +71,7 @@ const short = getShorts('3.3')[0];
   play
   initialPlayerParams={{ start: short.start, end: short.end, controls: false, modestbranding: true }}
 />
-// Debajo: short.title y short.explanation.
+// Debajo: short.title y short.reason. "Ver completo": getShortSegment(short).
 ```
 
 **Test.** Cada pregunta lleva `segmentId`, no un timestamp. Si el alumno falla, `getQuestionTarget(question)` devuelve el tramo al que mandarlo:
@@ -83,7 +89,10 @@ La transcripción sale de los subtítulos automáticos de YouTube: no tiene punt
 | `course`, `catalog` | El curso y el manifest completo |
 | `findLesson(lessonId)` / `findModuleOfLesson(lessonId)` | La lección / su módulo |
 | `findSegment(segmentId)` | `{ segment, section, lesson, module }` |
-| `getSegments(lessonId)` / `getShorts(lessonId)` | Todos los tramos / solo los shorts |
+| `getSegments(lessonId)` / `getShorts(lessonId)` | Los tramos / los shorts de una lección |
+| `findShort(shortId)` | `{ short, lesson, module }` |
+| `getAllShorts()` | Todos los shorts del curso en orden, cada uno con su `lessonId` |
+| `getShortSegment(short)` | El tramo completo que contiene el short |
 | `getQuestionTarget(question)` | El tramo que explica una pregunta |
 | `getNextLesson(lessonId)` | La lección siguiente (o `undefined`) |
 | `loadTranscript(lessonId)` | La transcripción (carga perezosa) |
@@ -93,4 +102,4 @@ La transcripción sale de los subtítulos automáticos de YouTube: no tiene punt
 ## Si hay que cambiar algo
 
 Pedid el cambio en el pipeline (temario, tramos, títulos) y que vuelva a exportar: si se edita el JSON a mano, se pierde en la siguiente exportación.
-Si cambia la forma de los datos, sube `schemaVersion` (ahora vale 1).
+Si cambia la forma de los datos, sube `schemaVersion` (ahora vale 2: los shorts pasaron de ser todos los tramos con `isShort` a una lista `shorts` aparte).
