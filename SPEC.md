@@ -104,8 +104,7 @@
   - https://www.youtube.com/watch?v=AVEU8AEZ5YE&list=PLG1qdjD__qH6ULjW5iN8E45m5nkaCNbUu&index=19
   - https://www.youtube.com/watch?v=QRDePHN91UY&list=PLG1qdjD__qH6ULjW5iN8E45m5nkaCNbUu&index=20
 
-  Las transcripciones saldrán de la IA WhisperX.
-
+  Las transcripciones saldrán de YouTube sean manuales o automáticas. Si es el segundo caso, el agente se encargará de corregir y crear un propio diccionario para detectar errores con mayor velocidad.
 ## 9. Coste
 
   ### Hipótesis

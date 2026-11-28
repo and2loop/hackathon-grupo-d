@@ -16,3 +16,45 @@
   2. Encaje del tutor digital sin caer en el "típico chatbot": El cliente pidió ir más allá de un chat genérico y garantizar la privacidad de menores bajo el RGPD.
      Resolución:
        Acotamos el tutor únicamente al contexto del temario mediante IDs anónimos (sin datos personales) usando una IA en local para que no salgan datos de la empresa,, y priorizamos los tests dinámicos con salto directo al segundo exacto del fallo en el vídeo. 
+
+## Catálogo · 28/11/2026
+
+- Hemos generado el catálogo de los 15 vídeos del curso de Java: 4 módulos, 15 lecciones, 72 apartados, 185 tramos de 30–90 s (destino de las preguntas) y 51 shorts con los momentos importantes de cada lección, en `src/data/`.
+- Lo ha hecho un agente (Claude Opus en T3 Code) a partir de los subtítulos de YouTube. Andrés ha validado el esquema, el temario y los tramos.
+- Los shorts son marcas de tiempo sobre el vídeo de YouTube, así que no hay que cortar ni subir vídeo.
+- Gasto: unos 17,8 M de tokens en total (≈ 1,2 M por vídeo, casi todo lectura de caché). Se hace una vez por vídeo, no por alumno.
+
+### Problemas
+
+  1. Los subtítulos automáticos venían sin puntuación y con errores ("dama y down" por "DAM y DAW").
+     Resolución: frases cortadas por pausas y un glosario con las correcciones claras.
+
+## Cursos · 28/11/2026
+
+- Plan de trabajo de Astra con esfuerzo alto, conservado en [agents/cursos-instrucciones.md](agents/cursos-instrucciones.md). Implementación y pruebas con **GPT-6.2 Sol**, esfuerzo alto, en **Codex Desktop**. Se utilizó para conectar el catálogo Java con un contrato JavaScript, comprobar la persistencia y verificar los casos de concurrencia en el repositorio.
+- Se actualizaron las referencias de `origin` y se incorporó el catálogo del PR #8 en `Cursos` por avance rápido hasta `be3f5c2`. `git fetch` necesitó autorización de escritura en `.git` y, tras concederla, terminó correctamente.
+- Cursos entrega la inscripción, «Mis cursos», el temario, la reanudación de vídeo y shorts y el avance confirmado por Lección o Test. El agente de interfaz conecta ese contrato a Inicio y a la cuadrícula de Cursos, implementa la navegación y el reproductor, y comprueba el flujo con una mano en el teléfono. Quedan documentados la [API y el recorrido para Expo Go](src/cursos/README.md).
+- Se eligió AsyncStorage porque aún no había almacenamiento compartido. Guarda por alumno y curso, con marcadores independientes por modo y escrituras serializadas por inscripción. El catálogo se consume empaquetado y las operaciones del alumno tienen un coste de inferencia de 0 € por alumno y mes. La preparación del catálogo se contabiliza una vez por vídeo. [Ficha del segmentador](agents/segmentador.md) · [Hipótesis de costes](SPEC.md#9-coste)
+- Node exige indicar el tipo del JSON que Metro importa directamente. Se resolvió en el cargador de pruebas, con el catálogo generado intacto. Pasaron nueve pruebas en Node 22.23.1 con la red desactivada, incluidas la reapertura desde disco, la separación entre alumnos, los marcadores obsoletos y las escrituras concurrentes. El ejemplo reabrió Java en la lección 1.1, segundo 42. La verificación del almacenamiento nativo queda en el recorrido de integración en Expo Go.
+
+## Inicio · 28/11/2026
+
+- Preparación de la sesión del 30/11. El plan lo hizo Astra con esfuerzo alto y quedó en Markdown. La implementación y la verificación se hicieron con **GPT-6.2 Sol** en **Codex Desktop**, con esfuerzo alto, para conectar el catálogo y el progreso al contrato JavaScript de Inicio y reproducir el recorrido sin red. [Plan de Inicio](agents/inicio-instrucciones.md)
+- Se integraron `origin/main` (`58ead12`) y `origin/Cursos` (`a1a5858`) en `Inicio`. El catálogo v2 queda intacto. Java aparece en «Explorar cursos» porque sus tres banderas editoriales están desactivadas. Inicio comparte la inscripción y el destino de «Continuar» con «Mis cursos». La interfaz conecta el saludo, la tarjeta, la navegación y el reproductor y verifica el recorrido con una mano y en 4G. [Contrato y pasos de demo en Expo Go](src/inicio/README.md)
+- Tras integrar el catálogo v2 se reprodujeron cinco fallos de Cursos. La recuperación distingue el clip de su tramo y acepta los marcadores v1 cuando existe un clip equivalente. Si el tramo salió de la selección, se conserva el progreso de vídeo válido y las lecciones completadas.
+- Pasaron 9 pruebas de Cursos y 8 de Inicio en Node 22.23.1 con `node --import ./tests/cursos/catalog-loader.mjs --test tests/cursos/cursos.test.mjs tests/inicio/inicio.test.mjs` bajo `unshare --user --map-root-user --net`. El ejemplo con almacenamiento en archivos reabrió Java en `1.1` a `00:42` de `13:09`, con `12:27` restantes, y retiró «Continuar» al finalizar. Queda la verificación del reproductor y del almacenamiento nativo tras integrar la interfaz.
+- Para las diapositivas, el segmentador preparó 51 shorts y 185 tramos a partir del contenido docente. Inicio reutiliza el catálogo en el dispositivo y consulta Cursos por el identificador opaco del alumno. Cada reanudación se resuelve localmente, con un coste adicional de inferencia de **0 € por alumno y mes**. [Medición de la preparación](agents/segmentador.md#tokens-gastados) · [Estimación de producción](SPEC.md#9-coste)
+
+## Lección · 28/11/2026
+
+- Preparación de la sesión del **30/11 a las 10:00**. Se actualizaron las referencias de `origin` y se integró `origin/Inicio` (`5e6bc9c`) desde `Lección`. El plan de GPT-6.2 Astra con esfuerzo alto ya estaba guardado en la rama. [Plan de Lección](agents/leccion-instrucciones.md)
+- Se comprobó la variante «Agrupado → 480 original → Lección 3 Acciones». Con el 71 % del tráfico móvil indicado en el reto, la ficha consulta el catálogo local y el progreso antes de montar el reproductor. Se aplicaron las condiciones del cliente sobre idioma, privacidad de menores, disponibilidad de transcripciones y ausencia de API pública. [Mockup seleccionado](https://claude.ai/artifact/U7qEFrDVgwTTJ3QfKKnrkb#agrupado-p480-22331131) · [Contrato de interfaz](src/leccion/README.md)
+- Cursos ofrecía continuar el curso y podía elegir otra lección. Se añadió una consulta de solo lectura por lección que conserva la recuperación de marcadores anteriores. Se verificó que el clip de `1.1` abre el vídeo en el segundo 128 y su tramo explicativo en el 120.
+- Pasaron **27 pruebas en Node 22.23.1** con la red aislada mediante `unshare --user --map-root-user --net`. Incluyen el guardado en `00:42` de `13:09`, la reapertura desde disco, la tolerancia a fallos de almacenamiento y una confirmación concurrente con un guardado. El cargador impide importar transcripciones en estas pruebas.
+- Lección entrega la ficha, los destinos, los checkpoints y el avance confirmado. Test gestiona el banco, las respuestas, el aprobado y el intento que se retoma tras repasar. Interfaz conecta la navegación y los eventos del reproductor. Shorts gestiona el feed. Quedan pendientes la comprobación en **Expo Go con teléfono y 4G** y la identificación de una pregunta real con su tramo para la demo. Las 15 lecciones tienen el banco vacío. La suite cubre el flujo con una pregunta aislada. [Guion de cinco minutos](src/leccion/README.md#verificación-y-demo-de-equipo-de-cinco-minutos)
+
+### Material para las diapositivas
+
+1. **Herramientas y modelos.** GPT-6.2 Astra con esfuerzo alto preparó el plan. Codex Desktop con GPT-6 implementó el contrato JavaScript y verificó el flujo compartido con Inicio y Cursos en el repositorio. Claude Opus 5.5 en T3 Code interpretó los subtítulos en contexto para localizar conceptos y momentos didácticos. El equipo validó el resultado. [Ficha del segmentador](agents/segmentador.md)
+2. **Arquitectura y valor.** Inicio y Lección comparten Cursos y el registro local por alumno. El catálogo contiene 51 clips y 185 tramos de los 15 vídeos. Un fallo abre la explicación por ID de tramo. El aprobado confirma el dominio y el segundo de vídeo permite retomar la reproducción. El segmentador recibe contenido docente y el reproductor recibe el ID público y los tiempos. [Arquitectura y datos](src/leccion/README.md#datos-privacidad-y-coste)
+3. **Coste.** Lección tiene un coste adicional de inferencia de **0 € por alumno y mes**. La preparación se reutiliza para todos los alumnos de cada vídeo. Unos **180 €/mes** de servidor para 1.200 alumnos (**0,15 €/alumno/mes**) es una hipótesis de producción de la SPEC con 20 mensajes y 4 tests mensuales por alumno. [Hipótesis de producción](SPEC.md#9-coste)
