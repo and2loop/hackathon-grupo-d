@@ -17,7 +17,7 @@
     - Gpt 6.2 Sol
     - Gpt 6.1 Terra
 
-  * Usuario: Andrés
+  ### Andrés
   * Proveedor: Anthropic
   * Modelos: 
     - Opus 5.5
