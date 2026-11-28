@@ -22,7 +22,7 @@ La variante elegida es **Agrupado → 480 original → Inicio 2 «Vídeo grande�
 
 ### Descubrimiento con el catálogo real
 
-Usa `course` de `src/data/catalog.js`. La demo contiene `java-desde-0`, con cuatro módulos y quince lecciones. El título, el canal y el número de lecciones de una tarjeta salen del catálogo. Su descripción puede ser `null`. Muestra nivel o test inicial únicamente si existe un dato editorial que lo respalde.
+Usa `course` de `src/data/catalog.js`. El reto pide de 10 a 15 vídeos de un único curso y da el catálogo por cargado (pág. 2). Los 15 vídeos de `java-desde-0`, organizados en cuatro módulos, cubren la muestra. El título, el canal y el número de lecciones de una tarjeta salen del catálogo. Su descripción puede ser `null`. Muestra nivel o test inicial únicamente si existe un dato editorial que lo respalde.
 
 Expón las agrupaciones previstas en la especificación. «Novedades» usa `isNew`, «Tendencias» usa `trending` y «Promocionados» usa `promoted`. En la muestra las tres banderas valen `false`. Para que el alumno nuevo pueda empezar, ofrece el curso sin etiqueta en «Explorar cursos» cuando queda fuera de esas tres listas. Las listas vacías se pueden ocultar. Conserva el orden editorial y excluye de descubrimiento los cursos ya inscritos. Con el catálogo actual es válido que, tras empezar Java, solo quede el bloque de continuación. Conserva intactos los JSON generados.
 
@@ -38,7 +38,17 @@ Expón una factoría desde `src/inicio/index.js`, por ejemplo `createHomeService
 
 Para construir la tarjeta, resuelve `findLesson(target.lessonId)` y lee `lesson.title` y `lesson.video.duration`. Calcula `remainingSeconds = Math.max(0, durationSeconds - positionSeconds)`. El helper `secondsToMMSS` sirve para presentar los tiempos. El ordinal de Cursos y el ID editorial de lección son datos distintos. El tiempo al final del vídeo puede ser cero aunque Lección todavía no haya confirmado que se completó. Delega en Cursos la elección de la siguiente lección.
 
-Mantén la consulta operativa sin conexión, con el catálogo empaquetado y el almacenamiento local. La reproducción de YouTube se inicia en Lección. No hace falta cargar transcripciones, crear un servidor HTTP, incorporar IA ni guardar otro historial para Inicio. Propaga los `CoursesError` con su `code` y su mensaje en español. Un `STORAGE_ERROR` debe permitir reintentar sin presentar al alumno como nuevo.
+El 71 % del tráfico de la academia llega desde el móvil (pág. 1). Para que Inicio cargue en 4G y «Continuar» funcione con una mano, devuelve en la primera consulta solo los datos de las tarjetas y usa el catálogo empaquetado y el progreso local. El reproductor se carga al abrir Lección. La plataforma de 480 carece de API pública (pág. 2). Mantén el prototipo independiente y documenta dónde se conectaría un futuro servicio de catálogo o progreso manteniendo el contrato de la pantalla.
+
+Toda la experiencia del alumno debe estar en español, incluidos los estados vacíos, los errores y el reintento. Los campos del contrato pueden seguir en inglés. Propaga los `CoursesError` con su `code` y su mensaje. Un `STORAGE_ERROR` debe permitir reintentar sin presentar al alumno como nuevo.
+
+### Qué aporta la IA y qué datos usa
+
+La idea del equipo permite volver al concepto que el alumno necesita repasar. El segmentador usó Claude Opus 5.5 en T3 Code para identificar momentos didácticos a partir de los subtítulos automáticos en español de los 15 vídeos. El equipo revisó los resultados y dejó 51 shorts y 185 tramos con identificadores estables. El 30 % de cobertura de transcripciones del enunciado describe el catálogo del cliente. La muestra de Java ya tenía subtítulos en sus 15 vídeos. Inicio aprovecha ese trabajo cuando un alumno vuelve desde Shorts y recupera la lección correcta. [Ficha del segmentador](segmentador.md)
+
+Hay alumnos menores de edad. Usa el identificador opaco para consultar el progreso en el dispositivo. El nombre para el saludo procede de la sesión y se queda en la interfaz. La consulta de Inicio y la resolución de «Continuar» deben funcionar sin transmitir nombre, correo, identificador ni historial a servicios externos. Documenta este recorrido para que el equipo pueda explicar qué datos recibió la IA al preparar el catálogo y cuáles usa la app durante el aprendizaje.
+
+El coste adicional de inferencia de Inicio es **0 € por alumno y mes**, bajo la hipótesis de que cada apertura y reanudación se resuelve localmente. Reutilizar los resultados del segmentador evita repetir ese gasto por alumno. Para el cálculo global del equipo, cita por separado el coste de preparación y la estimación de producción de `SPEC.md` §9, con sus hipótesis.
 
 ## Verificación y entrega
 
@@ -51,7 +61,7 @@ Prueba la API pública de Inicio contra el servicio real de Cursos. Reutiliza `t
 1. Un alumno nuevo ve Java en «Explorar cursos», las categorías están vacías y dos lecturas seguidas no escriben nada. Comprueba también las tres banderas activas con datos de prueba.
 2. Dos pulsaciones en «Empezar» dejan una inscripción y abren `1.1` en el segundo cero. Guarda el segundo 42 mediante Lección en esa misma lección y reabre el almacenamiento. Inicio y «Mis cursos» deben llevar a `1.1` en el segundo 42. El catálogo actual indica 789 segundos de duración y, por tanto, quedan 747. Un segundo alumno sigue viendo su propio estado.
 3. Completa `1.1` y `1.2` mediante Cursos. Al refrescar, Inicio ofrece `2.1`. Completar la última pendiente quita «Continuar». Comprueba también un último marcador solo de shorts y un marcador antiguo del catálogo anterior.
-4. Un alumno inválido, un curso desconocido y un fallo de almacenamiento producen errores distinguibles. Una consulta sin red funciona sin cargar transcripciones, reproductor ni servicios externos.
+4. Un alumno inválido, un curso desconocido y un fallo de almacenamiento producen errores distinguibles en español. Con la red desactivada, carga Inicio y resuelve «Continuar» hasta obtener la lección y el segundo guardado. Comprueba que ninguna operación solicita vídeo, transcripciones o inferencia. La reproducción de YouTube requiere conexión.
 
 Ejecuta ambas suites y anota los resultados. Si nombras la prueba `tests/inicio/inicio.test.mjs`, la orden desde la raíz es:
 
@@ -59,4 +69,6 @@ Ejecuta ambas suites y anota los resultados. Si nombras la prueba `tests/inicio/
 node --import ./tests/cursos/catalog-loader.mjs --test tests/cursos/cursos.test.mjs tests/inicio/inicio.test.mjs
 ```
 
-Entrega al agente de interfaz la ruta de importación, un ejemplo ejecutable de carga → inscripción → guardado en Lección → reanudación y la respuesta esperada al completar el curso. Registra en `BITACORA.md` la prueba ejecutada, la decisión sobre descubrimiento y cualquier ajuste de compatibilidad. Sigue `CONTRIBUTING.md` para la revisión del PR desde `Inicio`. La validación visual en móvil corresponde a la posterior integración de la pantalla.
+Entrega al agente de interfaz la ruta de importación, un ejemplo ejecutable de carga → inscripción → guardado en Lección → reanudación y la respuesta esperada al completar el curso. Para la demo de cinco minutos del equipo, deja preparado este paso reproducible en un teléfono: abre Java, guarda el segundo 42, vuelve a Inicio y pulsa «Continuar». El vídeo debe abrirse en ese punto. Quien integre la pantalla comprobará el uso con una mano y la carga en 4G.
+
+El equipo debe tener el repositorio y la bitácora al día al comenzar la sesión del 30/11 (pág. 3). Conserva estas instrucciones en Markdown y registra en `BITACORA.md` la sesión, el reparto con interfaz, las pruebas ejecutadas, los cambios de criterio y los problemas resueltos. Para las dos o tres diapositivas del equipo, deja constancia de la herramienta de ejecución y el modelo realmente utilizados, para qué tarea se eligieron y cómo encaja Inicio con Cursos y el catálogo. Sigue `CONTRIBUTING.md` para la revisión del PR desde `Inicio`.
