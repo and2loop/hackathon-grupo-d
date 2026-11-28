@@ -2,7 +2,7 @@
  * @typedef {Object} LessonPosition
  * @property {number} [positionSeconds]
  * @property {string} [videoId]
- * @property {string} [segmentId]
+ * @property {string} [segmentId] ID del clip en v2 o del tramo en registros v1.
  */
 
 /**

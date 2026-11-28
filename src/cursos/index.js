@@ -1,4 +1,4 @@
-import { course, findLesson, findModuleOfLesson, findSegment, getNextLesson, getShorts } from '../data/catalog.js';
+import { course, findLesson, findModuleOfLesson, findShort, getNextLesson, getShorts } from '../data/catalog.js';
 
 export { createAsyncStorageProgressStore } from './storage.js';
 
@@ -65,10 +65,13 @@ function isVideoPosition(lesson, seconds) {
 }
 
 /** @param {Lesson} lesson @param {string|undefined} segmentId */
-function isShortPosition(lesson, segmentId) {
-  if (typeof segmentId !== 'string') return false;
-  const match = findSegment(segmentId);
-  return match?.lesson.id === lesson.id && getShorts(lesson.id).some((short) => short.id === segmentId);
+function resolveShortId(lesson, segmentId) {
+  if (typeof segmentId !== 'string') return undefined;
+  const match = findShort(segmentId);
+  if (match?.lesson.id === lesson.id) return match.short.id;
+
+  // El catálogo v1 identificaba cada short por el tramo completo.
+  return getShorts(lesson.id).find((short) => short.segmentId === segmentId)?.id;
 }
 
 /** @param {Lesson} lesson @param {LessonPosition|undefined} position */
@@ -79,7 +82,7 @@ function videoPosition(lesson, position) {
 
 /** @param {Lesson} lesson @param {LessonPosition|undefined} position */
 function hasPosition(lesson, position) {
-  return videoPosition(lesson, position) !== undefined || isShortPosition(lesson, position?.segmentId);
+  return videoPosition(lesson, position) !== undefined || resolveShortId(lesson, position?.segmentId) !== undefined;
 }
 
 /** @param {CourseProgress} progress */
@@ -129,8 +132,9 @@ function validateCheckpoint(lesson, checkpoint) {
     return { positionSeconds: checkpoint.positionSeconds, videoId: lesson.video.youtubeId };
   }
   if (checkpoint?.mode === 'shorts') {
-    if (!isShortPosition(lesson, checkpoint.segmentId)) throw new CoursesError('INVALID_SEGMENT');
-    return { segmentId: checkpoint.segmentId };
+    const segmentId = resolveShortId(lesson, checkpoint.segmentId);
+    if (!segmentId) throw new CoursesError('INVALID_SEGMENT');
+    return { segmentId };
   }
   throw new CoursesError('INVALID_MODE');
 }
@@ -141,7 +145,7 @@ function resumeTarget(lesson, mode, position) {
   if (mode === 'shorts') {
     const firstShort = getShorts(lesson.id)[0];
     if (firstShort) {
-      const segmentId = isShortPosition(lesson, position?.segmentId) ? position.segmentId : firstShort.id;
+      const segmentId = resolveShortId(lesson, position?.segmentId) ?? firstShort.id;
       return { ...destination, mode, segmentId };
     }
   }

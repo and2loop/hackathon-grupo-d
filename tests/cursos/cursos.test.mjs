@@ -97,11 +97,12 @@ test('solo una confirmación completa la lección y el avance cruza módulos', a
   assert.equal((await courses.completeLesson(studentId, courseId, '1.1')).nextLessonId, '1.2');
   assert.deepEqual(findLesson('1.2').questions, []);
 
-  const segment = getQuestionTarget({ segmentId: getShorts('1.2')[1].id });
+  const short = getShorts('1.2')[1];
+  const segment = getQuestionTarget({ segmentId: short.segmentId });
   await courses.saveLessonPosition(studentId, courseId, '1.2', video(0));
   // Test deriva el tramo del fallo y abre el vídeo sin confirmar la lección.
   await courses.saveLessonPosition(studentId, courseId, '1.2', video(segment.start));
-  const pending = await courses.saveLessonPosition(studentId, courseId, '1.2', shorts(segment.id));
+  const pending = await courses.saveLessonPosition(studentId, courseId, '1.2', shorts(short.id));
   assert.equal(pending.completedLessons, 1);
   assert.deepEqual(await courses.getResumeTarget(studentId, courseId, 'video'), {
     courseId, lessonId: '1.2', ...video(segment.start),
@@ -199,10 +200,9 @@ test('un marcador obsoleto vuelve a la primera pendiente y se conservan los dato
 
 test('solicitar shorts para una lección sin shorts devuelve un punto de vídeo', async (t) => {
   const lesson = findLesson('1.1');
-  const segments = lesson.sections.flatMap((section) => section.segments);
-  const previous = segments.map((segment) => segment.isShort);
-  t.after(() => segments.forEach((segment, index) => { segment.isShort = previous[index]; }));
-  segments.forEach((segment) => { segment.isShort = false; });
+  const previous = lesson.shorts;
+  t.after(() => { lesson.shorts = previous; });
+  lesson.shorts = [];
 
   const courses = service();
   await courses.enrollCourse(studentId, courseId);
@@ -210,7 +210,7 @@ test('solicitar shorts para una lección sin shorts devuelve un punto de vídeo'
   assert.deepEqual(await courses.getResumeTarget(studentId, courseId, 'shorts'), {
     courseId, lessonId: lesson.id, ...video(9),
   });
-  await assert.rejects(courses.saveLessonPosition(studentId, courseId, lesson.id, shorts(segments[0].id)),
+  await assert.rejects(courses.saveLessonPosition(studentId, courseId, lesson.id, shorts(previous[0].segmentId)),
     isError('INVALID_SEGMENT'));
 });
 
