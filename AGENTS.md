@@ -1,0 +1,177 @@
+# AGENTS.md · Guía para agentes de IA y personas
+
+Este fichero lo lee cualquier agente que trabaje en el repo (Codex, Claude Code, Gemini…) y cualquier compañero.
+Sirve para que todos trabajemos igual. Si algo de aquí choca con lo que te piden, pregunta antes de seguir.
+
+**Modo ejecutor.** Haz el trabajo, en una rama y con un diff que se pueda revisar.
+
+## El proyecto en 5 líneas
+
+- Hackatón de Learn by dō para el cliente **480 Academy** (equipo D). La sesión 2 es el **lunes 30/11, de 10:00 a 14:00**, y acaba con una demo de 5 min en un móvil.
+- Es una app móvil para aprender con el catálogo de vídeos que ya tienen. Como muestra usamos 15 vídeos de un curso de Java de YouTube.
+- La idea: un **ciclo de aprendizaje anclado al segundo exacto del vídeo**. Shorts → vídeo → test → cada fallo lleva al trozo que lo explica → repaso o tutor ([SPEC §10](SPEC.md#10-idea-original)).
+- Stack: **Expo (React Native) + JavaScript**, catálogo en JSON, progreso en el móvil (AsyncStorage) y una API pequeña en Node solo para el tutor. **No hay base de datos** ([decisiones](docs/decisiones.md)).
+- IA: **Claude** prepara el catálogo una vez (tramos, shorts, preguntas) y hace de tutor en tiempo real.
+
+## Lee esto antes de tocar nada
+
+| Para… | Lee |
+| --- | --- |
+| Qué pide el cliente y cómo evalúan | [docs/enunciado/README.md](docs/enunciado/README.md) |
+| Qué construimos y por qué | [SPEC.md](SPEC.md) y [docs/decisiones.md](docs/decisiones.md) |
+| Cómo es cada pantalla | [docs/mockups/README.md](docs/mockups/README.md) (Agrupado · 480 original · `22331131`) |
+| Qué funciones y helpers existen ya | **[docs/recursos.md](docs/recursos.md)** |
+| Cómo es el catálogo (tramos, shorts, preguntas) | [src/data/README.md](src/data/README.md) |
+| Roles, ramas y cuándo algo está terminado | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Qué se ha hecho y qué problemas hubo | [BITACORA.md](BITACORA.md) |
+
+**No vuelvas a analizar el código para saber qué hay:** mira primero [docs/recursos.md](docs/recursos.md) y el README del módulo.
+
+## Mapa del repo
+
+```
+AGENTS.md            esta guía (CLAUDE.md solo la importa)
+SPEC.md              paquete de diseño (11 apartados)
+BITACORA.md          una entrada por sesión o por rama
+CONTRIBUTING.md      roles, ramas, PR y "terminado"
+docs/
+  decisiones.md      stack, IA y decisión de producto
+  recursos.md        índice de funciones y helpers de cada módulo
+  enunciado/         enunciado del reto y paquete de diseño (PDF, fotos y texto)
+  mockups/           HTML de las pantallas y qué pide cada una
+  img/               fotos de la sesión 1 (flujo, arquitectura, acuerdos)
+agents/              instrucciones y fichas de cada agente de IA usado
+src/
+  data/              catálogo generado: manifest.json, transcripts/, catalog.js  (NO editar a mano)
+  cursos/            inscripción, progreso y reanudación (la base de todo)
+  inicio/            pantalla Inicio
+  leccion/           pantalla Lección
+  perfil/            pantalla Perfil y privacidad
+tests/<módulo>/      pruebas de Node, una carpeta por módulo
+```
+
+## Reglas del cliente que no se negocian
+
+1. **Móvil primero:** se usa con una mano y carga bien en 4G. La demo es en un teléfono con Expo Go.
+2. **Todo en español:** textos de la app, documentos y commits.
+3. **Privacidad (hay menores, RGPD):** a la IA nunca le llegan el nombre, el email ni el `studentId`. Los servicios usan un `studentId` opaco y el progreso no sale del móvil.
+4. **Catálogo dado por cargado:** en ficheros de configuración (`src/data`). Ni panel de administración ni subida, corte o procesado de vídeo.
+5. **La IA es una pieza central, y se justifica:** qué modelo, para qué y cuánto cuesta por alumno y mes.
+
+## Cómo trabajamos
+
+1. **Rama por pantalla, creada desde `main` actualizado.** Ramas existentes: `Test-de-la-lección`, `Shorts`, `Repaso-tests`, `Repaso-tutor` y `User-interface`. Si tu trabajo depende de otra rama sin fusionar, crea la tuya desde ella y fusionad en orden.
+2. **Primero la lógica, la interfaz al final.** Cada pantalla tiene un servicio en `src/<pantalla>` con:
+   - pruebas en `tests/<pantalla>`;
+   - un README que sea el **contrato**: qué llamará la pantalla y qué devuelve.
+
+   La interfaz se hace en `User-interface`, cuando la lógica está lista.
+3. **Plan del agente en `agents/`.** Antes de programar, guarda el plan o las instrucciones en `agents/<pantalla>-instrucciones.md`. Si el agente genera datos (como el catálogo), añade una ficha `agents/<agente>.md` con:
+   - la tabla Agente | Qué hace | Modelo | Entrada | Salida | Límites;
+   - los tokens gastados.
+4. **PR a `main`** revisado por otra persona. Nadie sube directamente a `main`.
+5. **Al terminar:**
+   - actualiza [docs/recursos.md](docs/recursos.md) si añades o cambias funciones;
+   - escribe una entrada en la bitácora.
+
+## Convenciones de código
+
+Salen de lo que ya hay en `src/`. Síguelas para que todo encaje.
+
+- **JavaScript con módulos ES y JSDoc** para los tipos (`@typedef`, `@param`, `@returns`). No hay TypeScript.
+- **Servicios con `create…Service(dependencias)`.** Reciben lo que necesitan (otro servicio, un almacén) en vez de importarlo. Ejemplo: `createLessonService(courses)`.
+- **Una sola instancia de Cursos**, compartida por Inicio, Lección y Perfil (ver [recursos](docs/recursos.md#montar-los-servicios)).
+- **Almacenes intercambiables** con `read` y `update`, como `createAsyncStorageProgressStore(AsyncStorage)`. En las pruebas se usa uno en ficheros; en producción se usaría uno que llame a la API de 480.
+- **Errores con código:** cada módulo tiene su clase (`CoursesError`, `LessonError`, `ProfileError`) con `code` en MAYÚSCULAS (`NOT_ENROLLED`, `STORAGE_ERROR`…). Documenta los códigos en el README del módulo.
+- **Todas las operaciones son `async` y reciben primero el `studentId`.**
+- **El catálogo se importa siempre desde `src/data/catalog.js`**, nunca el JSON directamente.
+  - **Ids estables:** lección `"1.2"`, tramo `"1.2.1-a"`, short `"1.2.1-a-s"`.
+  - **Tiempos** en segundos; para mostrarlos, `secondsToMMSS`.
+- **Las preguntas apuntan a un tramo (`segmentId`)**, nunca a un segundo suelto. Comprueba que el tramo existe con `findSegment`.
+- **Nada de red en los servicios**, salvo la API del tutor. La clave de Claude vive solo en esa API, nunca en la app.
+
+## Pruebas
+
+```bash
+node --import ./tests/cursos/catalog-loader.mjs --test tests/*/*.test.mjs
+```
+
+- Son pruebas de Node (`node:test`). En `main` pasan las 39.
+- El cargador `catalog-loader.mjs` hace dos cosas:
+  - deja a Node importar `manifest.json` como lo hace Metro;
+  - **prohíbe cargar transcripciones**.
+
+  Si tu módulo las necesita (tutor, banco de preguntas), usa tu propio cargador.
+- Las pruebas no deben depender de la red. Para comprobarlo, en Linux: `unshare --user --map-root-user --net <comando>`.
+- No digas que algo está "hecho" sin haber pasado las pruebas y, si toca pantalla, sin probarlo en el móvil.
+
+## Commits, PR y bitácora
+
+Hasta ahora cada uno escribía a su manera; desde aquí, así:
+
+- **Commit:** `Área: verbo en infinitivo y qué`, en español. Ejemplos: `Lección: implementar la ficha y su contrato`, `Catalogo: añadir el banco de preguntas`, `Docs: …`.
+  Si lo hizo un agente, añade su línea `Co-Authored-By`.
+- **Título del PR:** `Área · resumen` (por ejemplo, `Test · Banco de preguntas y servicio del test`). Cuerpo con tres apartados:
+  - `## Qué cambia`: lista corta;
+  - `## Cómo se ha comprobado`: comandos y resultados;
+  - `## Pendiente`: lo que falta o no se probó, como Expo Go.
+- **Bitácora:** una entrada `## Área · DD/MM/AAAA` con 3–5 viñetas:
+  - qué se hizo y quién;
+  - con qué herramienta y modelo (es un entregable);
+  - cómo se comprobó;
+  - tokens o coste si aplica.
+
+  Después, `### Problemas`, cada uno con su **Resolución**. Frases cortas: la lee el cliente.
+
+## Cómo escribir la documentación
+
+- En español claro, con frases cortas y sin jerga. Si usas un término propio, explícalo la primera vez.
+- Glosario del proyecto:
+  - **lección**: un vídeo;
+  - **apartado**: parte del temario dentro del vídeo;
+  - **tramo**: trozo de 30–90 s, destino de las preguntas;
+  - **short**: momento clave dentro de un tramo;
+  - **banco**: las preguntas de una lección;
+  - **marcador**: dónde se quedó el alumno.
+- El README de cada módulo sigue este orden:
+  1. cómo crear el servicio;
+  2. tabla `Llamada | Devuelve`;
+  3. tabla `Código | Cuándo ocurre`;
+  4. datos, privacidad y coste;
+  5. cómo comprobarlo.
+
+## Estado a 29/11 y qué falta
+
+| Pieza | Estado | Rama |
+| --- | --- | --- |
+| Catálogo (15 vídeos, 185 tramos, 51 shorts) | Hecho | en `main` |
+| Cursos, Inicio, Lección, Perfil (servicios y 39 pruebas) | Hecho | en `main` |
+| Banco de preguntas (`questions` vacío en las 15 lecciones) | **Falta: lo más urgente** | `Test-de-la-lección` |
+| Servicio del test | Falta | `Test-de-la-lección` |
+| Shorts (feed) | Datos listos; falta el servicio o la pantalla | `Shorts` |
+| Repaso: tests (sacados del banco, primero los fallos) | Falta | `Repaso-tests` |
+| Repaso: tutor (API Node + Claude Haiku 5.5) | Falta | `Repaso-tutor` |
+| Interfaz Expo (8 pantallas + barra inferior) | Falta; se hace la última | `User-interface` |
+| Presentación (2–3 diapositivas) | Se hace en la sesión 2 | — |
+
+Cada pieza nueva tiene que encajar con lo que ya hay. Lo que esperan los servicios existentes está en [docs/recursos.md](docs/recursos.md#puntos-de-conexión-pendientes).
+
+## No hagas esto
+
+- Subir a `main` sin PR, ni tocar la rama de otro compañero sin avisar.
+- Editar `src/data/manifest.json` o `catalog.js` a mano: se regeneran con el pipeline del catálogo.
+- Mandar a una IA el nombre, el email o el `studentId` del alumno.
+- Meter claves o secretos en el repo o en la app (`.env`, claves de API).
+- Instalar cosas globales (`npm -g`, `pip install`): las dependencias van en el proyecto.
+- Crear una base de datos o procesar vídeo: está decidido que no ([decisiones](docs/decisiones.md)).
+
+## Errores aprendidos
+
+Si te equivocas en algo que otro agente podría repetir, añádelo aquí.
+
+- **Node no importa `manifest.json` sin el atributo de tipo** (Metro sí). Usa `tests/cursos/catalog-loader.mjs`; no cambies el import de `catalog.js`.
+- **Los subtítulos automáticos de YouTube no traen puntuación y tienen errores** ("dama y down" por "DAM y DAW"). El catálogo ya los corrige con un glosario; no uses el texto de YouTube en bruto.
+- **El mockup de Shorts pinta código, pero el catálogo no lo tiene.** Usa `title` y `reason` del short.
+- **Los layouts de los mockups se eligen con 8 dígitos.** El bueno es `22331131`; hubo confusión con `23311131`.
+- **Las ramas `Lección` y `Test-de-la-lección` llevan tilde:** en la terminal, ponlas entre comillas (`git switch "Lección"`).
+- **Si apilas ramas (Cursos → Inicio → Lección → Perfil), abre un PR por rama y fusiona en orden.** Si no, el trabajo se queda fuera de `main`.
