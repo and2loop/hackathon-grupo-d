@@ -65,3 +65,17 @@
 - Perfil comparte Cursos con Inicio y Lección. Contabiliza cada inscripción una vez y toma las lecciones completadas de la confirmación que guarda Cursos. El nombre opcional y la preferencia de avisos se almacenan por alumno en AsyncStorage. Las ediciones y el borrado se serializan por alumno. Privacidad muestra el alcance antes de confirmar y el resultado por alcance después. Se conservan las inscripciones, el progreso y los marcadores al borrar los ajustes locales. [Contrato para la interfaz](src/perfil/README.md)
 - La demo usa Cursos y almacenamiento local. Identidad, Test y Repaso, emisor de certificados, historial y borrado de Tutor, y entrega de avisos quedan pendientes de integración. El banco de las 15 lecciones está vacío. Abrir Perfil consume **0 € de inferencia adicional por alumno y mes**. El segmentador recibió material docente. [Preparación del catálogo](agents/segmentador.md) · [Hipótesis de producción](SPEC.md#9-coste)
 - Pasaron **39 pruebas en Node 22.23.1**, 12 de Perfil y 27 de Cursos, Inicio y Lección, también con la red aislada. Las pruebas cubren el marcador en `00:42`, la confirmación repetida, las 15 lecciones completadas, los ajustes concurrentes, la reapertura desde disco y el borrado parcial y reintento de Tutor con un proveedor de prueba. Queda conectar la pantalla y probar en Expo Go con teléfono y 4G el acceso con una mano, los textos en español y la confirmación con su alcance. [Guion de cinco minutos](src/perfil/README.md#verificación-y-demo-de-cinco-minutos)
+
+## Documentación e integración · 29/11/2026
+
+- Andrés, con Claude Opus 5.5 en T3 Code, subió el enunciado, el paquete de diseño y los mockups (`docs/enunciado`, `docs/mockups`) y fijó el layout `22331131`, que es el que ya implementa el código.
+- Se alinearon SPEC, decisiones y CONTRIBUTING con lo construido. Fuera la base de datos, la IA local, WhisperX y el editor de vídeo. El tutor entra con Claude Haiku 5.5 a través de nuestra API, y la idea original queda como un único ciclo de aprendizaje.
+- Se fusionaron en `main` las ramas de Sebastián (Inicio, Lección y Perfil). Pasan las 39 pruebas en `main`.
+- Se añadieron `AGENTS.md`, para que cualquier agente o compañero trabaje igual, y `docs/recursos.md`, con el índice de funciones de cada módulo.
+
+### Problemas
+
+  1. Cada documento contaba una arquitectura distinta: base de datos e IA local en la SPEC, OpenAI en decisiones, y Claude con ficheros en el código.
+     Resolución: la SPEC y las decisiones describen lo que hay en el código, y lo descartado queda como alternativa con su porqué.
+  2. Las ramas apiladas (Cursos → Inicio → Lección → Perfil) no tenían PR y su trabajo no estaba en `main`.
+     Resolución: un PR por rama, fusionados en orden; la regla queda en `AGENTS.md`.
