@@ -119,5 +119,17 @@ Lo que los servicios de arriba ya esperan de las piezas que faltan. Si construye
 | **Test (resultados)** | Un objeto `assessments` con `listAttempts(studentId)` → `[{ id, studentId, status: 'finalized', correctAnswers, evaluatedAnswers }]` | Perfil (% de aciertos) |
 | **Tutor** | Un objeto `tutor` con `deleteHistory(studentId)` → `'deleted'` o `'empty'` (idempotente) | Perfil (borrado) |
 | **Identidad** (opcional) | `identity.getIdentity(studentId)` → `{ studentId, displayName, joinedAt? }` | Perfil (cabecera) |
+| **Analítica** (`src/analitica`) | `analytics.track({ tipo, lessonId, segmentId?, questionId? })`, sin `studentId`. Tipos: `fallo`, `repaso`, `leccion_saltada` y, si da tiempo, `tramo_visto`, `tramo_saltado` y `short_visto` | Test (`fallo`); la interfaz tras `lesson.reviewQuestion` (`repaso`) y tras `confirmAndContinue(…, 'test_passed')` con el test hecho antes del vídeo (`leccion_saltada`) |
+
+## API (pendiente) · `api/`
+
+Servidor Node pequeño. Es la única pieza con red y guarda la clave de Claude. Así es el contrato previsto:
+
+| Ruta | Recibe | Devuelve |
+| --- | --- | --- |
+| `POST /tutor` | `{ lessonId, mensajes }` (los 4 últimos, sin datos del alumno) | `{ respuesta, tramos }`, con los `segmentId` citados para pintar "Ver MM:SS" |
+| `POST /eventos` | `[{ tipo, lessonId, segmentId?, questionId? }]` | `{ guardados }`. La API añade el día y suma en SQLite: `(dia, lessonId, segmentId, tipo, cuenta)` |
+| `GET /estadisticas` | `?desde=AAAA-MM-DD` opcional | Tramos más fallados (con título y minuto, sacados del catálogo) y lecciones más saltadas. No devuelve totales por debajo de 5 |
+| `GET /panel` | — | Página web del panel de tutores, que lee `/estadisticas` |
 
 Las pruebas de Cursos usan un cargador (`tests/cursos/catalog-loader.mjs`) que **prohíbe cargar transcripciones**. El tutor y el banco de preguntas sí las necesitan: usad vuestro propio cargador.
