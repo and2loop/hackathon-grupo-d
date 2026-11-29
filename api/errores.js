@@ -1,0 +1,26 @@
+const errores = {
+  INVALID_BODY: [400, 'El cuerpo debe ser un objeto JSON válido.'],
+  INVALID_ACCOUNT: [400, 'Introduce los datos de la cuenta.'],
+  INVALID_PROGRESS: [400, 'El registro de progreso tiene un formato inválido.'],
+  INVALID_PROFILE: [400, 'Los ajustes de Perfil tienen un formato inválido.'],
+  INVALID_CREDENTIALS: [401, 'El usuario o la contraseña son incorrectos.'],
+  UNAUTHORIZED: [401, 'Vuelve a entrar con tu cuenta para continuar.'],
+  NOT_FOUND: [404, 'No se ha encontrado la ruta solicitada.'],
+  COURSE_NOT_FOUND: [404, 'No se ha encontrado el curso.'],
+  METHOD_NOT_ALLOWED: [405, 'El método no está disponible para esta ruta.'],
+  USER_EXISTS: [409, 'Ya existe una cuenta con ese usuario.'],
+  STALE_RECORD: [412, 'El registro cambió desde la última lectura.'],
+  BODY_TOO_LARGE: [413, 'La solicitud supera el tamaño permitido.'],
+  INTERNAL_ERROR: [500, 'No se ha podido completar la solicitud.'],
+};
+
+export class ApiError extends Error {
+  /** @param {keyof typeof errores} code */
+  constructor(code) {
+    const [status, message] = errores[code];
+    super(message);
+    this.name = 'ApiError';
+    this.code = code;
+    this.status = status;
+  }
+}

@@ -10,6 +10,7 @@
 | `src/inicio` | Pantalla Inicio: tarjeta de continuar y cursos para descubrir | [src/inicio/README.md](../src/inicio/README.md) | `tests/inicio` |
 | `src/leccion` | Pantalla Lección: ficha, vídeo, shorts, entrada al test y avanzar | [src/leccion/README.md](../src/leccion/README.md) | `tests/leccion` |
 | `src/perfil` | Pantalla Perfil: métricas, privacidad y borrado, avisos y nombre | [src/perfil/README.md](../src/perfil/README.md) | `tests/perfil` |
+| `api/` | Registro, acceso, progreso y ajustes de Perfil en SQLite | [api/README.md](../api/README.md) | `tests/cuentas` |
 
 ## Montar los servicios
 
@@ -30,7 +31,7 @@ export const profile = createProfileService({ courses, profileStore: createAsync
 
 El único curso es `java-desde-0` (4 módulos, 15 lecciones).
 
-Así está hoy, guardando en el móvil. Cuando se fusione la rama `Cuentas`, se cambian los dos almacenes de AsyncStorage por los HTTP (`createHttpProgressStore`, `createHttpProfileStore`) y el `studentId` sale del login. Nada más cambia.
+El ejemplo usa almacenamiento local. Para compartir el progreso entre dispositivos, monta los almacenes HTTP con el mismo transporte autenticado y usa el `studentId` de la sesión. [Montaje con la API](../api/README.md#conectar-los-almacenes-a-la-sesión)
 
 ## Catálogo · `src/data/catalog.js`
 
@@ -67,7 +68,7 @@ Generado por el pipeline del catálogo: **no se edita a mano**.
 | `saveLessonPosition(studentId, courseId, lessonId, checkpoint)` | Guarda el marcador: `{ mode: 'video', positionSeconds }` o `{ mode: 'shorts', segmentId: short.id }` |
 | `completeLesson(studentId, courseId, lessonId)` | Resumen + `nextLessonId` (`null` al terminar el curso) |
 
-- **Almacén:** `createAsyncStorageProgressStore(AsyncStorage)`. Para las pruebas, `tests/cursos/file-storage.mjs`.
+- **Almacenes:** `createAsyncStorageProgressStore(AsyncStorage)` y `createHttpProgressStore(enviar)`. Para las pruebas locales, `tests/cursos/file-storage.mjs`.
 - **Errores (`CoursesError.code`):** `INVALID_STUDENT`, `COURSE_NOT_FOUND`, `LESSON_NOT_FOUND`, `INVALID_MODE`, `INVALID_POSITION`, `INVALID_SEGMENT`, `NOT_ENROLLED`, `STORAGE_ERROR`.
 
 ## Inicio · `createHomeService(courses)`
@@ -107,7 +108,7 @@ También reexporta `secondsToMMSS` y `CoursesError`.
 | `getAccountSettings(studentId)` | `{ identity, canEditDisplayName, accountMessage }` |
 | `setDisplayName(studentId, name)` / `resetDisplayName(studentId)` | Cambia o restablece el nombre visible local |
 
-- **Almacén:** `createAsyncStorageProfileStore(AsyncStorage)`.
+- **Almacenes:** `createAsyncStorageProfileStore(AsyncStorage)` y `createHttpProfileStore(enviar)`.
 - **Errores:** `ProfileError` (detalle en su README).
 
 ## Puntos de conexión pendientes
@@ -119,27 +120,47 @@ Lo que los servicios de arriba ya esperan de las piezas que faltan. Si construye
 | **Banco de preguntas** | `questions` de cada lección en `manifest.json`: `{ id: "1.2-q1", prompt, options, correct, segmentId, explanation }`, con 15–20 por lección y el `segmentId` existente | Lección (`test.count`), Test, Repaso |
 | **Test de la lección** | Al aprobar, llamar a `lesson.confirmAndContinue(studentId, ids, 'test_passed')`. Si falla, `lesson.reviewQuestion(…, question.segmentId)` | Lección |
 | **Test (resultados)** | Un objeto `assessments` con `listAttempts(studentId)` → `[{ id, studentId, status: 'finalized', correctAnswers, evaluatedAnswers }]`. En la app se monta sobre `GET /intentos` | Perfil (% de aciertos) |
-| **Intentos de test** | Al terminar un test, `POST /intentos` con el intento completo. Las preguntas no se guardan: solo sus ids, porque viven en el catálogo | Test, Repaso (historial y "primero las que fallé") y Perfil |
+| **Intentos de test** | Al terminar un test, `POST /intentos` con el contexto, los IDs de pregunta y las opciones elegidas. La API corrige con el catálogo | Test, Repaso (historial y "primero las que fallé") y Perfil |
 | **Tutor** | Un objeto `tutor` con `deleteHistory(studentId)` → `'deleted'` o `'empty'` (idempotente) | Perfil (borrado) |
 | **Identidad** (opcional) | `identity.getIdentity(studentId)` → `{ studentId, displayName, joinedAt? }` | Perfil (cabecera) |
-| **Almacenes HTTP** (rama `Cuentas`) | `createHttpProgressStore(enviar)` y `createHttpProfileStore(enviar)` con la misma forma que los de AsyncStorage (`read`, `update` y, en el perfil, `remove`). `update` lee de la API, aplica la función de cambio en el móvil y envía el resultado. Una escritura por clave a la vez, como el de AsyncStorage | Cursos y Perfil, sin cambiar nada más |
 | **Analítica** (`src/analitica`) | `analytics.track({ tipo, lessonId, segmentId?, questionId? })`, sin `studentId`. Tipos: `repaso`, `leccion_saltada` y, si da tiempo, `tramo_visto`, `tramo_saltado` y `short_visto` | La interfaz tras `lesson.reviewQuestion` (`repaso`) y tras `confirmAndContinue(…, 'test_passed')` con el test hecho antes del vídeo (`leccion_saltada`). Los `fallo` no pasan por aquí: los suma la API al recibir cada intento, para no contarlos dos veces |
 
-## API (pendiente) · `api/`
+## API · `api/`
 
-Servidor Node pequeño con SQLite (`node:sqlite`). Es la única pieza con red y guarda la clave de Claude. El alumno se saca siempre del token, nunca de la URL. Así es el contrato previsto:
+Servidor Node con SQLite. El servidor identifica al alumno por el token de sesión. [Arranque, respuestas y errores](../api/README.md)
+
+| Función | Devuelve |
+| --- | --- |
+| `abrirBaseDeDatos(ruta)` | Conexión SQLite con el esquema de Cuentas |
+| `enTransaccion(db, ejecutar)` | Resultado de una operación síncrona en una transacción SQLite |
+| `createApiServer(db)` | Servidor HTTP de la API |
+| `createAccountsService(db)` | Operaciones internas `register`, `login` y `authenticate` |
+| `createStudentStorage(db)` | Lectura y escritura de progreso y ajustes, y borrado de ajustes |
+| `etiqueta(datos)` | Versión de un registro para la cabecera HTTP `ETag` |
+| `createHttpRecords(enviar)` | Operaciones comunes de los almacenes HTTP con escrituras en cola por alumno y ruta |
+
+### Rutas de Cuentas
 
 | Ruta | Recibe | Devuelve |
 | --- | --- | --- |
-| `POST /registro` | `{ usuario, contraseña, nombre }` | `{ token, studentId, nombre }`. La contraseña se guarda cifrada con `scrypt` |
+| `POST /registro` | `{ usuario, contraseña, nombre }` | `{ token, studentId, nombre }`. La contraseña se deriva con `scrypt` y sal |
 | `POST /login` | `{ usuario, contraseña }` | `{ token, studentId, nombre }` |
 | `GET` / `PUT /progreso/:courseId` | El token en la cabecera `Authorization`; en `PUT`, el `CourseProgress` completo | El `CourseProgress` del alumno del token (`null` si no hay) |
-| `GET` / `PUT` / `DELETE /perfil` | Igual, con `ProfileSettings` | Los ajustes del alumno del token |
-| `POST /intentos` | `{ lessonId, tipo: 'leccion'\|'repaso', entrada?: 'before_video'\|'after_video', respuestas: [{ questionId, elegida, correcta }] }` | `{ id, aciertos, total, fecha }`. La API cuenta los aciertos con `correcta`, guarda el intento del alumno del token y suma un evento `fallo` anónimo por cada respuesta mal |
-| `GET /intentos` | `?lessonId=` opcional | Los intentos del alumno del token, del más reciente al más antiguo, con sus respuestas |
+| `GET` / `PUT` / `DELETE /perfil` | En `PUT`, `ProfileSettings` | Los ajustes o `null` en lectura. En borrado, indica con un booleano si había ajustes |
+
+### Rutas pendientes
+
+| Ruta | Recibe | Devuelve |
+| --- | --- | --- |
+| `POST /intentos` | `{ kind, lessonId, entry, answers: [{ questionId, chosen }] }` | El intento que la API ha corregido con el catálogo |
+| `GET /intentos` | `?lessonId=` opcional | Los intentos del alumno del token, del más reciente al más antiguo |
 | `POST /tutor` | `{ lessonId, mensajes }` (los 4 últimos, sin datos del alumno) | `{ respuesta, tramos }`, con los `segmentId` citados para pintar "Ver MM:SS" |
 | `POST /eventos` | `[{ tipo, lessonId, segmentId?, questionId? }]` | `{ guardados }`. La API añade el día y suma en SQLite: `(dia, lessonId, segmentId, tipo, cuenta)` |
 | `GET /estadisticas` | `?desde=AAAA-MM-DD` opcional | Tramos más fallados (con título y minuto, sacados del catálogo) y lecciones más saltadas. No devuelve totales por debajo de 5 |
 | `GET /panel` | — | Página web del panel de tutores, que lee `/estadisticas` |
+
+### Intentos · un solo formato
+
+Las rutas de intentos están pendientes de que el banco y `findQuestion` lleguen a `main`. El formato finalizado incluye `id`, `studentId`, `status: 'finalized'`, `kind`, `lessonId`, `entry`, `createdAt`, `correctAnswers`, `evaluatedAnswers` y `answers: [{ questionId, chosen, correct }]`. Perfil consume el historial directamente. [Contrato y recuento de fallos](../agents/cuentas-instrucciones.md#4-criterio-3--preparar-una-cuenta-a-mitad-del-curso-con-fallos-y-otra-nueva)
 
 Las pruebas de Cursos usan un cargador (`tests/cursos/catalog-loader.mjs`) que **prohíbe cargar transcripciones**. El tutor y el banco de preguntas sí las necesitan: usad vuestro propio cargador.

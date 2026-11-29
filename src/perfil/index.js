@@ -2,6 +2,7 @@ import { CoursesError } from '../cursos/index.js';
 import { privacyDetails } from './privacy.js';
 
 export { createAsyncStorageProfileStore } from './storage.js';
+export { createHttpProfileStore } from './http-storage.js';
 
 /** @typedef {ReturnType<typeof import('../cursos/index.js').createCoursesService>} CoursesService */
 /** @typedef {import('./storage.js').ProfileSettings} ProfileSettings */

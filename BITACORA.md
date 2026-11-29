@@ -84,3 +84,14 @@
      Resolución: los móviles envían recuentos anónimos a nuestra API, que los suma en SQLite (un solo fichero, sin servidor aparte).
   4. Con el progreso solo en el móvil, la demo empezaba vacía y el alumno no podía cambiar de móvil.
      Resolución: Andrés decidió guardar también las cuentas y el progreso en esa base de datos SQLite. Basta con añadir un almacén que habla con la API, porque los servicios ya guardaban a través de uno intercambiable. El catálogo sigue dentro de la app, y los recuentos del panel van en una tabla aparte, sin identificar a nadie.
+
+## Cuentas · 29/11/2026
+
+- Sebastián trabajó con Codex Desktop (GPT-6) para implementar los dos primeros criterios de la issue #1. El plan de GPT-6.2 Astra con esfuerzo alto se conserva en el repositorio. [Plan de Cuentas](agents/cuentas-instrucciones.md)
+- La API guarda las cuentas en SQLite, deriva la contraseña con una sal por cuenta y reconoce al alumno por el token. Cursos, Inicio, Lección y Perfil comparten el progreso y los ajustes mediante los almacenes HTTP. El borrado de ajustes conserva la cuenta y los marcadores.
+- Dos clientes independientes recuperaron la lección `1.1` en el segundo `42.5` y el short guardado, incluso tras reabrir SQLite. Se comprobaron el aislamiento entre alumnos, el borrado repetido y los cambios concurrentes con versiones HTTP.
+- Pasaron 43 pruebas con Node 22.23.1 y la red aislada. También se comprobó el arranque y el registro por HTTP local. La prueba en teléfonos queda con la integración de interfaz. [Comandos y contrato](api/README.md)
+
+### Problemas
+
+El banco y `findQuestion` seguían fuera de `main` tras actualizar las referencias. **Resolución.** Se verificaron primero registro, progreso y perfil. Los intentos, los recuentos de fallos y las cuentas de demo quedan pendientes de la integración del banco. [PR #24](https://github.com/and2loop/hackathon-grupo-d/pull/24)
