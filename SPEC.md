@@ -153,7 +153,7 @@
 
 ## 9. Coste
 
-  **El número final se calcula al terminar el 30/11**, con los tokens medidos de cada agente. El de la preparación del catálogo ya está medido: unos 17,8 M de tokens para los 15 vídeos, casi todo lectura de caché ([tokens gastados](agents/segmentador.md#tokens-gastados)).
+  **El número final se calcula al terminar el 30/11**, con los tokens medidos de cada agente. El de la preparación del catálogo ya está medido: unos 17,8 M de tokens para los 15 vídeos, casi todo lectura de caché ([tokens gastados](agents/segmentador.md#tokens-gastados)). El del banco de preguntas, también: unos 26,5 M en total, de los que escribir y verificar fueron unos 0,6 M por lección ([tokens gastados](agents/banco-preguntas.md#tokens-gastados)).
 
   ### Hipótesis
   - Volumen: 1.200 alumnos activos y 400 vídeos de 15 min de media.

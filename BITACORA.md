@@ -84,3 +84,27 @@
      Resolución: los móviles envían recuentos anónimos a nuestra API, que los suma en SQLite (un solo fichero, sin servidor aparte).
   4. Con el progreso solo en el móvil, la demo empezaba vacía y el alumno no podía cambiar de móvil.
      Resolución: Andrés decidió guardar también las cuentas y el progreso en esa base de datos SQLite. Basta con añadir un almacén que habla con la API, porque los servicios ya guardaban a través de uno intercambiable. El catálogo sigue dentro de la app, y los recuentos del panel van en una tabla aparte, sin identificar a nadie.
+
+## Test · Banco de preguntas · 29/11/2026
+
+- **Quién y con qué:** Andrés, con Claude Opus 5.5 en T3 Code. Antes de escribir, el agente revisó si el diseño se sostenía y dio un informe con 8 puntos ordenados por gravedad. Después añadió el paso de preguntas al pipeline del catálogo. [Instrucciones](agents/banco-preguntas-instrucciones.md) · [Ficha](agents/banco-preguntas.md)
+- **Qué se hizo:**
+  - Andrés validó un piloto (1.2 y 3.3) y con él decidió el diseño del test: un test **fijo** de 8 preguntas clave, cada una con 3 variantes para que repetir el test no sirva para memorizarlo; se aprueba con 6, y vale igual antes y después del vídeo.
+  - El resto del banco queda para Repaso. La 1.1 no tiene test.
+  - Tres subagentes escribieron las otras 12 lecciones y otros cuatro verificaron las 390 preguntas contra el texto de su tramo.
+- **Cómo se comprobó:**
+  - El validador del pipeline da 0 errores.
+  - Los verificadores no encontraron nada inventado ni ninguna respuesta incorrecta.
+  - Pasan 43 pruebas de Node, también sin red: las 39 de antes y 4 nuevas del banco.
+- **Tokens:** unos 26,5 M (Opus 5.5), casi todo lectura de caché. Escribir y verificar cuesta unos 0,6 M por lección y se paga una vez. En la app, el test cuesta **0 € por alumno y mes**.
+
+### Problemas
+
+  1. Con preguntas en el banco, Lección solo deja completar una lección aprobando el test, y fallaban 7 de las 39 pruebas.
+     Resolución: Andrés decidió que sea así (aprobar para avanzar), y se ajustaron las pruebas.
+  2. Si el test sale al azar de 15–20 preguntas, cada alumno hace uno distinto y se puede repetir hasta acertar.
+     Resolución: un test fijo de 8 preguntas clave con 3 variantes cada una.
+  3. Al principio, en algunas preguntas la opción correcta era claramente la más larga o la única distinta, y eso daba una pista.
+     Resolución: los verificadores y el agente corrigieron unas 40, y el validador avisa si vuelve a pasar.
+  4. `pipeline export` solo escribe en la rama `Catalogo`.
+     Resolución: se exporta en `Catalogo` y se fusiona en `Test-de-la-lección`, como pide `AGENTS.md`.

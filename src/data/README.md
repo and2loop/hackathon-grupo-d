@@ -6,7 +6,7 @@ La app nunca procesa vídeo: solo lee estos ficheros.
 
 | Fichero | Qué es |
 |---|---|
-| `manifest.json` | Curso → módulos → lecciones → apartados → tramos, y los shorts de cada lección. Unos 112 KB, va empaquetado en la app (no hace falta red). |
+| `manifest.json` | Curso → módulos → lecciones → apartados → tramos, y los shorts de cada lección. Con el banco de preguntas son unos 330 KB, empaquetados en la app (no hace falta red). |
 | `transcripts/<lección>.json` | Transcripción por frases de cada lección (`1.1.json` … `4.3.json`). Se cargan solo cuando se piden. |
 | `catalog.js` | Tipos documentados con JSDoc y helpers. **Importad siempre desde aquí**, no el JSON directamente. |
 

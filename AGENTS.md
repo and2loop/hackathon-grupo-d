@@ -101,12 +101,12 @@ Salen de lo que ya hay en `src/`. Síguelas para que todo encaje.
 node --import ./tests/cursos/catalog-loader.mjs --test tests/*/*.test.mjs
 ```
 
-- Son pruebas de Node (`node:test`). En `main` pasan las 39.
+- Son pruebas de Node (`node:test`). En `main` pasan las 39; con el banco de preguntas (`tests/data`) son 43.
 - El cargador `catalog-loader.mjs` hace dos cosas:
   - deja a Node importar `manifest.json` como lo hace Metro;
   - **prohíbe cargar transcripciones**.
 
-  Si tu módulo las necesita (tutor, banco de preguntas), usa tu propio cargador.
+  Si tu módulo las necesita (como el tutor), usa tu propio cargador. El banco de preguntas no las necesita: va en `manifest.json`.
 - Las pruebas no deben depender de la red. Para comprobarlo, en Linux: `unshare --user --map-root-user --net <comando>`.
 - No digas que algo está "hecho" sin haber pasado las pruebas y, si toca pantalla, sin probarlo en el móvil.
 
