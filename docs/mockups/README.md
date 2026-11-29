@@ -16,8 +16,7 @@ Los textos de los mockups son de ejemplo ("React desde cero", "Lucía"). En la a
 La dirección guarda la selección: `#<estilo>-<paleta>-<layout de cada pantalla>`. Los 8 dígitos son el layout (1, 2 o 3) de cada pantalla,
 en el orden de la tabla de abajo.
 
-> **Ojo:** las entradas de Lección y Perfil de la bitácora enlazan `22331131`, que cambia dos pantallas:
-> Cursos 2 · Cuadrícula (en vez de 3 · Pestañas) y Test 3 · Tarjeta (en vez de 1 · Lista). Hay que decidir cuál es la buena.
+Es la combinación sobre la que se programaron Cursos, Inicio, Lección y Perfil (ver `agents/*-instrucciones.md`).
 
 ## Qué pide cada pantalla al backend
 
@@ -31,5 +30,5 @@ Barra inferior en todas: Inicio · Cursos · Repaso · Perfil. Lección, Test y 
 | 4 | Test de la lección | 3 · Tarjeta | Pregunta n de N con opciones A–D, corrección, y si falla, aviso arriba y "Ver MM:SS" que abre el tramo (`segmentId`) que lo explica. Aprobar antes de ver = saltar la lección | **Falta**: banco de preguntas vacío (`questions: []` en las 15 lecciones) y servicio de test |
 | 5 | Shorts | 1 · Texto arriba | Feed vertical de clips; "Ver en el vídeo" (abre el tramo completo) y "Preguntar al tutor". El mockup pinta código, pero el catálogo no lo tiene: en su lugar van `title` y `reason` | Datos listos (`getShorts`, `getAllShorts`, `getShortSegment`); **falta** la pantalla |
 | 6 | Repaso: tests | 1 · Generador | Elegir curso, lecciones y nº de preguntas → test de repaso; historial con nota y la pregunta fallada | **Falta**. Sin IA en tiempo real si se sacan preguntas del banco pregenerado (SPEC §9) |
-| 7 | Repaso: tutor | 3 · Conversación | Chat limitado al curso, con enlaces "Ver MM:SS" al vídeo. Aviso: "El tutor recibe tu id de alumno, no tu nombre ni tu email" | **Falta**. En la SPEC está como "fuera" del 30/11 |
+| 7 | Repaso: tutor | 3 · Conversación | Chat limitado al curso, con enlaces "Ver MM:SS" al vídeo. Aviso: "El tutor recibe tu id de alumno, no tu nombre ni tu email" | **Falta**. Entra el 30/11 con Claude a través de nuestra API (SPEC §5 y §11) |
 | 8 | Perfil | 1 · Resumen | Nombre e iniciales, nº de cursos, lecciones hechas, % de aciertos; Certificados, Mis datos y privacidad, Notificaciones, Ajustes | `src/perfil` (rama Perfil) |
