@@ -31,7 +31,7 @@ export async function example(studentId) {
 
 ## Operaciones
 
-Las seis operaciones del servicio son asíncronas. Espera a que termine un guardado antes de cerrar la pantalla o volver a pedir su destino.
+Las operaciones del servicio son asíncronas. Espera a que termine un guardado antes de cerrar la pantalla o volver a pedir su destino.
 
 | Llamada | Devuelve |
 | --- | --- |
@@ -39,6 +39,7 @@ Las seis operaciones del servicio son asíncronas. Espera a que termine un guard
 | `listMyCourses(studentId)` | `{ active, completed }`, dos listas de resúmenes. `completed.length` alimenta «Ver cursos terminados (N)». Para un alumno nuevo devuelve dos listas vacías. Texto sugerido para la cuadrícula vacía «Todavía no tienes cursos. Elige uno en Inicio». |
 | `getCourseOutline(studentId, courseId)` | Resumen más `modules`, en orden editorial. Cada módulo tiene `moduleId`, `title` y `lessons`. Una lección tiene `lessonId`, `title`, `durationSeconds` y `status`. Las completadas se pueden abrir para repasar. Devuelve `null` antes de la inscripción. |
 | `getResumeTarget(studentId, courseId, mode)` | `{ courseId, lessonId, mode: 'video', positionSeconds }` o `{ courseId, lessonId, mode: 'shorts', segmentId }`. Devuelve `null` antes de la inscripción o con el curso terminado. |
+| `getLessonTarget(studentId, courseId, lessonId, playback)` | `{ target, status }` de la lección elegida, incluso si está completada. Acepta un modo `'video'` o `'shorts'` para recuperar su marcador, o un checkpoint explícito como el de guardado. Es de solo lectura y devuelve `NOT_ENROLLED` como error si falta la inscripción. |
 | `saveLessonPosition(studentId, courseId, lessonId, checkpoint)` | El resumen actualizado. `checkpoint` es `{ mode: 'video', positionSeconds }` o `{ mode: 'shorts', segmentId }`. Un guardado en el segundo `0` cuenta como inicio. El intervalo de vídeo va de `0` a `durationSeconds`, ambos incluidos, y admite segundos fraccionarios. Para Shorts, el campo `segmentId` recibe el `short.id` de esa lección. |
 | `completeLesson(studentId, courseId, lessonId)` | El resumen actualizado y `nextLessonId`. Busca la siguiente pendiente desde la lección confirmada y vuelve al principio del temario si quedan pendientes anteriores. Devuelve `nextLessonId: null` al terminar. Repetir la confirmación conserva el recuento. |
 
@@ -48,7 +49,7 @@ Inicio y «Mis cursos» consultan el mismo `getResumeTarget`. La continuación d
 
 En el catálogo v2, `getResumeTarget` devuelve el identificador del clip en el campo `segmentId` del destino de Shorts. Usa `findShort(target.segmentId)` para abrirlo y `short.segmentId` para obtener el tramo de una pregunta. Los marcadores v1 que identificaban un tramo se resuelven al clip equivalente al consultar, sin escrituras. Si el tramo quedó fuera de la selección, Cursos aplica la recuperación habitual y conserva las finalizaciones y el marcador de vídeo válido.
 
-Al abrir Lección o Shorts, guarda el primer punto y actualízalo durante la reproducción o al salir. Cada modo conserva su propio marcador. El repaso de una lección completada conserva su estado y la continuación de las lecciones pendientes. Lección o Test llaman a `completeLesson` únicamente cuando confirman la finalización. Si Test detecta un error, usa `getQuestionTarget` del catálogo y abre Lección en `segment.start`. El reproductor puede guardar ese segundo con el checkpoint de vídeo. Las preguntas de la muestra están vacías y la confirmación de Lección funciona con el catálogo actual.
+Guarda el primer punto al empezar a reproducir y actualízalo durante la reproducción o al salir. Cada modo conserva su propio marcador. El repaso de una lección completada conserva su estado y la continuación de las lecciones pendientes. Lección coordina las acciones del reproductor, el salto al tramo de un fallo y la confirmación tras el vídeo o el aprobado de Test. [Contrato de Lección](../leccion/README.md)
 
 ### Errores
 

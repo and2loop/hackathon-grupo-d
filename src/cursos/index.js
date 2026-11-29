@@ -85,6 +85,12 @@ function hasPosition(lesson, position) {
   return videoPosition(lesson, position) !== undefined || resolveShortId(lesson, position?.segmentId) !== undefined;
 }
 
+/** @param {Lesson} lesson @param {boolean} completed @param {LessonPosition|undefined} position @returns {LessonStatus} */
+function lessonStatus(lesson, completed, position) {
+  if (completed) return 'completed';
+  return hasPosition(lesson, position) ? 'in_progress' : 'pending';
+}
+
 /** @param {CourseProgress} progress */
 function viewProgress(progress) {
   const completed = new Set(progress.completedLessonIds.filter((lessonId) => findLesson(lessonId)));
@@ -205,12 +211,12 @@ export function createCoursesService(store) {
       const modules = course.modules.map((module) => ({
         moduleId: module.id,
         title: module.title,
-        lessons: module.lessons.map((lesson) => {
-          /** @type {LessonStatus} */
-          const status = completed.has(lesson.id) ? 'completed'
-            : hasPosition(lesson, progress.positions[lesson.id]) ? 'in_progress' : 'pending';
-          return { lessonId: lesson.id, title: lesson.title, durationSeconds: lesson.video.duration, status };
-        }),
+        lessons: module.lessons.map((lesson) => ({
+          lessonId: lesson.id,
+          title: lesson.title,
+          durationSeconds: lesson.video.duration,
+          status: lessonStatus(lesson, completed.has(lesson.id), progress.positions[lesson.id]),
+        })),
       }));
       return { ...summary, modules };
     },
@@ -223,6 +229,29 @@ export function createCoursesService(store) {
       if (!progress) return null;
       const { resumeLesson } = viewProgress(progress);
       return resumeLesson ? resumeTarget(resumeLesson, mode, progress.positions[resumeLesson.id]) : null;
+    },
+
+    /**
+     * Lee el estado y el destino de una lección concreta en la misma consulta.
+     * @param {string} studentId
+     * @param {string} courseId
+     * @param {string} lessonId
+     * @param {PlaybackMode|Checkpoint} playback Modo para reanudar, o punto explícito para abrir.
+     * @returns {Promise<{target: ResumeTarget, status: LessonStatus}>}
+     */
+    async getLessonTarget(studentId, courseId, lessonId, playback) {
+      validateCourse(studentId, courseId);
+      const lesson = requireLesson(lessonId);
+      const mode = typeof playback === 'string' ? playback : playback?.mode;
+      if (mode !== 'video' && mode !== 'shorts') throw new CoursesError('INVALID_MODE');
+      const explicit = typeof playback === 'string' ? undefined : validateCheckpoint(lesson, playback);
+      const progress = await readProgress(studentId, courseId);
+      if (!progress) throw new CoursesError('NOT_ENROLLED');
+      const saved = progress.positions[lessonId];
+      return {
+        target: resumeTarget(lesson, mode, explicit ?? saved),
+        status: lessonStatus(lesson, progress.completedLessonIds.includes(lessonId), saved),
+      };
     },
 
     /** @param {string} studentId @param {string} courseId @param {string} lessonId @param {Checkpoint} checkpoint */
