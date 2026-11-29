@@ -10,8 +10,9 @@ const studentId = 'alumno-test';
 const ids = { courseId: course.id, lessonId: '1.2' };
 const intro = { ...ids, lessonId: '1.1' };
 const testError = (code) => (error) => error instanceof TestError && error.code === code;
+const unauthorized = { code: 'UNAUTHORIZED', message: 'Vuelve a entrar con tu cuenta para continuar.' };
 
-async function setup() {
+async function setup({ errors = {} } = {}) {
   const data = new Map();
   const storage = {
     async getItem(key) { return data.get(key) ?? null; },
@@ -25,7 +26,11 @@ async function setup() {
   const attempts = createHttpAttempts(async (studentId, request) => {
     requests.push(request);
     assert.equal(request.path, '/intentos');
-    if (request.method === 'GET') return saved.filter((attempt) => attempt.studentId === studentId);
+    const failure = errors[request.method]?.();
+    if (failure) return failure;
+    if (request.method === 'GET') {
+      return { status: 200, body: saved.filter((attempt) => attempt.studentId === studentId), etag: null };
+    }
     const { answers, ...metadata } = request.body;
     const evaluated = answers.map(({ questionId, chosen }) => ({
       questionId, chosen, correct: chosen === findQuestion(questionId).question.correct,
@@ -36,7 +41,7 @@ async function setup() {
       evaluatedAnswers: evaluated.length, answers: evaluated,
     };
     saved.unshift(attempt);
-    return attempt;
+    return { status: 201, body: attempt, etag: null };
   });
   const assessment = createTestService({ lesson, attempts, random: () => 0 });
   const profile = createProfileService({ courses, profileStore: createAsyncStorageProfileStore(storage), assessments: attempts });
@@ -60,10 +65,11 @@ async function answer(assessment, session, card, correct) {
 }
 
 test('el test ofrece ocho claves, baraja las opciones y retoma el mismo intento tras repasar un fallo', async () => {
-  const { assessment, lesson, requests } = await setup();
+  const { assessment, lesson, attempts, requests } = await setup();
   assert.equal(await assessment.startAttempt(studentId, intro, 'before_video'), null);
   assert.deepEqual(requests, []);
 
+  assert.deepEqual(await attempts.listAttempts(studentId), []);
   const session = await assessment.startAttempt(studentId, ids, 'before_video');
   const slots = getTestSlots(ids.lessonId);
   assert.deepEqual(session.questions.map(({ id }) => id), slots.map(([question]) => question.id));
@@ -130,9 +136,11 @@ test('guarda el suspenso y el aprobado con índices del catálogo y ofrece el hi
 });
 
 test('si el guardado falla no avanza y si falla el progreso reintenta sin enviar otro intento guardado', async () => {
-  const { lesson, attempts, saved } = await setup();
-  await completeIntro(lesson);
   let saveCalls = 0;
+  const { lesson, attempts, saved } = await setup({
+    errors: { POST: () => ++saveCalls === 1 ? { status: 401, body: unauthorized, etag: null } : null },
+  });
+  await completeIntro(lesson);
   let progressCalls = 0;
   const assessment = createTestService({
     lesson: {
@@ -142,22 +150,35 @@ test('si el guardado falla no avanza y si falla el progreso reintenta sin enviar
         return lesson.confirmAndContinue(...args);
       },
     },
-    attempts: {
-      ...attempts,
-      async saveAttempt(...args) {
-        if (++saveCalls === 1) throw new Error('Fallo al guardar el intento');
-        return attempts.saveAttempt(...args);
-      },
-    },
+    attempts,
     random: () => 0,
   });
   const session = await assessment.startAttempt(studentId, ids, 'before_video');
   for (const card of session.questions) await answer(assessment, session, card, true);
-  await assert.rejects(assessment.submitAttempt(studentId, session), testError('ATTEMPT_SAVE_ERROR'));
+  await assert.rejects(assessment.submitAttempt(studentId, session), (error) => {
+    assert.ok(testError('ATTEMPT_SAVE_ERROR')(error));
+    assert.equal(error.cause.code, unauthorized.code);
+    assert.equal(error.cause.message, unauthorized.message);
+    return true;
+  });
   assert.equal(progressCalls, 0);
+  assert.equal(saved.length, 0);
+  assert.equal((await lesson.loadLesson(studentId, ids)).lesson.status, 'pending');
   await assert.rejects(assessment.submitAttempt(studentId, session), /Fallo al guardar el progreso/);
   assert.equal((await lesson.loadLesson(studentId, ids)).lesson.status, 'pending');
   assert.equal((await assessment.submitAttempt(studentId, session)).progress.nextLessonId, '2.1');
   assert.equal(saveCalls, 2);
   assert.equal(saved.length, 1);
+});
+
+test('una respuesta HTTP de error al leer intentos conserva el error y Perfil lo refleja', async () => {
+  const { attempts, assessment, profile } = await setup({
+    errors: { GET: () => ({ status: 401, body: unauthorized, etag: null }) },
+  });
+  await assert.rejects(attempts.listAttempts(studentId), unauthorized);
+  const { summary } = await profile.getProfile(studentId);
+  assert.equal(summary.accuracy.status, 'error');
+  assert.equal(summary.accuracy.code, 'ASSESSMENTS_ERROR');
+  assert.equal(summary.accuracy.percentage, null);
+  assert.equal((await assessment.startAttempt(studentId, ids, 'before_video')).questions.length, 8);
 });

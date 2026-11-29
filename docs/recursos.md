@@ -109,7 +109,7 @@ También reexporta `secondsToMMSS` y `CoursesError`.
 | `getAttempt(studentId, session)` | Tarjetas y respuestas corregidas al volver de repasar |
 | `submitAttempt(studentId, session)` | Intento guardado, aprobado con seis aciertos y avance de Lección si aprueba |
 
-`createHttpAttempts(send)` ofrece `saveAttempt` y `listAttempts` sobre `POST` y `GET /intentos`. Pasa la misma instancia a Test como `attempts` y a Perfil como `assessments`.
+`createHttpAttempts(enviar)` usa el transporte autenticado de Cursos y Perfil. Lee `{ status, body, etag }` y devuelve el intento de `POST /intentos` o la lista de `GET /intentos` cuando el estado es 2xx. En caso de error, conserva el código y el mensaje que devuelve la API. Pasa la misma instancia a Test como `attempts` y a Perfil como `assessments`. [Contrato de Test](../src/test/README.md)
 
 ## Perfil · `createProfileService({ courses, profileStore, identity?, assessments?, certificates?, tutor? })`
 

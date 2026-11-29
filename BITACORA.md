@@ -125,3 +125,13 @@
    **Resolución:** contar las ocho claves del test con `getTestSlots`.
 2. La rama `Cuentas` aún carece de la API.
    **Resolución:** verificar el contrato con un transporte de prueba. Quedan pendientes el servidor real, los recuentos de fallos y la comprobación en Expo Go.
+
+## Test · Integración HTTP con Cuentas · 29/11/2026
+
+- Sebastián, con GPT-6 en Codex Desktop, corrigió el adaptador de intentos del PR #24 para compartir el transporte autenticado de Cuentas con Test y Perfil. [Contrato de Test](src/test/README.md)
+- Las pruebas con transporte en memoria cubren la apertura de la lección `1.2`, el intento anterior, el suspenso con 5/8, el aprobado con 6/8 y el error HTTP 401. También comprueban los índices del catálogo y el porcentaje de Perfil.
+- Pasaron 47 pruebas en Test a partir de `4509512` y 51 al combinar la corrección con Cuentas `7cb20ea` en una copia temporal. Ambas suites pasaron con la red aislada. La integración con el servidor queda pendiente de las rutas de intentos.
+
+### Problemas
+
+El GET 200 devolvía el objeto `{ status, body, etag }` donde Test esperaba una lista. También fallaban el guardado y la consulta de aciertos. **Resolución.** El adaptador devuelve el cuerpo de las respuestas 2xx y conserva el código y el mensaje cuando la API responde con un error. La reproducción ahora devuelve `[]`.

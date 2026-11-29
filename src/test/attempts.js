@@ -7,21 +7,36 @@
  *   answers: Array<AttemptAnswer & {correct: boolean}>,
  * }} Attempt */
 
+/** @typedef {{method: 'GET'|'POST', path: string, body?: AttemptSubmission}} AttemptRequest */
+/** @typedef {{status: number, body: unknown, etag?: string|null}} AttemptResponse */
+/** @typedef {(studentId: string, request: AttemptRequest) => Promise<AttemptResponse>} SendAttemptRequest */
+
+/** @param {AttemptResponse} response */
+function readResponse({ status, body }) {
+  if (status >= 200 && status < 300) return body;
+  const failure = /** @type {{code?: unknown, message?: unknown}|null} */ (body);
+  const message = typeof failure?.message === 'string' ? failure.message : 'No se ha podido acceder a los intentos.';
+  const code = typeof failure?.code === 'string' ? failure.code : 'ATTEMPTS_HTTP_ERROR';
+  throw Object.assign(new Error(message), { code });
+}
+
 /**
- * Conecta el servicio de Test y Perfil con el formato de intentos de la API.
- * @param {(studentId: string, request: {method: 'GET'|'POST', path: string, body?: AttemptSubmission}) => Promise<unknown>} send
- * Transporte que verifica la sesión activa y añade el token.
+ * Devuelve el cuerpo de las respuestas 2xx para Test y Perfil.
+ * Los errores HTTP conservan el código y el mensaje de la API.
+ * @param {SendAttemptRequest} send Transporte que verifica la sesión y añade el token.
  */
 export function createHttpAttempts(send) {
   return {
     /** @param {string} studentId @returns {Promise<Attempt[]>} */
     async listAttempts(studentId) {
-      return /** @type {Attempt[]} */ (await send(studentId, { method: 'GET', path: '/intentos' }));
+      const response = await send(studentId, { method: 'GET', path: '/intentos' });
+      return /** @type {Attempt[]} */ (readResponse(response));
     },
 
     /** @param {string} studentId @param {AttemptSubmission} body @returns {Promise<Attempt>} */
     async saveAttempt(studentId, body) {
-      return /** @type {Attempt} */ (await send(studentId, { method: 'POST', path: '/intentos', body }));
+      const response = await send(studentId, { method: 'POST', path: '/intentos', body });
+      return /** @type {Attempt} */ (readResponse(response));
     },
   };
 }

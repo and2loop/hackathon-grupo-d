@@ -4,12 +4,14 @@ Crea el servicio con la instancia de Lección que ya usa la app. Comparte el mis
 
 ```js
 import { createHttpAttempts, createTestService } from './src/test/index.js';
+import { createProfileService } from './src/perfil/index.js';
 
-const assessments = createHttpAttempts(send);
-const lessonTest = createTestService({ lesson, attempts: assessments });
+const attempts = createHttpAttempts(enviar);
+const lessonTest = createTestService({ lesson, attempts });
+const profile = createProfileService({ courses, profileStore, assessments: attempts });
 ```
 
-`send(studentId, { method, path, body? })` comprueba que el alumno corresponde a la sesión activa, añade el token y devuelve el JSON de la API. Rechaza si falla la petición. Pasa `assessments` a `createProfileService` junto al resto de sus dependencias.
+`enviar(studentId, { method, path, body? })` es el mismo transporte de sesión que usan los almacenes HTTP de Cursos y Perfil. Comprueba el alumno activo, añade el token en `Authorization` y devuelve `{ status, body, etag }`, también cuando la API responde con un error. El adaptador de intentos devuelve `body` en las respuestas 2xx y lanza un error en los demás estados. Conserva el código y el mensaje de la API cuando están presentes.
 
 ## Operaciones
 
@@ -20,7 +22,8 @@ const lessonTest = createTestService({ lesson, attempts: assessments });
 | `reviewQuestion(studentId, session, questionId)` | Destino de Lección en el segundo inicial del tramo de una pregunta fallada. Pásalo a `lesson.loadLesson`. |
 | `getAttempt(studentId, session)` | Las mismas tarjetas y las respuestas corregidas hasta ese momento. Al volver del vídeo, llama con el objeto `session` original que devolvió `startAttempt`. |
 | `submitAttempt(studentId, session)` | `{ attempt, passed, progress }`. Guarda las ocho respuestas, aprueba con seis aciertos y devuelve `progress.nextTarget` al aprobar. `progress` es `null` al suspender. |
-| `assessments.listAttempts(studentId)` | La respuesta de `GET /intentos` que consume Perfil. |
+| `attempts.listAttempts(studentId)` | La lista de intentos de `GET /intentos` que consume Perfil. |
+| `attempts.saveAttempt(studentId, body)` | El intento finalizado de `POST /intentos`. |
 
 Mantén la sesión en memoria mientras el alumno abre el vídeo y vuelve a Test. Para un intento nuevo, vuelve a llamar a `startAttempt`. Si se puede leer el historial, el servicio evita la variante de cada clave del último intento finalizado de la lección.
 
@@ -34,6 +37,7 @@ Mantén la sesión en memoria mientras el alumno abre el vídeo y vuelve a Test.
 | `REVIEW_NOT_AVAILABLE` | La pregunta sigue sin responder o fue correcta. |
 | `INCOMPLETE_TEST` | Quedan preguntas pendientes de responder. |
 | `ATTEMPT_SAVE_ERROR` | Falló `POST /intentos` o la API devolvió un resultado incompatible con el intento. |
+| `ATTEMPTS_HTTP_ERROR` | El adaptador recibió un estado HTTP de error y la API no indicó un código. |
 
 También se propagan los errores de Lección. Si falla la confirmación del progreso después de guardar el intento, repite `submitAttempt` con la misma sesión para reintentar la confirmación.
 
@@ -47,4 +51,4 @@ La selección, el barajado y la explicación usan el catálogo empaquetado. Al t
 node --import ./tests/cursos/catalog-loader.mjs --test tests/*/*.test.mjs
 ```
 
-Las pruebas usan el banco de la `1.2`, Lección y Perfil reales y un transporte en memoria. La verificación con el servidor de Cuentas y en Expo Go corresponde a la integración.
+Las pruebas usan el banco de la `1.2`, Lección y Perfil reales y un transporte en memoria que devuelve el estado y el cuerpo HTTP. La comprobación por red queda pendiente de las rutas de intentos del servidor de Cuentas.
