@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { CoursesError, createAsyncStorageProgressStore, createCoursesService } from '../../src/cursos/index.js';
+import { findLesson } from '../../src/data/catalog.js';
 import { createHomeService } from '../../src/inicio/index.js';
 import { createLessonService } from '../../src/leccion/index.js';
 import { createAsyncStorageProfileStore, createProfileService, ProfileError } from '../../src/perfil/index.js';
@@ -16,6 +17,9 @@ const firstLesson = { courseId, lessonId: '1.1' };
 const videoAt42 = { ...firstLesson, mode: 'video', positionSeconds: 42 };
 const profileError = (code) => (error) => error instanceof ProfileError && error.code === code;
 const coursesError = (code) => (error) => error instanceof CoursesError && error.code === code;
+
+// Con banco de preguntas, una lección solo se completa aprobando su test; sin banco (1.1), viendo el vídeo.
+const confirmation = (lessonId) => (findLesson(lessonId).questions.length > 0 ? 'test_passed' : 'video_finished');
 
 function memoryStorage() {
   const entries = new Map();
@@ -100,7 +104,7 @@ test('Inicio y Lección comparten las métricas de Perfil al guardar, confirmar,
   for (let completed = 2; completed <= 15; completed++) {
     assert.ok(next);
     await reopened.lesson.finishVideo(studentId, next);
-    ({ nextTarget: next } = await reopened.lesson.confirmAndContinue(studentId, next, 'video_finished'));
+    ({ nextTarget: next } = await reopened.lesson.confirmAndContinue(studentId, next, confirmation(next.lessonId)));
   }
   assert.equal(next, null);
   const { active, completed } = await reopened.courses.listMyCourses(studentId);
@@ -201,7 +205,7 @@ test('los ajustes concurrentes sobreviven a la reapertura y su borrado preserva 
   await home.startCourse(studentId, courseId);
   const secondLesson = { courseId, lessonId: '1.2' };
   await lesson.finishVideo(studentId, secondLesson);
-  await lesson.confirmAndContinue(studentId, secondLesson, 'video_finished');
+  await lesson.confirmAndContinue(studentId, secondLesson, confirmation('1.2'));
   await lesson.savePosition(studentId, videoAt42);
   await home.startCourse(otherStudent, courseId);
   await lesson.savePosition(otherStudent, { ...videoAt42, positionSeconds: 9 });

@@ -73,6 +73,9 @@
 - Se fusionaron en `main` las ramas de Sebastián (Inicio, Lección y Perfil). Pasan las 39 pruebas en `main`.
 - Se añadieron `AGENTS.md`, para que cualquier agente o compañero trabaje igual, y `docs/recursos.md`, con el índice de funciones de cada módulo.
 - Idea de Andrés: un panel para los tutores con dónde fallan más los alumnos y qué se saltan. Se rehicieron las historias de usuario para distinguir alumno y tutor (siguen siendo 8).
+- **Corrección de Andrés:** el modelo del tutor digital y del resumen semanal no estaba decidido. Los documentos decían Claude Haiku 5.5, pero fue una propuesta del agente que nadie aprobó. Ahora pone **por definir**, y se explica que lo ideal es una IA local (privacidad de los menores y coste fijo), pero que para la demo no podemos montarla porque necesita un servidor con GPU. Claude Opus 5.5 sigue siendo el modelo de la preparación del catálogo, que ya está hecha.
+- En la ronda de preguntas, 480 confirmó que no emite certificados. Perfil deja de mostrar ese acceso, aunque salga en el mockup.
+- Los intentos de test usan un solo formato en la API y en la app, el que ya usa Perfil, así que no hace falta un traductor ([formato](docs/recursos.md#intentos-un-solo-formato)).
 
 ### Problemas
 
@@ -84,3 +87,51 @@
      Resolución: los móviles envían recuentos anónimos a nuestra API, que los suma en SQLite (un solo fichero, sin servidor aparte).
   4. Con el progreso solo en el móvil, la demo empezaba vacía y el alumno no podía cambiar de móvil.
      Resolución: Andrés decidió guardar también las cuentas y el progreso en esa base de datos SQLite. Basta con añadir un almacén que habla con la API, porque los servicios ya guardaban a través de uno intercambiable. El catálogo sigue dentro de la app, y los recuentos del panel van en una tabla aparte, sin identificar a nadie.
+
+## Test · Banco de preguntas · 29/11/2026
+
+- **Quién y con qué:** Andrés, con Claude Opus 5.5 en T3 Code. Antes de escribir, el agente revisó si el diseño se sostenía y dio un informe con 8 puntos ordenados por gravedad. Después añadió el paso de preguntas al pipeline del catálogo. [Instrucciones](agents/banco-preguntas-instrucciones.md) · [Ficha](agents/banco-preguntas.md)
+- **Qué se hizo:**
+  - Andrés validó un piloto (1.2 y 3.3) y con él decidió el diseño del test: un test **fijo** de 8 preguntas clave, cada una con 3 variantes para que repetir el test no sirva para memorizarlo; se aprueba con 6, y vale igual antes y después del vídeo.
+  - El resto del banco queda para Repaso. La 1.1 no tiene test.
+  - Tres subagentes escribieron las otras 12 lecciones y otros cuatro verificaron las 390 preguntas contra el texto de su tramo.
+- **Cómo se comprobó:**
+  - El validador del pipeline da 0 errores.
+  - Los verificadores no encontraron nada inventado ni ninguna respuesta incorrecta.
+  - Pasan 43 pruebas de Node, también sin red: las 39 de antes y 4 nuevas del banco.
+- **Tokens:** unos 26,5 M (Opus 5.5), casi todo lectura de caché. Escribir y verificar cuesta unos 0,6 M por lección y se paga una vez. En la app, el test cuesta **0 € por alumno y mes**.
+
+### Problemas
+
+  1. Con preguntas en el banco, Lección solo deja completar una lección aprobando el test, y fallaban 7 de las 39 pruebas.
+     Resolución: Andrés decidió que sea así (aprobar para avanzar), y se ajustaron las pruebas.
+  2. Si el test sale al azar de 15–20 preguntas, cada alumno hace uno distinto y se puede repetir hasta acertar.
+     Resolución: un test fijo de 8 preguntas clave con 3 variantes cada una.
+  3. Al principio, en algunas preguntas la opción correcta era claramente la más larga o la única distinta, y eso daba una pista.
+     Resolución: los verificadores y el agente corrigieron unas 40, y el validador avisa si vuelve a pasar.
+  4. `pipeline export` solo escribe en la rama `Catalogo`.
+     Resolución: se exporta en `Catalogo` y se fusiona en `Test-de-la-lección`, como pide `AGENTS.md`.
+
+## Test · Servicio de la lección · 29/11/2026
+
+- Sebastián, con GPT-6 en Codex Desktop, incorporó el test de ocho preguntas y su integración con Lección y Perfil para la Issue #5.
+- El servicio baraja las opciones, permite volver al intento tras repasar un tramo y usa el resultado guardado en `/intentos` para confirmar la lección. [Contrato de Test](src/test/README.md)
+- Pasaron 46 pruebas de Node. El banco real y un transporte en memoria permitieron comprobar un suspenso con cinco aciertos, un aprobado con seis y los aciertos en Perfil.
+- El test en la app consume 0 € de inferencia por alumno y mes.
+
+### Problemas
+
+1. Lección mostraba las 30 preguntas del banco de la `1.2`.
+   **Resolución:** contar las ocho claves del test con `getTestSlots`.
+2. La rama `Cuentas` aún carece de la API.
+   **Resolución:** verificar el contrato con un transporte de prueba. Quedan pendientes el servidor real, los recuentos de fallos y la comprobación en Expo Go.
+
+## Test · Integración HTTP con Cuentas · 29/11/2026
+
+- Sebastián, con GPT-6 en Codex Desktop, corrigió el adaptador de intentos del PR #24 para compartir el transporte autenticado de Cuentas con Test y Perfil. [Contrato de Test](src/test/README.md)
+- Las pruebas con transporte en memoria cubren la apertura de la lección `1.2`, el intento anterior, el suspenso con 5/8, el aprobado con 6/8 y el error HTTP 401. También comprueban los índices del catálogo y el porcentaje de Perfil.
+- Pasaron 47 pruebas en Test a partir de `4509512` y 51 al combinar la corrección con Cuentas `7cb20ea` en una copia temporal. Ambas suites pasaron con la red aislada. La integración con el servidor queda pendiente de las rutas de intentos.
+
+### Problemas
+
+El GET 200 devolvía el objeto `{ status, body, etag }` donde Test esperaba una lista. También fallaban el guardado y la consulta de aciertos. **Resolución.** El adaptador devuelve el cuerpo de las respuestas 2xx y conserva el código y el mensaje cuando la API responde con un error. La reproducción ahora devuelve `[]`.

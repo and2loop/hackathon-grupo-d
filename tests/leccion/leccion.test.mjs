@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { createAsyncStorageProgressStore, createCoursesService } from '../../src/cursos/index.js';
-import { course, findLesson, findModuleOfLesson, findSegment, getSegments, getShorts } from '../../src/data/catalog.js';
+import { course, findLesson, findModuleOfLesson, findQuestion, findSegment, getSegments, getShorts, getTestSlots } from '../../src/data/catalog.js';
 import { createHomeService } from '../../src/inicio/index.js';
 import { CoursesError, createLessonService, LessonError, secondsToMMSS } from '../../src/leccion/index.js';
 import { fileStorage } from '../cursos/file-storage.mjs';
@@ -21,6 +21,9 @@ const shorts = (lessonId, segmentId) => ({ ...ids(lessonId), mode: 'shorts', seg
 const courseError = (code) => (error) => error instanceof CoursesError && error.code === code;
 const lessonError = (code) => (error) => error instanceof LessonError && error.code === code;
 
+// Con banco de preguntas, una lección solo se completa aprobando su test; sin banco (1.1), viendo el vídeo.
+const confirmation = (lessonId) => (getTestSlots(lessonId).length > 0 ? 'test_passed' : 'video_finished');
+
 function memoryStorage() {
   const entries = new Map();
   return {
@@ -33,22 +36,6 @@ function memoryStorage() {
 function services(backend = memoryStorage()) {
   const courses = createCoursesService(createAsyncStorageProgressStore(backend));
   return { courses, home: createHomeService(courses), lesson: createLessonService(courses) };
-}
-
-function withQuestion(t, lessonId, segmentId) {
-  const lesson = findLesson(lessonId);
-  const previous = lesson.questions;
-  const question = {
-    id: `${lessonId}-q-prueba`,
-    prompt: 'Pregunta del banco de prueba',
-    options: ['Primera opción', 'Segunda opción'],
-    correct: 0,
-    segmentId,
-    explanation: 'Explicación de prueba.',
-  };
-  lesson.questions = [question];
-  t.after(() => { lesson.questions = previous; });
-  return question;
 }
 
 test('Inicio abre una ficha sin escribir y recupera 00:42 de 13:09 al reabrir desde disco', async (t) => {
@@ -186,10 +173,11 @@ test('la ficha, el guardado y el salto de repaso funcionan con los datos empaque
   assert.deepEqual(await home.continueCourse(studentId, courseId), video(presentationLessonId, 42));
 });
 
-test('un banco de prueba habilita Test previo y final, el fallo permite volver y el aprobado previo avanza', async (t) => {
-  const segment = getSegments(presentationLessonId).find(({ id }) => id !== presentationSegment);
-  const question = withQuestion(t, presentationLessonId, segment.id);
-  assert.equal(getShorts(presentationLessonId).some((short) => short.segmentId === question.segmentId), false);
+test('la lección 1.2 ofrece ocho preguntas y un salto a un tramo sin short, y avanza con el aprobado', async (t) => {
+  const lessonId = '1.2';
+  const { question } = findQuestion('1.2-q4');
+  const { segment } = findSegment(question.segmentId);
+  assert.equal(getShorts(lessonId).some((short) => short.segmentId === question.segmentId), false);
   const backend = memoryStorage();
   const writes = t.mock.method(backend, 'setItem');
   const { home, courses, lesson } = services(backend);
@@ -197,39 +185,41 @@ test('un banco de prueba habilita Test previo y final, el fallo permite volver y
   await home.startCourse(studentId, courseId);
   await home.startCourse(earlyPass, courseId);
 
-  const action = await lesson.openTest(studentId, ids(presentationLessonId), 'before_video');
+  const action = await lesson.openTest(studentId, ids(lessonId), 'before_video');
   assert.deepEqual(action, {
-    available: true, count: 1,
-    target: { ...ids(presentationLessonId), screen: 'test', entry: 'before_video' },
+    available: true, count: 8,
+    target: { ...ids(lessonId), screen: 'test', entry: 'before_video' },
   });
-  assert.deepEqual((await lesson.loadLesson(studentId, ids(presentationLessonId))).test, { available: true, count: 1 });
+  assert.deepEqual((await lesson.loadLesson(studentId, ids(lessonId))).test, { available: true, count: 8 });
   assert.equal(writes.mock.callCount(), 2);
   assert.equal((await courses.listMyCourses(studentId)).active[0].progressLabel, 'Sin empezar');
-  await lesson.savePosition(studentId, video(presentationLessonId, 42));
+  await lesson.savePosition(studentId, video(lessonId, 42));
   const review = await lesson.reviewQuestion(studentId, action.target, question.segmentId);
-  assert.deepEqual(review, { ...video(presentationLessonId, segment.start), segmentTitle: segment.title });
+  assert.deepEqual(review, { ...video(lessonId, segment.start), segmentTitle: segment.title });
   assert.notEqual(review.positionSeconds, 42);
-  assert.deepEqual((await lesson.loadLesson(studentId, review)).target, video(presentationLessonId, segment.start));
+  assert.deepEqual((await lesson.loadLesson(studentId, review)).target, video(lessonId, segment.start));
   assert.deepEqual(await lesson.openTest(studentId, action.target, action.target.entry), action);
-  assert.deepEqual(await home.continueCourse(studentId, courseId), video(presentationLessonId, 42));
+  assert.deepEqual(await home.continueCourse(studentId, courseId), video(lessonId, 42));
   assert.equal((await courses.listMyCourses(studentId)).active[0].completedLessons, 0);
 
-  const end = await lesson.finishVideo(studentId, ids(presentationLessonId));
+  const end = await lesson.finishVideo(studentId, ids(lessonId));
   assert.equal(end.progress.completedLessons, 0);
   assert.equal(end.canConfirm, false);
   assert.deepEqual(end.test, {
-    available: true, count: 1,
-    target: { ...ids(presentationLessonId), screen: 'test', entry: 'after_video' },
+    available: true, count: 8,
+    target: { ...ids(lessonId), screen: 'test', entry: 'after_video' },
   });
-  await assert.rejects(lesson.confirmAndContinue(studentId, ids(presentationLessonId), 'video_finished'),
+  await assert.rejects(lesson.confirmAndContinue(studentId, ids(lessonId), 'video_finished'),
     lessonError('INVALID_CONFIRMATION'));
-  assert.ok((await lesson.openTest(earlyPass, ids(presentationLessonId), 'before_video')).target);
+  await lesson.finishVideo(earlyPass, ids(presentationLessonId));
+  await lesson.confirmAndContinue(earlyPass, ids(presentationLessonId), 'video_finished');
+  assert.ok((await lesson.openTest(earlyPass, ids(lessonId), 'before_video')).target);
   const passed = await lesson.confirmAndContinue(earlyPass, action.target, 'test_passed');
-  assert.equal(passed.completedLessons, 1);
-  assert.equal(passed.nextLessonId, '1.2');
-  assert.deepEqual(passed.nextTarget, ids('1.2'));
-  assert.deepEqual(await home.continueCourse(earlyPass, courseId), video('1.2', 0));
-  assert.deepEqual((await lesson.loadLesson(earlyPass, ids(presentationLessonId))).target, video(presentationLessonId, 0));
+  assert.equal(passed.completedLessons, 2);
+  assert.equal(passed.nextLessonId, '2.1');
+  assert.deepEqual(passed.nextTarget, ids('2.1'));
+  assert.deepEqual(await home.continueCourse(earlyPass, courseId), video('2.1', 0));
+  assert.deepEqual((await lesson.loadLesson(earlyPass, ids(lessonId))).target, video(lessonId, 0));
 });
 
 test('sin preguntas se confirma tras guardar el final y se avanza a través del temario', async () => {
@@ -251,8 +241,11 @@ test('sin preguntas se confirma tras guardar el final y se avanza a través del 
   assert.deepEqual(first.nextTarget, ids('1.2'));
   assert.deepEqual(await lesson.confirmAndContinue(studentId, ids(presentationLessonId), 'video_finished'), first);
 
-  await lesson.finishVideo(studentId, first.nextTarget);
-  const second = await lesson.confirmAndContinue(studentId, first.nextTarget, 'video_finished');
+  const withTest = await lesson.finishVideo(studentId, first.nextTarget);
+  assert.equal(withTest.canConfirm, false);
+  await assert.rejects(lesson.confirmAndContinue(studentId, first.nextTarget, 'video_finished'),
+    lessonError('INVALID_CONFIRMATION'));
+  const second = await lesson.confirmAndContinue(studentId, first.nextTarget, confirmation('1.2'));
   assert.equal(second.nextLessonId, '2.1');
   assert.deepEqual((await lesson.loadLesson(studentId, second.nextTarget)).target, video('2.1', 0));
 
@@ -265,12 +258,12 @@ test('sin preguntas se confirma tras guardar el final y se avanza a través del 
   for (const { id } of allLessons.slice(3, -1)) await courses.completeLesson(studentId, courseId, id);
   const last = ids(allLessons.at(-1).id);
   await lesson.finishVideo(studentId, last);
-  const wrap = await lesson.confirmAndContinue(studentId, last, 'video_finished');
+  const wrap = await lesson.confirmAndContinue(studentId, last, confirmation(last.lessonId));
   assert.equal(wrap.nextLessonId, '2.1');
   assert.deepEqual((await lesson.loadLesson(studentId, wrap.nextTarget)).target, video('2.1', 10));
 
   await lesson.finishVideo(studentId, wrap.nextTarget);
-  const finished = await lesson.confirmAndContinue(studentId, wrap.nextTarget, 'video_finished');
+  const finished = await lesson.confirmAndContinue(studentId, wrap.nextTarget, confirmation(wrap.nextTarget.lessonId));
   assert.equal(finished.status, 'completed');
   assert.equal(finished.completedLessons, 15);
   assert.equal(finished.nextLessonId, null);
