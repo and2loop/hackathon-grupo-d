@@ -99,7 +99,7 @@
   - **Tramo:** trozo de 30–90 s del vídeo con título y resumen. Es el destino de las preguntas falladas y del tutor.
   - **Short:** un momento clave dentro de un tramo, con su tipo (definición, error típico, ejemplo resuelto...) y una frase para el alumno.
   - **Pregunta:** pertenece a una lección y apunta al tramo que la explica. Es contenido: vive en el catálogo (`manifest.json`), no en la base de datos.
-  - **Intento:** un test que ha hecho un alumno: lección, tipo (test de lección o de repaso), si fue antes o después del vídeo, qué preguntas salieron, qué respondió y cuántas acertó. Vive en SQLite. De aquí salen el % de aciertos de Perfil y el "primero las que fallé" de Repaso.
+  - **Intento:** un test que ha hecho un alumno: lección (en un repaso pueden ser varias), tipo (test de lección o de repaso), si fue antes o después del vídeo, qué preguntas salieron, qué respondió y cuántas acertó. Vive en SQLite y la API lo devuelve con el mismo formato que usa la app ([formato](docs/recursos.md#intentos-un-solo-formato)). De aquí salen el % de aciertos de Perfil y el "primero las que fallé" de Repaso.
   - **Progreso:** vídeo visto y lecciones completadas, por alumno y curso. Vive en SQLite, en nuestra API.
   - **Conversación:** los mensajes con el tutor digital. Vive en el móvil.
   - **Recuento anónimo:** cuántas veces pasa algo en una lección o tramo en un día (`fallo`, `repaso`, `leccion_saltada`…). Vive en SQLite, en la API, y no lleva identificador de alumno, dispositivo ni hora exacta.
