@@ -10,8 +10,8 @@ Sirve para que todos trabajemos igual. Si algo de aquí choca con lo que te pide
 - Hackatón de Learn by dō para el cliente **480 Academy** (equipo D). La sesión 2 es el **lunes 30/11, de 10:00 a 14:00**, y acaba con una demo de 5 min en un móvil.
 - Es una app móvil para aprender con el catálogo de vídeos que ya tienen. Como muestra usamos 15 vídeos de un curso de Java de YouTube.
 - La idea: un **ciclo de aprendizaje anclado al segundo exacto del vídeo**. Shorts → vídeo → test → cada fallo lleva al trozo que lo explica → repaso o tutor ([SPEC §10](SPEC.md#10-idea-original)).
-- Stack: **Expo (React Native) + JavaScript**, catálogo en JSON, progreso en el móvil (AsyncStorage) y una API pequeña en Node solo para el tutor. **No hay base de datos** ([decisiones](docs/decisiones.md)).
-- IA: **Claude** prepara el catálogo una vez (tramos, shorts, preguntas) y hace de tutor en tiempo real.
+- Stack: **Expo (React Native) + JavaScript**, catálogo en JSON, progreso en el móvil (AsyncStorage) y una API pequeña en Node para el tutor digital y las estadísticas. **No hay base de datos de alumnos**: la API solo guarda recuentos anónimos en SQLite para el panel de tutores ([decisiones](docs/decisiones.md)).
+- IA: **Claude** prepara el catálogo una vez (tramos, shorts, preguntas), hace de tutor digital en tiempo real y resume cada semana para los tutores dónde se falla más.
 
 ## Lee esto antes de tocar nada
 
@@ -41,12 +41,14 @@ docs/
   mockups/           HTML de las pantallas y qué pide cada una
   img/               fotos de la sesión 1 (flujo, arquitectura, acuerdos)
 agents/              instrucciones y fichas de cada agente de IA usado
+api/                 (pendiente) servidor Node: tutor digital, eventos, estadísticas y panel de tutores (SQLite)
 src/
   data/              catálogo generado: manifest.json, transcripts/, catalog.js  (NO editar a mano)
   cursos/            inscripción, progreso y reanudación (la base de todo)
   inicio/            pantalla Inicio
   leccion/           pantalla Lección
   perfil/            pantalla Perfil y privacidad
+  analitica/         (pendiente) cola de eventos anónimos que se envían a la API
 tests/<módulo>/      pruebas de Node, una carpeta por módulo
 ```
 
@@ -54,13 +56,13 @@ tests/<módulo>/      pruebas de Node, una carpeta por módulo
 
 1. **Móvil primero:** se usa con una mano y carga bien en 4G. La demo es en un teléfono con Expo Go.
 2. **Todo en español:** textos de la app, documentos y commits.
-3. **Privacidad (hay menores, RGPD):** a la IA nunca le llegan el nombre, el email ni el `studentId`. Los servicios usan un `studentId` opaco y el progreso no sale del móvil.
+3. **Privacidad (hay menores, RGPD):** a la IA nunca le llegan el nombre, el email ni el `studentId`. Los servicios usan un `studentId` opaco y el progreso no sale del móvil. Al servidor solo llegan recuentos anónimos (sin `studentId`, dispositivo ni hora exacta).
 4. **Catálogo dado por cargado:** en ficheros de configuración (`src/data`). Ni panel de administración ni subida, corte o procesado de vídeo.
 5. **La IA es una pieza central, y se justifica:** qué modelo, para qué y cuánto cuesta por alumno y mes.
 
 ## Cómo trabajamos
 
-1. **Rama por pantalla, creada desde `main` actualizado.** Ramas existentes: `Test-de-la-lección`, `Shorts`, `Repaso-tests`, `Repaso-tutor` y `User-interface`. Si tu trabajo depende de otra rama sin fusionar, crea la tuya desde ella y fusionad en orden.
+1. **Rama por pantalla, creada desde `main` actualizado.** Ramas existentes: `Test-de-la-lección`, `Shorts`, `Repaso-tests`, `Repaso-tutor`, `Estadisticas` y `User-interface`. Si tu trabajo depende de otra rama sin fusionar, crea la tuya desde ella y fusionad en orden.
 2. **Primero la lógica, la interfaz al final.** Cada pantalla tiene un servicio en `src/<pantalla>` con:
    - pruebas en `tests/<pantalla>`;
    - un README que sea el **contrato**: qué llamará la pantalla y qué devuelve.
@@ -88,7 +90,7 @@ Salen de lo que ya hay en `src/`. Síguelas para que todo encaje.
   - **Ids estables:** lección `"1.2"`, tramo `"1.2.1-a"`, short `"1.2.1-a-s"`.
   - **Tiempos** en segundos; para mostrarlos, `secondsToMMSS`.
 - **Las preguntas apuntan a un tramo (`segmentId`)**, nunca a un segundo suelto. Comprueba que el tramo existe con `findSegment`.
-- **Nada de red en los servicios**, salvo la API del tutor. La clave de Claude vive solo en esa API, nunca en la app.
+- **Nada de red en los servicios**, salvo los que hablan con nuestra API (tutor digital y analítica), que reciben la función de envío desde fuera para poder probarlos sin red. La clave de Claude vive solo en la API, nunca en la app.
 
 ## Pruebas
 
@@ -132,7 +134,10 @@ Hasta ahora cada uno escribía a su manera; desde aquí, así:
   - **tramo**: trozo de 30–90 s, destino de las preguntas;
   - **short**: momento clave dentro de un tramo;
   - **banco**: las preguntas de una lección;
-  - **marcador**: dónde se quedó el alumno.
+  - **marcador**: dónde se quedó el alumno;
+  - **tutor**: una de las 6 personas de 480 que acompañan a los alumnos;
+  - **tutor digital**: el chat con IA que usa el alumno;
+  - **evento**: algo que se cuenta de forma anónima (`fallo`, `repaso`, `leccion_saltada`…).
 - El README de cada módulo sigue este orden:
   1. cómo crear el servicio;
   2. tabla `Llamada | Devuelve`;
@@ -150,7 +155,8 @@ Hasta ahora cada uno escribía a su manera; desde aquí, así:
 | Servicio del test | Falta | `Test-de-la-lección` |
 | Shorts (feed) | Datos listos; falta el servicio o la pantalla | `Shorts` |
 | Repaso: tests (sacados del banco, primero los fallos) | Falta | `Repaso-tests` |
-| Repaso: tutor (API Node + Claude Haiku 5.5) | Falta | `Repaso-tutor` |
+| Repaso: tutor digital (API Node + Claude Haiku 5.5) | Falta | `Repaso-tutor` |
+| Estadísticas: `src/analitica`, `POST /eventos`, `GET /estadisticas`, panel de tutores y SQLite | Falta | `Estadisticas` |
 | Interfaz Expo (8 pantallas + barra inferior) | Falta; se hace la última | `User-interface` |
 | Presentación (2–3 diapositivas) | Se hace en la sesión 2 | — |
 
@@ -163,7 +169,7 @@ Cada pieza nueva tiene que encajar con lo que ya hay. Lo que esperan los servici
 - Mandar a una IA el nombre, el email o el `studentId` del alumno.
 - Meter claves o secretos en el repo o en la app (`.env`, claves de API).
 - Instalar cosas globales (`npm -g`, `pip install`): las dependencias van en el proyecto.
-- Crear una base de datos o procesar vídeo: está decidido que no ([decisiones](docs/decisiones.md)).
+- Guardar alumnos o su progreso en un servidor, o procesar vídeo: está decidido que no. La única base de datos es SQLite con recuentos anónimos dentro de la API ([decisiones](docs/decisiones.md)).
 
 ## Errores aprendidos
 
