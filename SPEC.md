@@ -14,7 +14,7 @@
   3. **Cursos:** los cursos del alumno con su avance; desde aquí se abre la siguiente lección.
   4. **Lección:** el vídeo, sus apartados con minuto y tres accesos: vídeo, shorts y test. "¿Ya sabes esto?" permite hacer el test antes y saltarse la lección.
   5. **Shorts:** los momentos clave de la lección en clips verticales que se pasan deslizando. Cada clip lleva a su trozo del vídeo o al tutor.
-  6. **Test de la lección:** si fallas una pregunta, te dice qué minuto del vídeo volver a ver.
+  6. **Test de la lección:** 8 preguntas clave, las mismas antes o después del vídeo, pero en cada intento con otra variante. Si fallas una, te dice qué minuto del vídeo volver a ver.
   7. **Repaso:** dos pestañas. *Tests*: un test de repaso de las lecciones que elijas y el historial de fallos. *Tutor*: chat sobre el curso con enlaces al minuto del vídeo.
   8. **Perfil:** el progreso (cursos, lecciones, % de aciertos) y "Mis datos y privacidad".
 
@@ -37,7 +37,7 @@
   | Alumno | Entrar con mi cuenta y seguir desde el móvil, con una mano, donde lo dejé | Aprovechar mi tiempo | imprescindible | Que entre con usuario y contraseña, que desde Inicio retome la lección con un toque (también desde otro móvil) y que llegue a todas las pantallas desde la barra de abajo
   | Alumno | Privacidad en mis datos | Que ninguna IA se aproveche de ellos | imprescindible | Que ni mi nombre, ni mi usuario, ni mi identificador lleguen a la IA, que mi contraseña se guarde cifrada y que en Perfil pueda ver qué se guarda y borrarlo
   | Alumno | Ver el contenido en vídeos cortos | Aprender sin tener que ver el vídeo entero | imprescindible | Que cada lección tenga sus shorts, se pasen deslizando y cada uno lleve a su trozo del vídeo
-  | Alumno | Hacer el test de cada lección, antes o después del vídeo | Comprobar si lo he entendido y saltarme lo que ya sé | imprescindible | Que si fallo me lleve al trozo del vídeo que lo explica, y que si apruebo antes de verla la lección cuente como hecha
+  | Alumno | Hacer el test de cada lección, antes o después del vídeo | Comprobar si lo he entendido y saltarme lo que ya sé | imprescindible | Que el test tenga 8 preguntas clave con variantes, para que repetirlo no sirva para memorizarlo, y se apruebe con 6. Que si fallo me lleve al trozo del vídeo que lo explica, y que si apruebo antes de verla la lección cuente como hecha
   | Alumno | Un tutor digital al que preguntarle dudas | Resolverlas sin tener que esperar a un tutor | imprescindible | Que responda solo sobre el temario del curso y la plataforma, y enlace al minuto del vídeo
   | Alumno | Generar un test de repaso de las lecciones que elija | Repasar lo que he fallado | deseable | Que las preguntas salgan del banco de la lección, primero las que fallé
   | Tutor | Ver dónde fallan más los alumnos y qué lecciones se saltan | Saber qué reforzar y qué vídeo mejorar | imprescindible | Que el panel muestre los tramos con más fallos (con título y minuto) y las lecciones más saltadas, sin datos de ningún alumno concreto
@@ -98,7 +98,7 @@
   - **Apartado:** parte del temario dentro del vídeo.
   - **Tramo:** trozo de 30–90 s del vídeo con título y resumen. Es el destino de las preguntas falladas y del tutor.
   - **Short:** un momento clave dentro de un tramo, con su tipo (definición, error típico, ejemplo resuelto...) y una frase para el alumno.
-  - **Pregunta:** pertenece a una lección y apunta al tramo que la explica. Es contenido: vive en el catálogo (`manifest.json`), no en la base de datos.
+  - **Pregunta:** pertenece a una lección y apunta al tramo que la explica. Cada lección tiene 24–30. 8 son clave y forman el test fijo, cada una con 3 variantes; el resto es para Repaso. Es contenido: vive en el catálogo (`manifest.json`), no en la base de datos.
   - **Intento:** un test que ha hecho un alumno: lección, tipo (test de lección o de repaso), si fue antes o después del vídeo, qué preguntas salieron, qué respondió y cuántas acertó. Vive en SQLite. De aquí salen el % de aciertos de Perfil y el "primero las que fallé" de Repaso.
   - **Progreso:** vídeo visto y lecciones completadas, por alumno y curso. Vive en SQLite, en nuestra API.
   - **Conversación:** los mensajes con el tutor digital. Vive en el móvil.
@@ -122,7 +122,7 @@
   | Agente | Qué hace | Modelo y por qué | Entrada | Salida | Límites
   | --- | --- | --- | --- | --- | --- |
   | Segmentador del catálogo ([ficha](agents/segmentador.md)) | Transcribe: limpia los subtítulos automáticos de YouTube con un glosario. Categoriza: propone el temario y divide cada vídeo en apartados, tramos de 30–90 s y shorts con los momentos clave | Claude Opus 5.5 en T3 Code, con 4 subagentes que verifican. Tiene que leer 3 h de transcripción con contexto y no inventar; se hace una vez por vídeo, así que prima la calidad | Subtítulos y metadatos de YouTube | `manifest.json` y transcripciones | No inventa contenido; corta por frases, nunca escribe tiempos a mano; una persona valida cada paso |
-  | Banco de preguntas | Escribe 15–20 preguntas por lección, cada una enlazada al tramo que la explica | Claude Opus 5.5, por lo mismo: se hace una vez y una pregunta mal hecha enseña mal | Transcripción y tramos de la lección | `questions` en `manifest.json` | La respuesta tiene que estar en su tramo; el tramo tiene que existir; revisión humana |
+  | Banco de preguntas ([ficha](agents/banco-preguntas.md)) | Escribe 24–30 preguntas por lección, cada una enlazada al tramo que la explica. 8 son clave (test fijo) con 3 variantes cada una; el resto es para Repaso. Mezcla recordar, entender y aplicar (taxonomía de Bloom) | Claude Opus 5.5 en T3 Code, con subagentes que escriben y verifican. Se hace una vez y una pregunta mal hecha enseña mal | Texto de cada tramo de la lección | `questions` en `manifest.json` | La respuesta tiene que estar en su tramo, que tiene que existir; 4 opciones creíbles; el pipeline valida y una persona revisa |
   | Tutor digital | Responde dudas sobre la lección y la plataforma, enlazando al minuto del vídeo | Claude Haiku 5.5 a través de nuestra API: rápido en 4G y barato para 1.200 alumnos; el contexto es pequeño (una lección) | Pregunta, últimos 4 mensajes y texto de la lección | Respuesta y tramos citados ("Ver 03:12") | Solo temario y plataforma; sin datos personales; respuestas cortas; límite de mensajes por alumno y día |
   | Resumen para tutores | Cada semana explica en pocas frases dónde se atascan más los alumnos | Claude Haiku 5.5: un texto corto a partir de pocos datos, una vez por semana | Recuentos por tramo y el título y resumen de esos tramos | Texto para el panel de tutores | Solo recuentos, nada de alumnos; cita tramo y minuto; no inventa causas que no estén en el tramo |
 

@@ -154,7 +154,7 @@ Hasta ahora cada uno escribía a su manera; desde aquí, así:
 | Catálogo (15 vídeos, 185 tramos, 51 shorts) | Hecho | en `main` |
 | Cursos, Inicio, Lección, Perfil (servicios y 39 pruebas) | Hecho | en `main` |
 | Cuentas y progreso: `api/` con SQLite, registro y login, almacenes HTTP, cuentas de demo | Falta: va antes que el resto de la API | `Cuentas` |
-| Banco de preguntas (`questions` vacío en las 15 lecciones) | **Falta: lo más urgente** | `Test-de-la-lección` |
+| Banco de preguntas: 14 lecciones, test fijo de 8 claves × 3 variantes + Repaso ([ficha](agents/banco-preguntas.md)) | Hecho (PR) | `Test-de-la-lección` |
 | Servicio del test | Falta | `Test-de-la-lección` |
 | Shorts (feed) | Datos listos; falta el servicio o la pantalla | `Shorts` |
 | Repaso: tests (sacados del banco, primero los fallos) | Falta | `Repaso-tests` |
@@ -185,3 +185,5 @@ Si te equivocas en algo que otro agente podría repetir, añádelo aquí.
 - **Los layouts de los mockups se eligen con 8 dígitos.** El bueno es `22331131`; hubo confusión con `23311131`.
 - **Las ramas `Lección` y `Test-de-la-lección` llevan tilde:** en la terminal, ponlas entre comillas (`git switch "Lección"`).
 - **Si apilas ramas (Cursos → Inicio → Lección → Perfil), abre un PR por rama y fusiona en orden.** Si no, el trabajo se queda fuera de `main`.
+- **Con banco de preguntas, una lección solo se completa con `test_passed`.** `video_finished` lo rechaza (`INVALID_CONFIRMATION`); solo vale en la 1.1, que no tiene test. En las pruebas, usa el helper `confirmation(lessonId)`.
+- **El test de la lección no es el banco entero:** son 8 preguntas, una variante de cada clave (`getTestSlots`). No muestres las 24–30 ni uses `questions.length` como número de preguntas del test.

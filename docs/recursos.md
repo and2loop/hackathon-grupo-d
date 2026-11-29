@@ -5,7 +5,7 @@
 
 | Módulo | Para qué | README | Pruebas |
 | --- | --- | --- | --- |
-| `src/data/catalog.js` | Leer el curso: lecciones, tramos, shorts, preguntas y transcripciones | [src/data/README.md](../src/data/README.md) | — |
+| `src/data/catalog.js` | Leer el curso: lecciones, tramos, shorts, preguntas y transcripciones | [src/data/README.md](../src/data/README.md) | `tests/data` (banco) |
 | `src/cursos` | Inscripción, progreso, marcadores y "continuar" (la base de los demás) | [src/cursos/README.md](../src/cursos/README.md) | `tests/cursos` |
 | `src/inicio` | Pantalla Inicio: tarjeta de continuar y cursos para descubrir | [src/inicio/README.md](../src/inicio/README.md) | `tests/inicio` |
 | `src/leccion` | Pantalla Lección: ficha, vídeo, shorts, entrada al test y avanzar | [src/leccion/README.md](../src/leccion/README.md) | `tests/leccion` |
@@ -49,11 +49,14 @@ Generado por el pipeline del catálogo: **no se edita a mano**.
 | `findShort(shortId)` | `{ short, lesson, module }` |
 | `getShortSegment(short)` | El tramo completo que contiene el short ("ver completo") |
 | `getQuestionTarget(question)` | El tramo que explica una pregunta (adónde mandar al alumno si falla) |
+| `getQuestions(lessonId)` | El banco completo de la lección: preguntas clave y de Repaso |
+| `getTestSlots(lessonId)` | El test fijo: 8 listas (clave 1–8), cada una con sus 3 variantes; `[]` en la 1.1 |
+| `findQuestion(questionId)` | `{ question, lesson, module }`; para el historial, Repaso y la API |
 | `loadTranscript(lessonId)` | `{ sentences: [{ i, start, end, text }] }`, carga perezosa |
 | `secondsToMMSS(seconds)` | `"MM:SS"` o `"H:MM:SS"` |
 | `youtubeUrl(youtubeId, start)` | URL de YouTube que empieza en ese segundo |
 
-**Tipos:** `Segment` (tramo de 30–90 s, con `title` y `explanation`), `Short` (`segmentId`, `start`, `end`, `title`, `kind`, `reason`) y `Question` (`id`, `prompt`, `options`, `correct`, `segmentId`, `explanation`).
+**Tipos:** `Segment` (tramo de 30–90 s, con `title` y `explanation`), `Short` (`segmentId`, `start`, `end`, `title`, `kind`, `reason`) y `Question` (`id`, `prompt`, `options`, `correct`, `segmentId`, `explanation`, `testSlot`: 1–8 si es clave, `null` si es solo de Repaso). `schemaVersion` vale 3.
 
 ## Cursos · `createCoursesService(store)`
 
@@ -116,10 +119,11 @@ Lo que los servicios de arriba ya esperan de las piezas que faltan. Si construye
 
 | Pieza nueva | Tiene que ofrecer | Lo usa |
 | --- | --- | --- |
-| **Banco de preguntas** | `questions` de cada lección en `manifest.json`: `{ id: "1.2-q1", prompt, options, correct, segmentId, explanation }`, con 15–20 por lección y el `segmentId` existente | Lección (`test.count`), Test, Repaso |
-| **Test de la lección** | Al aprobar, llamar a `lesson.confirmAndContinue(studentId, ids, 'test_passed')`. Si falla, `lesson.reviewQuestion(…, question.segmentId)` | Lección |
+| **Banco de preguntas** (hecho) | `questions` de cada lección en `manifest.json`: `{ id: "1.2-q1", prompt, options, correct, segmentId, explanation, testSlot }`. Son 24–30 por lección, en 14 lecciones; la 1.1 no tiene banco. Test fijo: 8 claves (`testSlot` 1–8) con 3 variantes cada una, que comparten tramo. El resto (`testSlot: null`) es para Repaso. Detalle en [src/data/README.md](../src/data/README.md) | Lección, Test, Repaso |
+| **Test de la lección** | Usa `getTestSlots(lessonId)` y saca **una variante de cada clave** al azar; mejor si no repite la del intento anterior. Baraja las opciones. Son 8 preguntas, **se aprueba con 6**, y el mismo test vale antes y después del vídeo. Al aprobar, llama a `lesson.confirmAndContinue(studentId, ids, 'test_passed')`. Por cada fallo, `lesson.reviewQuestion(…, question.segmentId)`. Con el test previo, los fallos dicen qué apartados ver. **Pendiente en Lección:** `test.count` usa `lesson.questions.length` (30) y debería ser el número de claves (8). En las lecciones con banco, `video_finished` ya no completa la lección: hace falta `test_passed` | Lección |
 | **Test (resultados)** | Un objeto `assessments` con `listAttempts(studentId)` → `[{ id, studentId, status: 'finalized', correctAnswers, evaluatedAnswers }]`. En la app se monta sobre `GET /intentos` | Perfil (% de aciertos) |
-| **Intentos de test** | Al terminar un test, `POST /intentos` con el intento completo. Las preguntas no se guardan: solo sus ids, porque viven en el catálogo | Test, Repaso (historial y "primero las que fallé") y Perfil |
+| **Intentos de test** | Al terminar un test, `POST /intentos` con el intento completo. Las preguntas no se guardan: solo sus ids, porque viven en el catálogo (`findQuestion(id)` las recupera) | Test, Repaso (historial y "primero las que fallé") y Perfil |
+| **Test de repaso** | Saca preguntas de `getQuestions(lessonId)` de las lecciones elegidas, también las variantes de las clave, empezando por las que el alumno falló. Sin IA | Repaso |
 | **Tutor** | Un objeto `tutor` con `deleteHistory(studentId)` → `'deleted'` o `'empty'` (idempotente) | Perfil (borrado) |
 | **Identidad** (opcional) | `identity.getIdentity(studentId)` → `{ studentId, displayName, joinedAt? }` | Perfil (cabecera) |
 | **Almacenes HTTP** (rama `Cuentas`) | `createHttpProgressStore(enviar)` y `createHttpProfileStore(enviar)` con la misma forma que los de AsyncStorage (`read`, `update` y, en el perfil, `remove`). `update` lee de la API, aplica la función de cambio en el móvil y envía el resultado. Una escritura por clave a la vez, como el de AsyncStorage | Cursos y Perfil, sin cambiar nada más |
@@ -142,4 +146,4 @@ Servidor Node pequeño con SQLite (`node:sqlite`). Es la única pieza con red y 
 | `GET /estadisticas` | `?desde=AAAA-MM-DD` opcional | Tramos más fallados (con título y minuto, sacados del catálogo) y lecciones más saltadas. No devuelve totales por debajo de 5 |
 | `GET /panel` | — | Página web del panel de tutores, que lee `/estadisticas` |
 
-Las pruebas de Cursos usan un cargador (`tests/cursos/catalog-loader.mjs`) que **prohíbe cargar transcripciones**. El tutor y el banco de preguntas sí las necesitan: usad vuestro propio cargador.
+Las pruebas de Cursos usan un cargador (`tests/cursos/catalog-loader.mjs`) que **prohíbe cargar transcripciones**. El tutor sí las necesita: usad vuestro propio cargador. El banco de preguntas no: va en `manifest.json`.
