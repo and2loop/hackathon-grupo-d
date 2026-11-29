@@ -81,4 +81,6 @@
   2. Las ramas apiladas (Cursos → Inicio → Lección → Perfil) no tenían PR y su trabajo no estaba en `main`.
      Resolución: un PR por rama, fusionados en orden; la regla queda en `AGENTS.md`.
   3. Para el panel de tutores hay que sumar datos de todos los alumnos, pero el progreso vive en cada móvil.
-     Resolución: los móviles envían recuentos anónimos a nuestra API, que los suma en SQLite (un solo fichero, sin servidor aparte). El progreso sigue en el móvil y no se guarda ningún alumno.
+     Resolución: los móviles envían recuentos anónimos a nuestra API, que los suma en SQLite (un solo fichero, sin servidor aparte).
+  4. Con el progreso solo en el móvil, la demo empezaba vacía y el alumno no podía cambiar de móvil.
+     Resolución: Andrés decidió guardar también las cuentas y el progreso en esa base de datos SQLite. Basta con añadir un almacén que habla con la API, porque los servicios ya guardaban a través de uno intercambiable. El catálogo sigue dentro de la app, y los recuentos del panel van en una tabla aparte, sin identificar a nadie.

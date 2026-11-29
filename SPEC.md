@@ -9,7 +9,7 @@
 
   El boceto es de la sesión 1. Las pantallas finales están en los [mockups](docs/mockups/README.md) (Agrupado · 480 original · `22331131`).
 
-  1. **Entrada:** la primera vez, la app crea un identificador anónimo en el móvil y pide un nombre visible opcional. En el prototipo no hay usuario ni contraseña; en producción se entraría con la cuenta de 480 y la app solo recibiría un identificador.
+  1. **Entrada:** el alumno entra con su usuario y contraseña, o se registra si es la primera vez (usuario, contraseña y nombre visible; sin email). Su progreso se guarda en nuestro servidor, así que lo ve en cualquier móvil. Para la demo hay cuentas de prueba con progreso ya hecho. En producción se entraría con la cuenta de 480.
   2. **Inicio:** retomar la lección a medias en un toque ("te quedan 6 min") y ver otros cursos.
   3. **Cursos:** los cursos del alumno con su avance; desde aquí se abre la siguiente lección.
   4. **Lección:** el vídeo, sus apartados con minuto y tres accesos: vídeo, shorts y test. "¿Ya sabes esto?" permite hacer el test antes y saltarse la lección.
@@ -34,8 +34,8 @@
 
   | Como... | Quiero... | Para... | Prioridad (imprescindible / deseable / fuera) | Criterios de aceptación
   | --- | --- | --- | --- | --- |
-  | Alumno | Seguir desde el móvil, con una mano, donde lo dejé | Aprovechar mi tiempo | imprescindible | Que desde Inicio retome la lección con un toque y llegue a todas las pantallas desde la barra de abajo
-  | Alumno | Privacidad en mis datos | Que ninguna IA se aproveche de ellos | imprescindible | Que ni mi nombre ni mi email lleguen a la IA ni al servidor, y que en Perfil pueda ver qué se usa y borrarlo
+  | Alumno | Entrar con mi cuenta y seguir desde el móvil, con una mano, donde lo dejé | Aprovechar mi tiempo | imprescindible | Que entre con usuario y contraseña, que desde Inicio retome la lección con un toque (también desde otro móvil) y que llegue a todas las pantallas desde la barra de abajo
+  | Alumno | Privacidad en mis datos | Que ninguna IA se aproveche de ellos | imprescindible | Que ni mi nombre, ni mi usuario, ni mi identificador lleguen a la IA, que mi contraseña se guarde cifrada y que en Perfil pueda ver qué se guarda y borrarlo
   | Alumno | Ver el contenido en vídeos cortos | Aprender sin tener que ver el vídeo entero | imprescindible | Que cada lección tenga sus shorts, se pasen deslizando y cada uno lleve a su trozo del vídeo
   | Alumno | Hacer el test de cada lección, antes o después del vídeo | Comprobar si lo he entendido y saltarme lo que ya sé | imprescindible | Que si fallo me lleve al trozo del vídeo que lo explica, y que si apruebo antes de verla la lección cuente como hecha
   | Alumno | Un tutor digital al que preguntarle dudas | Resolverlas sin tener que esperar a un tutor | imprescindible | Que responda solo sobre el temario del curso y la plataforma, y enlace al minuto del vídeo
@@ -48,7 +48,7 @@
   ![Diagrama de arquitectura](docs/img/arquitectura.jpg)
 
   El diagrama en papel es de la sesión 1. Desde entonces cambiaron tres cosas:
-  - **No hay base de datos de alumnos:** el catálogo va en ficheros y el progreso en el móvil. El servidor solo guarda recuentos anónimos para el panel de tutores.
+  - **La base de datos es SQLite, dentro de nuestra API:** guarda las cuentas, el progreso y los recuentos anónimos para el panel de tutores. El catálogo sigue en ficheros dentro de la app.
   - **El tutor digital usa Claude** a través de nuestra API, en vez de una IA local.
   - **No hay editor de vídeo:** los shorts son trozos del vídeo de YouTube.
 
@@ -63,42 +63,43 @@
     subgraph Movil["App en el móvil"]
       UI[Pantallas] --> SRV[Servicios: cursos, inicio, lección, test, repaso, perfil]
       SRV --> CAT
-      SRV --> LOC[(Progreso en el móvil)]
     end
     UI --> YT2[Reproductor de YouTube]
     SRV -->|pregunta al tutor digital, sin datos personales| API[Nuestra API]
+    SRV -->|login, progreso y perfil| API
     SRV -->|recuentos anónimos| API
     API --> CL[Claude: tutor digital y resumen semanal]
-    API --> DB[(SQLite: recuentos)]
+    API --> DB[(SQLite: cuentas, progreso y recuentos)]
     PAN[Panel de tutores] --> API
   ```
 
   - **App (Expo / React Native):** las pantallas de los mockups. Funciona en el móvil con Expo Go.
   - **Servicios** (`src/<pantalla>`): la lógica de cada pantalla, separada de la interfaz y con pruebas. Cada uno documenta en su README a qué llamará la pantalla.
   - **Catálogo** (`src/data`): el curso, sus tramos, shorts, preguntas y transcripciones en JSON, empaquetado en la app. Es el "fichero de configuración" que pide el cliente: no hay panel de administración.
-  - **Progreso en el móvil** (AsyncStorage): avance, resultados de los tests, perfil y conversaciones con el tutor, guardados por identificador anónimo.
+  - **Almacenes HTTP** (en el móvil): los servicios guardan el progreso y el perfil a través de un "almacén". Hoy hay uno que guarda en el móvil (AsyncStorage) y se añade otro que guarda en nuestra API. Los servicios y las pantallas no cambian. Las conversaciones con el tutor digital siguen en el móvil.
   - **YouTube:** reproduce los vídeos. Un short es el mismo vídeo entre un segundo de inicio y otro de fin, así que la app nunca aloja ni procesa vídeo.
   - **Analítica** (`src/analitica`, en el móvil): apunta eventos como "fallo en el tramo 2.3.1-b" o "lección 3.2 saltada", los guarda en una cola y los envía en lote cuando hay red. Nunca lleva el identificador del alumno.
-  - **Nuestra API (Node):** la única pieza en servidor. Tiene tres trabajos:
+  - **Nuestra API (Node):** la única pieza en servidor. Tiene cuatro trabajos:
+    - cuentas y progreso: registro, login (`POST /registro`, `POST /login`) y guardar y leer el progreso y el perfil del alumno que ha entrado;
     - el tutor digital (`POST /tutor`): guarda la clave de Claude, añade a la pregunta el texto de la lección, quita datos personales y limita el número de mensajes;
     - recibir los eventos anónimos (`POST /eventos`);
     - servir las estadísticas y el panel de tutores (`GET /estadisticas`, `GET /panel`).
-  - **SQLite** (dentro de la API): una base de datos en un solo fichero, sin servidor aparte. Solo guarda recuentos con día, lección, tramo, tipo y cuenta; ningún dato de alumnos.
+  - **SQLite** (dentro de la API): una base de datos en un solo fichero, sin servidor aparte. Tres tablas separadas: alumnos (usuario, contraseña cifrada y nombre visible), progreso por alumno y curso, y recuentos anónimos (día, lección, tramo, tipo y cuenta), que no se cruzan con los alumnos.
   - **Panel de tutores:** una página web sencilla que sirve la propia API con los tramos más fallados y las lecciones más saltadas.
   - **Claude:** prepara el catálogo una vez (segmentador y banco de preguntas), responde como tutor digital en tiempo real y escribe el resumen semanal para los tutores.
 
-  **Integración con 480.** Hoy su plataforma no tiene API pública. Los servicios guardan el progreso a través de un "almacén" que se puede cambiar (`createAsyncStorageProgressStore`). En producción se cambia por uno que llame a la API de 480, sin tocar las pantallas, y el catálogo se exporta desde su plataforma con el mismo formato. Los eventos anónimos también se enviarían a la plataforma de 480.
+  **Integración con 480.** Hoy su plataforma no tiene API pública. Los servicios guardan el progreso a través de un "almacén" que se puede cambiar: en el prototipo apunta a nuestra API. En producción se apunta a la API de 480 y su login sustituye al nuestro, sin tocar las pantallas, y el catálogo se exporta desde su plataforma con el mismo formato. Los eventos anónimos también se enviarían a la plataforma de 480.
 
 ## 6. Modelo de datos y flujo hacia la IA
 
   **Entidades principales** (detalle en [src/data/README.md](src/data/README.md)):
-  - **Alumno:** identificador anónimo creado en el móvil y nombre visible opcional. Sin email.
+  - **Alumno:** identificador interno, usuario, contraseña cifrada y nombre visible. Sin email ni ningún otro dato.
   - **Curso → Módulo → Lección:** una lección es un vídeo de YouTube (1.1, 1.2...).
   - **Apartado:** parte del temario dentro del vídeo.
   - **Tramo:** trozo de 30–90 s del vídeo con título y resumen. Es el destino de las preguntas falladas y del tutor.
   - **Short:** un momento clave dentro de un tramo, con su tipo (definición, error típico, ejemplo resuelto...) y una frase para el alumno.
   - **Pregunta:** pertenece a una lección y apunta al tramo que la explica.
-  - **Progreso:** vídeo visto, lecciones completadas y respuestas de los tests, por alumno. Vive en el móvil.
+  - **Progreso:** vídeo visto, lecciones completadas y respuestas de los tests, por alumno y curso. Vive en SQLite, en nuestra API.
   - **Conversación:** los mensajes con el tutor digital. Vive en el móvil.
   - **Recuento anónimo:** cuántas veces pasa algo en una lección o tramo en un día (`fallo`, `repaso`, `leccion_saltada`…). Vive en SQLite, en la API, y no lleva identificador de alumno, dispositivo ni hora exacta.
 
@@ -108,11 +109,12 @@
   - **Estadísticas:** solo recuentos (tipo de evento, lección, tramo y día). No salen hacia ninguna IA, salvo en el resumen semanal, que recibe esos recuentos y los títulos de los tramos.
 
   **Cómo se cumple la privacidad** (hay menores y aplica el RGPD):
-  - La app no pide email ni nombre real, y el progreso no sale del móvil. Al servidor solo llegan recuentos anónimos.
+  - Pedimos lo mínimo: usuario, contraseña y un nombre visible, sin email. La contraseña se guarda cifrada (`scrypt`, que viene con Node), nunca tal cual.
+  - Las cuentas y el progreso se quedan en nuestra API y no se mandan a ninguna IA. Los recuentos del panel van en una tabla aparte, sin identificador, y no se pueden cruzar con las cuentas.
   - El panel de tutores no muestra totales por debajo de 5, para que no se pueda adivinar de quién es un fallo.
   - Antes de llamar a Claude, la API borra lo que parezca un dato personal (emails, teléfonos, DNI) y la app avisa de no escribirlos en el chat.
   - En Perfil → "Mis datos y privacidad" se ve qué se guarda, para qué y quién lo recibe, y se puede borrar.
-  - En producción: acuerdo de tratamiento de datos con el proveedor de IA y revisión de cuánto tiempo guarda las peticiones.
+  - En producción: el login y los datos serían los de 480; acuerdo de tratamiento de datos con el proveedor de IA y revisión de cuánto tiempo guarda las peticiones. Con menores de 14 años, el alta necesita el consentimiento de sus padres (LOPDGDD), y eso ya lo gestiona 480 hoy.
 
 ## 7. Agentes de IA
 
@@ -181,13 +183,14 @@
 
   **Entra, y funcionando en el móvil, la demo de punta a punta con las 8 pantallas:** Inicio, Cursos, Lección, Shorts, Test de la lección, Repaso (tests y tutor digital) y Perfil, con los 15 vídeos del curso de Java, el banco de preguntas y el tutor digital con Claude a través de nuestra API.
 
+  **Entran las cuentas:** registro y login con usuario y contraseña, y el progreso guardado en SQLite en nuestra API. Hay cuentas de demostración precargadas (una a mitad de curso con fallos y una nueva), así que Inicio, Cursos y Perfil salen llenos desde el principio.
+
   **También entra el panel de tutores:** los fallos y las lecciones saltadas se cuentan de forma anónima en SQLite. Para que el panel no esté vacío en la demo, se cargan recuentos simulados de 1.200 alumnos, marcados como simulados, y los del móvil se suman en directo.
 
   **Entra si da tiempo:** el resumen semanal con IA para los tutores, y medir qué tramos se ven o se saltan en el reproductor.
 
   **No entra, y por qué:**
-  - **Login con usuario y contraseña:** se usa un identificador anónimo en el móvil; la cuenta real sería la de 480.
-  - **Guardar alumnos o su progreso en el servidor, y sincronizar con 480:** el progreso queda en el móvil y el servidor solo guarda recuentos anónimos; la integración es cambiar el almacén por la API de 480 (apartado 5).
+  - **Sincronizar con 480:** su plataforma no tiene API; la integración es apuntar el almacén y el login a la suya (apartado 5).
   - **Edición o procesado de vídeo:** el cliente no quiere una plataforma de gestión de vídeo; los shorts son trozos del vídeo de YouTube.
   - **IA local:** inviable por hardware; el tutor usa Claude sin datos personales (apartado 6).
   - **Envío real de notificaciones y emisión de certificados:** aparecen en Perfil, pero sin servicio detrás.

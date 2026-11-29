@@ -10,7 +10,7 @@ Sirve para que todos trabajemos igual. Si algo de aquí choca con lo que te pide
 - Hackatón de Learn by dō para el cliente **480 Academy** (equipo D). La sesión 2 es el **lunes 30/11, de 10:00 a 14:00**, y acaba con una demo de 5 min en un móvil.
 - Es una app móvil para aprender con el catálogo de vídeos que ya tienen. Como muestra usamos 15 vídeos de un curso de Java de YouTube.
 - La idea: un **ciclo de aprendizaje anclado al segundo exacto del vídeo**. Shorts → vídeo → test → cada fallo lleva al trozo que lo explica → repaso o tutor ([SPEC §10](SPEC.md#10-idea-original)).
-- Stack: **Expo (React Native) + JavaScript**, catálogo en JSON, progreso en el móvil (AsyncStorage) y una API pequeña en Node para el tutor digital y las estadísticas. **No hay base de datos de alumnos**: la API solo guarda recuentos anónimos en SQLite para el panel de tutores ([decisiones](docs/decisiones.md)).
+- Stack: **Expo (React Native) + JavaScript**, catálogo en JSON dentro de la app y una API pequeña en Node con **SQLite** para las cuentas, el progreso, el tutor digital y las estadísticas ([decisiones](docs/decisiones.md)).
 - IA: **Claude** prepara el catálogo una vez (tramos, shorts, preguntas), hace de tutor digital en tiempo real y resume cada semana para los tutores dónde se falla más.
 
 ## Lee esto antes de tocar nada
@@ -41,7 +41,7 @@ docs/
   mockups/           HTML de las pantallas y qué pide cada una
   img/               fotos de la sesión 1 (flujo, arquitectura, acuerdos)
 agents/              instrucciones y fichas de cada agente de IA usado
-api/                 (pendiente) servidor Node: tutor digital, eventos, estadísticas y panel de tutores (SQLite)
+api/                 (pendiente) servidor Node con SQLite: cuentas, progreso, tutor digital, eventos, estadísticas y panel
 src/
   data/              catálogo generado: manifest.json, transcripts/, catalog.js  (NO editar a mano)
   cursos/            inscripción, progreso y reanudación (la base de todo)
@@ -56,13 +56,16 @@ tests/<módulo>/      pruebas de Node, una carpeta por módulo
 
 1. **Móvil primero:** se usa con una mano y carga bien en 4G. La demo es en un teléfono con Expo Go.
 2. **Todo en español:** textos de la app, documentos y commits.
-3. **Privacidad (hay menores, RGPD):** a la IA nunca le llegan el nombre, el email ni el `studentId`. Los servicios usan un `studentId` opaco y el progreso no sale del móvil. Al servidor solo llegan recuentos anónimos (sin `studentId`, dispositivo ni hora exacta).
+3. **Privacidad (hay menores, RGPD):**
+   - a la IA nunca le llegan el nombre, el usuario ni el `studentId`;
+   - las cuentas piden lo mínimo (usuario, contraseña cifrada y nombre visible; sin email);
+   - los recuentos del panel van en una tabla aparte, sin `studentId`, dispositivo ni hora exacta.
 4. **Catálogo dado por cargado:** en ficheros de configuración (`src/data`). Ni panel de administración ni subida, corte o procesado de vídeo.
 5. **La IA es una pieza central, y se justifica:** qué modelo, para qué y cuánto cuesta por alumno y mes.
 
 ## Cómo trabajamos
 
-1. **Rama por pantalla, creada desde `main` actualizado.** Ramas existentes: `Test-de-la-lección`, `Shorts`, `Repaso-tests`, `Repaso-tutor`, `Estadisticas` y `User-interface`. Si tu trabajo depende de otra rama sin fusionar, crea la tuya desde ella y fusionad en orden.
+1. **Rama por pantalla, creada desde `main` actualizado.** Ramas existentes: `Cuentas`, `Test-de-la-lección`, `Shorts`, `Repaso-tests`, `Repaso-tutor`, `Estadisticas` y `User-interface`. **`Cuentas` crea la carpeta `api/`:** `Repaso-tutor` y `Estadisticas` añaden sus rutas encima, así que se fusiona primero. Si tu trabajo depende de otra rama sin fusionar, crea la tuya desde ella y fusionad en orden.
 2. **Primero la lógica, la interfaz al final.** Cada pantalla tiene un servicio en `src/<pantalla>` con:
    - pruebas en `tests/<pantalla>`;
    - un README que sea el **contrato**: qué llamará la pantalla y qué devuelve.
@@ -83,14 +86,14 @@ Salen de lo que ya hay en `src/`. Síguelas para que todo encaje.
 - **JavaScript con módulos ES y JSDoc** para los tipos (`@typedef`, `@param`, `@returns`). No hay TypeScript.
 - **Servicios con `create…Service(dependencias)`.** Reciben lo que necesitan (otro servicio, un almacén) en vez de importarlo. Ejemplo: `createLessonService(courses)`.
 - **Una sola instancia de Cursos**, compartida por Inicio, Lección y Perfil (ver [recursos](docs/recursos.md#montar-los-servicios)).
-- **Almacenes intercambiables** con `read` y `update`, como `createAsyncStorageProgressStore(AsyncStorage)`. En las pruebas se usa uno en ficheros; en producción se usaría uno que llame a la API de 480.
+- **Almacenes intercambiables** con `read` y `update`, como `createAsyncStorageProgressStore(AsyncStorage)`. En las pruebas se usa uno en ficheros; en la app, uno que llama a nuestra API; en producción, uno que llame a la de 480. `update` recibe una **función** de cambio: el almacén HTTP lee, aplica la función en el móvil y envía el resultado.
 - **Errores con código:** cada módulo tiene su clase (`CoursesError`, `LessonError`, `ProfileError`) con `code` en MAYÚSCULAS (`NOT_ENROLLED`, `STORAGE_ERROR`…). Documenta los códigos en el README del módulo.
 - **Todas las operaciones son `async` y reciben primero el `studentId`.**
 - **El catálogo se importa siempre desde `src/data/catalog.js`**, nunca el JSON directamente.
   - **Ids estables:** lección `"1.2"`, tramo `"1.2.1-a"`, short `"1.2.1-a-s"`.
   - **Tiempos** en segundos; para mostrarlos, `secondsToMMSS`.
 - **Las preguntas apuntan a un tramo (`segmentId`)**, nunca a un segundo suelto. Comprueba que el tramo existe con `findSegment`.
-- **Nada de red en los servicios**, salvo los que hablan con nuestra API (tutor digital y analítica), que reciben la función de envío desde fuera para poder probarlos sin red. La clave de Claude vive solo en la API, nunca en la app.
+- **Nada de red dentro de los servicios.** Lo que habla con nuestra API (almacenes HTTP, tutor digital, analítica) recibe la función de envío desde fuera, para poder probarlo sin red. La clave de Claude vive solo en la API, nunca en la app.
 
 ## Pruebas
 
@@ -151,6 +154,7 @@ Hasta ahora cada uno escribía a su manera; desde aquí, así:
 | --- | --- | --- |
 | Catálogo (15 vídeos, 185 tramos, 51 shorts) | Hecho | en `main` |
 | Cursos, Inicio, Lección, Perfil (servicios y 39 pruebas) | Hecho | en `main` |
+| Cuentas y progreso: `api/` con SQLite, registro y login, almacenes HTTP, cuentas de demo | Falta: va antes que el resto de la API | `Cuentas` |
 | Banco de preguntas (`questions` vacío en las 15 lecciones) | **Falta: lo más urgente** | `Test-de-la-lección` |
 | Servicio del test | Falta | `Test-de-la-lección` |
 | Shorts (feed) | Datos listos; falta el servicio o la pantalla | `Shorts` |
@@ -166,10 +170,11 @@ Cada pieza nueva tiene que encajar con lo que ya hay. Lo que esperan los servici
 
 - Subir a `main` sin PR, ni tocar la rama de otro compañero sin avisar.
 - Editar `src/data/manifest.json` o `catalog.js` a mano: se regeneran con el pipeline del catálogo.
-- Mandar a una IA el nombre, el email o el `studentId` del alumno.
+- Mandar a una IA el nombre, el usuario o el `studentId` del alumno.
+- Guardar contraseñas sin cifrar, o pedir más datos que usuario, contraseña y nombre visible.
 - Meter claves o secretos en el repo o en la app (`.env`, claves de API).
 - Instalar cosas globales (`npm -g`, `pip install`): las dependencias van en el proyecto.
-- Guardar alumnos o su progreso en un servidor, o procesar vídeo: está decidido que no. La única base de datos es SQLite con recuentos anónimos dentro de la API ([decisiones](docs/decisiones.md)).
+- Procesar vídeo o montar otra base de datos: la única es SQLite dentro de la API ([decisiones](docs/decisiones.md)). Los recuentos anónimos nunca se cruzan con las cuentas.
 
 ## Errores aprendidos
 

@@ -30,6 +30,8 @@ export const profile = createProfileService({ courses, profileStore: createAsync
 
 El único curso es `java-desde-0` (4 módulos, 15 lecciones).
 
+Así está hoy, guardando en el móvil. Cuando se fusione la rama `Cuentas`, se cambian los dos almacenes de AsyncStorage por los HTTP (`createHttpProgressStore`, `createHttpProfileStore`) y el `studentId` sale del login. Nada más cambia.
+
 ## Catálogo · `src/data/catalog.js`
 
 Generado por el pipeline del catálogo: **no se edita a mano**.
@@ -119,14 +121,19 @@ Lo que los servicios de arriba ya esperan de las piezas que faltan. Si construye
 | **Test (resultados)** | Un objeto `assessments` con `listAttempts(studentId)` → `[{ id, studentId, status: 'finalized', correctAnswers, evaluatedAnswers }]` | Perfil (% de aciertos) |
 | **Tutor** | Un objeto `tutor` con `deleteHistory(studentId)` → `'deleted'` o `'empty'` (idempotente) | Perfil (borrado) |
 | **Identidad** (opcional) | `identity.getIdentity(studentId)` → `{ studentId, displayName, joinedAt? }` | Perfil (cabecera) |
+| **Almacenes HTTP** (rama `Cuentas`) | `createHttpProgressStore(enviar)` y `createHttpProfileStore(enviar)` con la misma forma que los de AsyncStorage (`read`, `update` y, en el perfil, `remove`). `update` lee de la API, aplica la función de cambio en el móvil y envía el resultado. Una escritura por clave a la vez, como el de AsyncStorage | Cursos y Perfil, sin cambiar nada más |
 | **Analítica** (`src/analitica`) | `analytics.track({ tipo, lessonId, segmentId?, questionId? })`, sin `studentId`. Tipos: `fallo`, `repaso`, `leccion_saltada` y, si da tiempo, `tramo_visto`, `tramo_saltado` y `short_visto` | Test (`fallo`); la interfaz tras `lesson.reviewQuestion` (`repaso`) y tras `confirmAndContinue(…, 'test_passed')` con el test hecho antes del vídeo (`leccion_saltada`) |
 
 ## API (pendiente) · `api/`
 
-Servidor Node pequeño. Es la única pieza con red y guarda la clave de Claude. Así es el contrato previsto:
+Servidor Node pequeño con SQLite (`node:sqlite`). Es la única pieza con red y guarda la clave de Claude. El alumno se saca siempre del token, nunca de la URL. Así es el contrato previsto:
 
 | Ruta | Recibe | Devuelve |
 | --- | --- | --- |
+| `POST /registro` | `{ usuario, contraseña, nombre }` | `{ token, studentId, nombre }`. La contraseña se guarda cifrada con `scrypt` |
+| `POST /login` | `{ usuario, contraseña }` | `{ token, studentId, nombre }` |
+| `GET` / `PUT /progreso/:courseId` | El token en la cabecera `Authorization`; en `PUT`, el `CourseProgress` completo | El `CourseProgress` del alumno del token (`null` si no hay) |
+| `GET` / `PUT` / `DELETE /perfil` | Igual, con `ProfileSettings` | Los ajustes del alumno del token |
 | `POST /tutor` | `{ lessonId, mensajes }` (los 4 últimos, sin datos del alumno) | `{ respuesta, tramos }`, con los `segmentId` citados para pintar "Ver MM:SS" |
 | `POST /eventos` | `[{ tipo, lessonId, segmentId?, questionId? }]` | `{ guardados }`. La API añade el día y suma en SQLite: `(dia, lessonId, segmentId, tipo, cuenta)` |
 | `GET /estadisticas` | `?desde=AAAA-MM-DD` opcional | Tramos más fallados (con título y minuto, sacados del catálogo) y lecciones más saltadas. No devuelve totales por debajo de 5 |
