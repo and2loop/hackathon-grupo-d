@@ -2,12 +2,24 @@
 
 ## Roles
 
+  Repartidos en la hoja de acuerdos del 23/11 ([foto](docs/img/hoja-acuerdos.jpg)). Además de su rol, cada uno trabaja en lo que haga falta.
+
+  | Persona | Rol | Qué hace |
+  | --- | --- | --- |
+  | Andrés | Repositorio, IA y planificación | Crea y cuida el repositorio y da acceso al equipo. Diseñó la arquitectura y prepara el catálogo y el banco de preguntas con Claude. |
+  | Sebastián | Frontend y contacto con el cliente | Reúne las dudas del equipo para las rondas con el cliente y apunta sus respuestas. Programa los servicios de las pantallas y la interfaz. |
+  | Jose Manuel | IA, backend y bitácora | Apunta cada sesión en la bitácora: quién hace qué, qué problemas aparecen y qué se decide. Analizó el enunciado y las restricciones del cliente. |
+  | Pedro | All-rounder | Ayuda a todos donde haga falta. Escribió los documentos Markdown de GitHub durante la sesión del lunes 23/11. |
+
 ## Ramas y pull requests
 
   Seguiremos un flujo basado en GitHub Flow adaptado a la velocidad del proyecto:
   - main siempre estable: Nadie sube código directamente a main. Esta rama contiene únicamente código funcional y listo para la demo.
-  - Ramas por funcionalidad: Dividiremos el trabajo por funcionalidades completas que incluyan su propia interfaz, lógica y pruebas, evitando separar los tests en ramas independientes para reducir conflictos al fusionar.
+  - Ramas por pantalla: cada pantalla tiene su rama (Cursos, Inicio, Lección, Shorts, Test-de-la-lección, Repaso-tests, Repaso-tutor, Perfil) con su lógica, sus pruebas y un README con lo que llamará la interfaz. Las pruebas van en la misma rama que el código, para reducir conflictos al fusionar.
+  - Primero la lógica, la interfaz al final: la interfaz va en la rama User-interface cuando la lógica está lista. Así el agente que programa la interfaz sabe exactamente a qué tiene que llamar.
+  - Ramas que dependen de otra: se crean desde ella y se fusionan en orden (por ejemplo, Cursos → Inicio → Lección → Perfil).
   - Pull Requests: Para integrar una rama en main es obligatorio abrir un PR y que al menos otro miembro del equipo revise que no rompe la aplicación.
+  - Agentes: las instrucciones de cada agente de IA que usemos se guardan en `agents/`.
 
 ## Cuándo damos algo por terminado
 
