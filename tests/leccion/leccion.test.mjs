@@ -21,6 +21,9 @@ const shorts = (lessonId, segmentId) => ({ ...ids(lessonId), mode: 'shorts', seg
 const courseError = (code) => (error) => error instanceof CoursesError && error.code === code;
 const lessonError = (code) => (error) => error instanceof LessonError && error.code === code;
 
+// Con banco de preguntas, una lección solo se completa aprobando su test; sin banco (1.1), viendo el vídeo.
+const confirmation = (lessonId) => (findLesson(lessonId).questions.length > 0 ? 'test_passed' : 'video_finished');
+
 function memoryStorage() {
   const entries = new Map();
   return {
@@ -251,8 +254,11 @@ test('sin preguntas se confirma tras guardar el final y se avanza a través del 
   assert.deepEqual(first.nextTarget, ids('1.2'));
   assert.deepEqual(await lesson.confirmAndContinue(studentId, ids(presentationLessonId), 'video_finished'), first);
 
-  await lesson.finishVideo(studentId, first.nextTarget);
-  const second = await lesson.confirmAndContinue(studentId, first.nextTarget, 'video_finished');
+  const withTest = await lesson.finishVideo(studentId, first.nextTarget);
+  assert.equal(withTest.canConfirm, false);
+  await assert.rejects(lesson.confirmAndContinue(studentId, first.nextTarget, 'video_finished'),
+    lessonError('INVALID_CONFIRMATION'));
+  const second = await lesson.confirmAndContinue(studentId, first.nextTarget, confirmation('1.2'));
   assert.equal(second.nextLessonId, '2.1');
   assert.deepEqual((await lesson.loadLesson(studentId, second.nextTarget)).target, video('2.1', 0));
 
@@ -265,12 +271,12 @@ test('sin preguntas se confirma tras guardar el final y se avanza a través del 
   for (const { id } of allLessons.slice(3, -1)) await courses.completeLesson(studentId, courseId, id);
   const last = ids(allLessons.at(-1).id);
   await lesson.finishVideo(studentId, last);
-  const wrap = await lesson.confirmAndContinue(studentId, last, 'video_finished');
+  const wrap = await lesson.confirmAndContinue(studentId, last, confirmation(last.lessonId));
   assert.equal(wrap.nextLessonId, '2.1');
   assert.deepEqual((await lesson.loadLesson(studentId, wrap.nextTarget)).target, video('2.1', 10));
 
   await lesson.finishVideo(studentId, wrap.nextTarget);
-  const finished = await lesson.confirmAndContinue(studentId, wrap.nextTarget, 'video_finished');
+  const finished = await lesson.confirmAndContinue(studentId, wrap.nextTarget, confirmation(wrap.nextTarget.lessonId));
   assert.equal(finished.status, 'completed');
   assert.equal(finished.completedLessons, 15);
   assert.equal(finished.nextLessonId, null);
