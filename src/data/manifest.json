@@ -1,5 +1,5 @@
 {
- "schemaVersion": 2,
+ "schemaVersion": 3,
  "shortsMode": "virtual",
  "course": {
   "id": "java-desde-0",
@@ -562,7 +562,428 @@
         "reason": "El compilado pasa antes por un paso que genera el fichero máquina; el interpretado se lee y se ejecuta línea a línea. Java es compilado."
        }
       ],
-      "questions": []
+      "questions": [
+       {
+        "id": "1.2-q1",
+        "prompt": "¿Por qué se dice que un algoritmo es independiente del lenguaje de programación?",
+        "options": [
+         "Porque cada lenguaje de programación necesita un algoritmo distinto",
+         "Porque solo se puede escribir en pseudocódigo, nunca en un lenguaje real",
+         "Porque el ordenador lo ejecuta directamente, sin traducirlo",
+         "Porque es la lógica que resuelve el problema, y después se puede escribir en cualquier lenguaje"
+        ],
+        "correct": 3,
+        "segmentId": "1.2.1-b",
+        "explanation": "Primero se piensa cómo resolver el problema (el algoritmo) y luego esa lógica se codifica en el lenguaje que se quiera.",
+        "testSlot": 1
+       },
+       {
+        "id": "1.2-q2",
+        "prompt": "¿Qué diferencia hay entre un algoritmo y un programa?",
+        "options": [
+         "El programa es el algoritmo escrito con las sentencias de un lenguaje de programación concreto",
+         "El algoritmo lo ejecuta el ordenador y el programa solo se escribe en papel",
+         "En un programa no importa el orden de las instrucciones y en un algoritmo sí",
+         "Ninguna: son dos nombres para lo mismo"
+        ],
+        "correct": 0,
+        "segmentId": "1.2.1-b",
+        "explanation": "El algoritmo es la lógica que resuelve el problema. Cuando se codifica en un lenguaje concreto para que lo entienda el ordenador, es un programa.",
+        "testSlot": 1
+       },
+       {
+        "id": "1.2-q3",
+        "prompt": "Has pensado en papel los pasos para ordenar una lista de números, sin usar ningún lenguaje de programación. ¿Qué tienes?",
+        "options": [
+         "Un programa",
+         "Un algoritmo",
+         "Un compilador",
+         "Código máquina"
+        ],
+        "correct": 1,
+        "segmentId": "1.2.1-b",
+        "explanation": "Es un algoritmo: la forma de resolver el problema, independiente del lenguaje. Será un programa cuando lo escribas en un lenguaje concreto.",
+        "testSlot": 1
+       },
+       {
+        "id": "1.2-q4",
+        "prompt": "Un algoritmo que dice si un número es primo solo funciona con los números del 1 al 10: si le das el 11, falla. ¿Qué característica no cumple?",
+        "options": [
+         "Ser finito",
+         "Ser general",
+         "Ser preciso",
+         "Ser efectivo"
+        ],
+        "correct": 1,
+        "segmentId": "1.2.1-c",
+        "explanation": "Un algoritmo general sirve para cualquier número. Si solo funciona con algunos, resuelve solo una parte del problema.",
+        "testSlot": 2
+       },
+       {
+        "id": "1.2-q5",
+        "prompt": "¿Qué quiere decir que un algoritmo tiene que ser preciso?",
+        "options": [
+         "Que siempre da resultados con decimales",
+         "Que tiene que terminar después de un número finito de pasos",
+         "Que cada instrucción dice de forma exacta qué hay que hacer, sin ambigüedades",
+         "Que solo resuelve un problema muy concreto"
+        ],
+        "correct": 2,
+        "segmentId": "1.2.1-c",
+        "explanation": "Ser preciso es definir de forma exacta qué hace cada instrucción, sin ambigüedades. Terminar en un número finito de pasos es ser finito.",
+        "testSlot": 2
+       },
+       {
+        "id": "1.2-q6",
+        "prompt": "Unas instrucciones repiten un paso sin parar y nunca terminan. ¿Qué característica de un algoritmo no cumplen?",
+        "options": [
+         "Ser finito",
+         "Ser general",
+         "Ser efectivo",
+         "Ser preciso"
+        ],
+        "correct": 0,
+        "segmentId": "1.2.1-c",
+        "explanation": "Un algoritmo tiene que ser finito: debe terminar después de un número finito de pasos.",
+        "testSlot": 2
+       },
+       {
+        "id": "1.2-q7",
+        "prompt": "En el algoritmo de la tortilla de patatas, ¿cuál es la información de salida?",
+        "options": [
+         "La tortilla de patatas",
+         "Los huevos, las patatas y la cebolla",
+         "La receta, paso a paso",
+         "La sartén y el fuego"
+        ],
+        "correct": 0,
+        "segmentId": "1.2.2-b",
+        "explanation": "Los ingredientes, la sartén y el fuego son la entrada; la receta es el algoritmo, y la tortilla es la salida.",
+        "testSlot": 3
+       },
+       {
+        "id": "1.2-q8",
+        "prompt": "En el algoritmo de la tortilla de patatas, ¿qué son los huevos, el aceite, las patatas y la cebolla?",
+        "options": [
+         "Información de salida",
+         "Datos de entrada",
+         "Instrucciones del algoritmo",
+         "Quien procesa el algoritmo"
+        ],
+        "correct": 1,
+        "segmentId": "1.2.2-b",
+        "explanation": "Son la información que hace falta para resolver el problema, es decir, los datos de entrada.",
+        "testSlot": 3
+       },
+       {
+        "id": "1.2-q9",
+        "prompt": "En el ejemplo de la tortilla de patatas, ¿qué papel tiene la receta?",
+        "options": [
+         "Es quien procesa las instrucciones",
+         "Son los datos de entrada",
+         "Es la información de salida",
+         "Es el algoritmo: las instrucciones en orden para hacer la tortilla"
+        ],
+        "correct": 3,
+        "segmentId": "1.2.2-b",
+        "explanation": "El algoritmo que resuelve el problema son las instrucciones para hacer la tortilla, es decir, la receta.",
+        "testSlot": 3
+       },
+       {
+        "id": "1.2-q10",
+        "prompt": "¿Cuál de estos problemas NO es computacional?",
+        "options": [
+         "Averiguar el color favorito de una persona a partir de su nombre",
+         "Obtener el área de un cuadrado a partir de su lado",
+         "Ordenar alfabéticamente una lista de palabras",
+         "Saber si un número es primo"
+        ],
+        "correct": 0,
+        "segmentId": "1.2.2-e",
+        "explanation": "Solo son computacionales los problemas con una solución mecánica. A partir de un nombre no hay forma de calcular el color favorito.",
+        "testSlot": 4
+       },
+       {
+        "id": "1.2-q11",
+        "prompt": "¿Cuál de estos problemas SÍ es computacional?",
+        "options": [
+         "Saber qué película le gustará a alguien sin tener ningún dato suyo",
+         "Averiguar el color favorito de una persona a partir de su nombre",
+         "Adivinar qué está pensando un amigo",
+         "Determinar el producto de dos números a y b"
+        ],
+        "correct": 3,
+        "segmentId": "1.2.2-e",
+        "explanation": "Multiplicar dos números tiene una solución mecánica, así que se puede resolver con un algoritmo. Los demás no tienen una forma de calcularse.",
+        "testSlot": 4
+       },
+       {
+        "id": "1.2-q12",
+        "prompt": "¿Qué tiene que tener un problema para que se pueda resolver con un algoritmo y un ordenador?",
+        "options": [
+         "Que sea un problema pequeño",
+         "Que sea un cálculo con números",
+         "Que se pueda escribir en Java",
+         "Una solución mecánica"
+        ],
+        "correct": 3,
+        "segmentId": "1.2.2-e",
+        "explanation": "Solo se resuelven con un algoritmo los problemas con solución mecánica (computacionales). No tienen por qué ser numéricos: también hay tratamiento de palabras o imágenes.",
+        "testSlot": 4
+       },
+       {
+        "id": "1.2-q13",
+        "prompt": "Las variables de un algoritmo guardan ahora mismo el número 5 y el número 6. ¿Qué forman esos valores?",
+        "options": [
+         "El cómputo del programa",
+         "El estado del programa",
+         "Una instrucción",
+         "Un proceso"
+        ],
+        "correct": 1,
+        "segmentId": "1.2.4-b",
+        "explanation": "El estado de un programa es el valor actual de sus variables en un momento concreto.",
+        "testSlot": 5
+       },
+       {
+        "id": "1.2-q14",
+        "prompt": "Una variable guarda un 5 y, al ejecutarse una instrucción, pasa a guardar un 6. ¿Qué ha cambiado?",
+        "options": [
+         "El procesador",
+         "El lenguaje de programación",
+         "El estado del programa",
+         "El algoritmo"
+        ],
+        "correct": 2,
+        "segmentId": "1.2.4-b",
+        "explanation": "El estado es el valor de los datos en cada momento. Si una variable pasa de 5 a 6, cambia el estado del programa.",
+        "testSlot": 5
+       },
+       {
+        "id": "1.2-q15",
+        "prompt": "¿Por qué el estado de un programa va cambiando mientras se ejecuta?",
+        "options": [
+         "Porque el algoritmo se reescribe solo",
+         "Porque el procesador cambia de lenguaje",
+         "Porque el programa se vuelve a compilar en cada paso",
+         "Porque los valores de sus datos (sus variables) cambian a lo largo de la ejecución"
+        ],
+        "correct": 3,
+        "segmentId": "1.2.4-b",
+        "explanation": "Los datos que guarda el programa cambian durante la ejecución, y el estado es el conjunto de esos datos en cada momento.",
+        "testSlot": 5
+       },
+       {
+        "id": "1.2-q16",
+        "prompt": "¿Por qué los ordenadores solo entienden código binario?",
+        "options": [
+         "Porque los ceros y unos ocupan menos memoria que las letras",
+         "Porque el compilador no sabe traducir a otra cosa",
+         "Porque sus circuitos solo detectan si pasa tensión o no",
+         "Porque el sistema operativo lo exige"
+        ],
+        "correct": 2,
+        "segmentId": "1.2.6-a",
+        "explanation": "Los procesadores están hechos de circuitos que solo detectan si pasa tensión (1) o no (0), y con esos dos valores se codifica todo.",
+        "testSlot": 6
+       },
+       {
+        "id": "1.2-q17",
+        "prompt": "Escribes un programa en un lenguaje de programación. ¿Qué tiene que pasar para que el ordenador lo pueda ejecutar?",
+        "options": [
+         "Nada: el ordenador entiende directamente el lenguaje de programación",
+         "Hay que convertirlo a código máquina (ceros y unos), por ejemplo con un compilador",
+         "Hay que escribirlo antes en papel",
+         "Hay que traducirlo a pseudocódigo"
+        ],
+        "correct": 1,
+        "segmentId": "1.2.6-a",
+        "explanation": "El ordenador solo entiende código máquina. Los compiladores convierten el código que entendemos nosotros en código que entiende la máquina.",
+        "testSlot": 6
+       },
+       {
+        "id": "1.2-q18",
+        "prompt": "¿Por qué no programamos directamente en código máquina?",
+        "options": [
+         "Porque una secuencia de ceros y unos es imposible de descifrar para una persona",
+         "Porque el ordenador no lo entiende",
+         "Porque ocupa demasiada memoria",
+         "Porque solo sirve para programas a gran escala"
+        ],
+        "correct": 0,
+        "segmentId": "1.2.6-a",
+        "explanation": "El código máquina es lo que entiende el ordenador, pero para una persona es imposible de descifrar. Por eso usamos lenguajes de programación.",
+        "testSlot": 6
+       },
+       {
+        "id": "1.2-q19",
+        "prompt": "¿Qué significa que el código de un lenguaje de alto nivel sea transportable?",
+        "options": [
+         "Que no depende de la máquina: el mismo programa sirve para procesadores distintos",
+         "Que ocupa menos espacio en el disco",
+         "Que nunca hace falta traducirlo a código máquina",
+         "Que se puede ejecutar sin procesador"
+        ],
+        "correct": 0,
+        "segmentId": "1.2.6-c",
+        "explanation": "El código binario cambia según el procesador; el de alto nivel es independiente de la máquina.",
+        "testSlot": 7
+       },
+       {
+        "id": "1.2-q20",
+        "prompt": "¿Por qué los lenguajes de alto nivel facilitan programar?",
+        "options": [
+         "Porque no hace falta traducirlos",
+         "Porque se escriben con ceros y unos",
+         "Porque tienen operadores y estructuras próximas a nuestro lenguaje",
+         "Porque solo sirven para programas pequeños"
+        ],
+        "correct": 2,
+        "segmentId": "1.2.6-c",
+        "explanation": "Sus operadores y estructuras se parecen a nuestro lenguaje, así que programar es más sencillo y se cometen menos errores.",
+        "testSlot": 7
+       },
+       {
+        "id": "1.2-q21",
+        "prompt": "Lees la línea de Java «int cantidad = 6» y deduces que guarda un 6 en cantidad. ¿Qué tipo de lenguaje es?",
+        "options": [
+         "Código máquina",
+         "De bajo nivel",
+         "De alto nivel",
+         "Ensamblador"
+        ],
+        "correct": 2,
+        "segmentId": "1.2.6-c",
+        "explanation": "Java es un lenguaje de alto nivel: está más cerca de la persona y se entiende al leerlo, a diferencia del ensamblador o el binario.",
+        "testSlot": 7
+       },
+       {
+        "id": "1.2-q22",
+        "prompt": "Escribes mal una instrucción en un programa en Java, que es un lenguaje compilado. ¿Qué pasa al compilarlo?",
+        "options": [
+         "El compilador la corrige solo y sigue",
+         "El programa se ejecuta igual y se salta esa línea",
+         "Se ejecuta hasta llegar a la instrucción mal escrita",
+         "El compilador avisa del error antes de ejecutar, y hay que corregirlo y volver a compilar"
+        ],
+        "correct": 3,
+        "segmentId": "1.2.7-b",
+        "explanation": "El compilador comprueba el programa antes de generar el archivo: si algo está mal escrito, avisa; se corrige y se vuelve a compilar.",
+        "testSlot": 8
+       },
+       {
+        "id": "1.2-q23",
+        "prompt": "¿Qué diferencia a un lenguaje compilado de uno interpretado?",
+        "options": [
+         "Solo los lenguajes compilados se traducen a código máquina",
+         "El compilado se traduce línea a línea al ejecutarse; el interpretado se traduce entero antes",
+         "El compilado se traduce entero antes y genera un fichero que se ejecuta; el interpretado se traduce línea a línea al ejecutarse",
+         "El interpretado avisa de todos los errores antes de empezar a ejecutar"
+        ],
+        "correct": 2,
+        "segmentId": "1.2.7-b",
+        "explanation": "Los compilados tienen un paso intermedio que genera el fichero en código máquina; en los interpretados cada línea se interpreta y se ejecuta una tras otra.",
+        "testSlot": 8
+       },
+       {
+        "id": "1.2-q24",
+        "prompt": "En un lenguaje, antes de ejecutar, se traduce todo el programa de una vez y se genera un fichero en código máquina. ¿Qué tipo de lenguaje es?",
+        "options": [
+         "Interpretado",
+         "Compilado",
+         "Ensamblador",
+         "Pseudocódigo"
+        ],
+        "correct": 1,
+        "segmentId": "1.2.7-b",
+        "explanation": "Traducir todo el programa de una vez y generar un nuevo archivo es compilar.",
+        "testSlot": 8
+       },
+       {
+        "id": "1.2-q25",
+        "prompt": "Según la lección, ¿qué es un algoritmo?",
+        "options": [
+         "Una secuencia de acciones que se realizan para resolver un problema",
+         "Un programa escrito en un lenguaje de programación concreto",
+         "El dispositivo que interpreta y ejecuta instrucciones",
+         "La traducción de un programa a ceros y unos"
+        ],
+        "correct": 0,
+        "segmentId": "1.2.1-a",
+        "explanation": "Un algoritmo es una secuencia de acciones que se realizan para resolver un problema. Cuando se escribe en un lenguaje concreto, pasa a ser un programa.",
+        "testSlot": null
+       },
+       {
+        "id": "1.2-q26",
+        "prompt": "¿Por qué «determinar la raíz cuadrada positiva de un número n entero no negativo» es más preciso que «determinar la raíz cuadrada positiva de un número n»?",
+        "options": [
+         "Porque resuelve un problema distinto",
+         "Porque limita qué valores puede tener n",
+         "Porque se puede escribir con papel y lápiz",
+         "Porque termina en menos pasos"
+        ],
+        "correct": 1,
+        "segmentId": "1.2.2-d",
+        "explanation": "Los dos resuelven el mismo problema, pero el segundo dice que n es entero y no negativo, así que limita sus valores.",
+        "testSlot": null
+       },
+       {
+        "id": "1.2-q27",
+        "prompt": "En el algoritmo de la multiplicación de varias cifras del vídeo (981 por 1234), ¿qué se hace primero?",
+        "options": [
+         "Multiplicar 981 por 4, la última cifra del multiplicador",
+         "Multiplicar 981 por 1, la primera cifra del multiplicador",
+         "Sumar todas las filas",
+         "Desplazar cada fila un lugar a la derecha"
+        ],
+        "correct": 0,
+        "segmentId": "1.2.3-a",
+        "explanation": "Se multiplica el multiplicando por cada cifra del multiplicador de derecha a izquierda: primero 4 por 981.",
+        "testSlot": null
+       },
+       {
+        "id": "1.2-q28",
+        "prompt": "¿Qué es el cómputo?",
+        "options": [
+         "La información preparada para que la trate un ordenador",
+         "Cada uno de los pasos del algoritmo",
+         "La transformación del estado del programa al ejecutar instrucciones",
+         "El número de líneas de código de un programa"
+        ],
+        "correct": 2,
+        "segmentId": "1.2.4-c",
+        "explanation": "El cómputo es el cambio en los datos (el estado) cuando se ejecutan instrucciones. Cada paso es una instrucción y la información son los datos.",
+        "testSlot": null
+       },
+       {
+        "id": "1.2-q29",
+        "prompt": "¿Qué diferencia la programación a escala reducida de la programación a gran escala?",
+        "options": [
+         "La reducida no necesita algoritmos",
+         "La reducida usa lenguajes de bajo nivel y la de gran escala, de alto nivel",
+         "La reducida se compila y la de gran escala se interpreta",
+         "La reducida tiene pocas líneas y la hace una persona; la de gran escala tiene muchas líneas y un equipo"
+        ],
+        "correct": 3,
+        "segmentId": "1.2.5-a",
+        "explanation": "En el curso se programa a escala reducida: pocas líneas y una persona. Un sistema operativo se hace a gran escala, con muchas líneas y un equipo.",
+        "testSlot": null
+       },
+       {
+        "id": "1.2-q30",
+        "prompt": "¿Cómo traduce un intérprete un programa a código máquina?",
+        "options": [
+         "Todo de una vez, generando un archivo nuevo",
+         "Instrucción a instrucción, a medida que se ejecutan",
+         "No lo traduce: el procesador entiende el código fuente",
+         "Lo pasa a ensamblador y lo guarda para más tarde"
+        ],
+        "correct": 1,
+        "segmentId": "1.2.7-a",
+        "explanation": "El intérprete traduce cada instrucción por separado a medida que se ejecuta, como pasa con JavaScript. Traducirlo todo de una vez es lo que hace un compilador.",
+        "testSlot": null
+       }
+      ]
      }
     ]
    },
@@ -2166,7 +2587,414 @@
         "reason": "Con el contador en 1 y la condición contador < exponente, el bucle da una vuelta menos de las que debe; con <= da justo las que hacen falta."
        }
       ],
-      "questions": []
+      "questions": [
+       {
+        "id": "3.3-q1",
+        "prompt": "¿Cuándo se sale de un bucle?",
+        "options": [
+         "Cuando se han ejecutado todas sus instrucciones una vez",
+         "Cuando la condición deja de cumplirse",
+         "Cuando la condición se cumple por primera vez",
+         "Después del número de vueltas que fija el ordenador"
+        ],
+        "correct": 1,
+        "segmentId": "3.3.1-a",
+        "explanation": "Mientras la condición se cumpla, el bloque se repite. Solo se sale cuando deja de cumplirse.",
+        "testSlot": 1
+       },
+       {
+        "id": "3.3-q2",
+        "prompt": "La condición de un bucle se cumple siempre y ninguna instrucción del bloque la cambia. ¿Qué pasa?",
+        "options": [
+         "Se ejecuta una vez y se sale",
+         "El bloque se repite de forma indefinida",
+         "No se entra nunca en el bloque",
+         "Se sale después de diez vueltas"
+        ],
+        "correct": 1,
+        "segmentId": "3.3.1-a",
+        "explanation": "Mientras la condición se cumpla, el bloque se repite de forma indefinida. Solo se sale cuando deja de cumplirse.",
+        "testSlot": 1
+       },
+       {
+        "id": "3.3-q3",
+        "prompt": "¿De qué depende cuántas veces se ejecuta el bloque de una estructura repetitiva?",
+        "options": [
+         "De una condición: mientras se cumpla, se repite",
+         "Del número de instrucciones que tiene el bloque",
+         "De la velocidad del procesador",
+         "De nada: siempre se ejecuta una sola vez"
+        ],
+        "correct": 0,
+        "segmentId": "3.3.1-a",
+        "explanation": "El bloque puede ejecutarse una vez, varias o ninguna, según una condición: mientras se cumpla, se repite.",
+        "testSlot": 1
+       },
+       {
+        "id": "3.3-q4",
+        "prompt": "La condición de un bucle MIENTRAS es falsa desde el principio. ¿Qué pasa?",
+        "options": [
+         "Se ejecuta el bloque una vez y luego se sale",
+         "No se entra en el bucle y se pasa a la instrucción siguiente",
+         "El bloque se repite sin parar",
+         "El programa da error"
+        ],
+        "correct": 1,
+        "segmentId": "3.3.2-a",
+        "explanation": "Si la condición no se cumple desde el principio, se salta el bucle y se ejecuta la instrucción de después.",
+        "testSlot": 2
+       },
+       {
+        "id": "3.3-q5",
+        "prompt": "En un MIENTRAS, ¿qué pasa después de ejecutar la última instrucción del bloque?",
+        "options": [
+         "Se pasa a la instrucción siguiente sin comprobar nada",
+         "Se sale del bucle",
+         "Se vuelve a ejecutar la última instrucción",
+         "Se vuelve arriba a comprobar otra vez la condición"
+        ],
+        "correct": 3,
+        "segmentId": "3.3.2-a",
+        "explanation": "Al terminar el bloque se vuelve al MIENTRAS y se comprueba de nuevo la condición: si se sigue cumpliendo, se repite.",
+        "testSlot": 2
+       },
+       {
+        "id": "3.3-q6",
+        "prompt": "Antes de un bucle MIENTRAS, x vale 10, y la condición es «x < 5». ¿Cuántas veces se ejecuta el bloque?",
+        "options": [
+         "Cinco",
+         "Una",
+         "Ninguna",
+         "Infinitas"
+        ],
+        "correct": 2,
+        "segmentId": "3.3.2-a",
+        "explanation": "10 no es menor que 5, así que la condición es falsa desde el principio y el MIENTRAS no entra nunca.",
+        "testSlot": 2
+       },
+       {
+        "id": "3.3-q7",
+        "prompt": "¿Por qué el bloque de un REPETIR-MIENTRAS se ejecuta siempre al menos una vez?",
+        "options": [
+         "Porque es la forma abreviada del MIENTRAS",
+         "Porque su condición siempre es verdadera",
+         "Porque el contador empieza en 1",
+         "Porque la condición está al final, después del bloque"
+        ],
+        "correct": 3,
+        "segmentId": "3.3.3-a",
+        "explanation": "En el REPETIR-MIENTRAS la condición se comprueba al final, así que el bloque se ejecuta antes de mirarla.",
+        "testSlot": 3
+       },
+       {
+        "id": "3.3-q8",
+        "prompt": "Antes de un REPETIR-MIENTRAS, x vale 10, y la condición es «x < 5». ¿Cuántas veces se ejecuta el bloque?",
+        "options": [
+         "Cinco",
+         "Ninguna",
+         "Una",
+         "Infinitas"
+        ],
+        "correct": 2,
+        "segmentId": "3.3.3-a",
+        "explanation": "El bloque se ejecuta una vez antes de comprobar la condición. Después, como 10 no es menor que 5, se sale.",
+        "testSlot": 3
+       },
+       {
+        "id": "3.3-q9",
+        "prompt": "¿En qué se diferencia un REPETIR-MIENTRAS de un MIENTRAS?",
+        "options": [
+         "El REPETIR no tiene condición",
+         "El REPETIR comprueba la condición al final, así que ejecuta el bloque al menos una vez",
+         "El MIENTRAS ejecuta siempre el bloque al menos una vez",
+         "El REPETIR solo se puede usar con contadores"
+        ],
+        "correct": 1,
+        "segmentId": "3.3.3-a",
+        "explanation": "En el REPETIR-MIENTRAS el mientras va abajo, al final: el bloque se ejecuta como mínimo una vez. En el MIENTRAS puede no ejecutarse nunca.",
+        "testSlot": 3
+       },
+       {
+        "id": "3.3-q10",
+        "prompt": "¿Qué relación hay entre el bucle PARA y el MIENTRAS?",
+        "options": [
+         "Lo que se hace con un PARA no se puede hacer con un MIENTRAS",
+         "El PARA solo sirve para contar hacia atrás",
+         "El PARA se ejecuta siempre al menos una vez y el MIENTRAS no",
+         "El PARA es una forma abreviada del MIENTRAS: se puede resolver lo mismo con los dos"
+        ],
+        "correct": 3,
+        "segmentId": "3.3.3-b",
+        "explanation": "El PARA es una versión abreviada del MIENTRAS (while); se puede programar el mismo problema con cualquiera de los dos.",
+        "testSlot": 4
+       },
+       {
+        "id": "3.3-q11",
+        "prompt": "En la línea de un PARA, ¿para qué sirve la parte del incremento o decremento?",
+        "options": [
+         "Para ir cambiando el valor del contador en cada vuelta",
+         "Para dar el valor inicial al contador",
+         "Para decidir si se sigue en el bucle",
+         "Para escribir el resultado"
+        ],
+        "correct": 0,
+        "segmentId": "3.3.3-b",
+        "explanation": "El PARA tiene tres partes: la inicialización del contador, la condición y el incremento o decremento, que va modificando el contador.",
+        "testSlot": 4
+       },
+       {
+        "id": "3.3-q12",
+        "prompt": "En un PARA, el contador empieza en un valor y va cambiando en cada vuelta. ¿Cuándo termina el bucle?",
+        "options": [
+         "Nunca: un PARA no termina solo",
+         "Después de la primera vuelta",
+         "Cuando el contador vuelve a su valor inicial",
+         "Cuando el contador llega al valor final y la condición deja de cumplirse"
+        ],
+        "correct": 3,
+        "segmentId": "3.3.3-b",
+        "explanation": "El contador se compara con un valor y va cambiando a medida que se avanza; cuando llega al valor final, el bucle termina.",
+        "testSlot": 4
+       },
+       {
+        "id": "3.3-q13",
+        "prompt": "En el algoritmo de la potencia, ¿qué indica el exponente?",
+        "options": [
+         "Cuántas veces se multiplica por la base",
+         "El valor inicial de la potencia",
+         "Cuánto se suma al contador en cada vuelta",
+         "El número que se multiplica"
+        ],
+        "correct": 0,
+        "segmentId": "3.3.4-c",
+        "explanation": "El exponente es el número de veces que se multiplica por la base: 2 elevado a 4 es multiplicar por 2 cuatro veces.",
+        "testSlot": 5
+       },
+       {
+        "id": "3.3-q14",
+        "prompt": "Para calcular 3 elevado a 2 con el algoritmo de la potencia, ¿cuántas veces hay que multiplicar por la base?",
+        "options": [
+         "2",
+         "3",
+         "6",
+         "1"
+        ],
+        "correct": 0,
+        "segmentId": "3.3.4-c",
+        "explanation": "El exponente dice cuántas veces se multiplica por la base: con exponente 2, dos veces (1 × 3 × 3 = 9).",
+        "testSlot": 5
+       },
+       {
+        "id": "3.3-q15",
+        "prompt": "¿Qué hace la instrucción potencia = potencia * base dentro del bucle?",
+        "options": [
+         "Pone la potencia a 0",
+         "Suma la base a la potencia",
+         "Multiplica el resultado que había por la base y lo guarda en potencia",
+         "Compara la potencia con la base"
+        ],
+        "correct": 2,
+        "segmentId": "3.3.4-c",
+        "explanation": "En cada pasada se multiplica la base por el resultado actual y se guarda otra vez en potencia.",
+        "testSlot": 5
+       },
+       {
+        "id": "3.3-q16",
+        "prompt": "Con base 2 y exponente 4, potencia y contador empiezan valiendo 1. Dentro del bucle se hace potencia = potencia * base y después contador = contador + 1. ¿Cuánto valen tras la primera pasada?",
+        "options": [
+         "potencia 4 y contador 2",
+         "potencia 1 y contador 2",
+         "potencia 2 y contador 1",
+         "potencia 2 y contador 2"
+        ],
+        "correct": 3,
+        "segmentId": "3.3.4-e",
+        "explanation": "potencia pasa a 1 × 2 = 2 y contador se incrementa de 1 a 2. Base y exponente no cambian.",
+        "testSlot": 6
+       },
+       {
+        "id": "3.3-q17",
+        "prompt": "Con base 2 y exponente 4, potencia y contador empiezan valiendo 1. En cada pasada se hace potencia = potencia * base y contador = contador + 1. ¿Cuánto valen tras la segunda pasada?",
+        "options": [
+         "potencia 8 y contador 3",
+         "potencia 4 y contador 2",
+         "potencia 4 y contador 3",
+         "potencia 2 y contador 3"
+        ],
+        "correct": 2,
+        "segmentId": "3.3.4-e",
+        "explanation": "Tras la primera pasada valen 2 y 2. En la segunda, potencia pasa a 2 × 2 = 4 y contador a 3.",
+        "testSlot": 6
+       },
+       {
+        "id": "3.3-q18",
+        "prompt": "Durante las pasadas por el bucle de la potencia, ¿qué variables no cambian?",
+        "options": [
+         "Ninguna: todas cambian",
+         "potencia y contador",
+         "contador y exponente",
+         "base y exponente"
+        ],
+        "correct": 3,
+        "segmentId": "3.3.4-e",
+        "explanation": "Dentro del bucle solo se modifican potencia y contador; base y exponente no se tocan.",
+        "testSlot": 6
+       },
+       {
+        "id": "3.3-q19",
+        "prompt": "En la versión con contador < exponente, ¿por qué se sale del bucle cuando contador y exponente valen 4?",
+        "options": [
+         "Porque 4 no es mayor que 4, así que la condición es falsa",
+         "Porque potencia ya vale 16",
+         "Porque el contador no puede pasar de 4",
+         "Porque un bucle MIENTRAS da como mucho tres vueltas"
+        ],
+        "correct": 0,
+        "segmentId": "3.3.4-f",
+        "explanation": "La condición pide que exponente sea mayor que contador. Con los dos a 4 es falsa, y se sale.",
+        "testSlot": 7
+       },
+       {
+        "id": "3.3-q20",
+        "prompt": "En la versión con contador < exponente (potencia y contador empiezan en 1, base 2 y exponente 4), ¿cuánto vale potencia al salir del bucle?",
+        "options": [
+         "4",
+         "16",
+         "8",
+         "2"
+        ],
+        "correct": 2,
+        "segmentId": "3.3.4-f",
+        "explanation": "En la tercera pasada potencia pasa a 8 y contador a 4. Como 4 no es mayor que 4, se sale con potencia = 8.",
+        "testSlot": 7
+       },
+       {
+        "id": "3.3-q21",
+        "prompt": "Con la condición contador < exponente, el contador empezando en 1 y exponente 4, ¿cuántas pasadas da el bucle?",
+        "options": [
+         "4",
+         "3",
+         "5",
+         "1"
+        ],
+        "correct": 1,
+        "segmentId": "3.3.4-f",
+        "explanation": "Entra con contador 1, 2 y 3. Cuando contador vale 4, 4 no es mayor que 4 y se sale: tres pasadas.",
+        "testSlot": 7
+       },
+       {
+        "id": "3.3-q22",
+        "prompt": "Si el contador empieza en 1, ¿qué cambio arregla el algoritmo de la potencia?",
+        "options": [
+         "Cambiar la condición a contador <= exponente",
+         "Inicializar la potencia a 0",
+         "Sumar 2 al contador en cada vuelta",
+         "Cambiar el MIENTRAS por un REPETIR-MIENTRAS"
+        ],
+        "correct": 0,
+        "segmentId": "3.3.5-a",
+        "explanation": "El bucle hacía una pasada de menos. Con el contador a 1, la condición tiene que ser contador <= exponente.",
+        "testSlot": 8
+       },
+       {
+        "id": "3.3-q23",
+        "prompt": "Con la condición corregida (contador <= exponente) y el contador empezando en 1, ¿cuántas veces entra en el bucle al calcular 2 elevado a 1?",
+        "options": [
+         "Ninguna",
+         "Una",
+         "Dos",
+         "Infinitas"
+        ],
+        "correct": 1,
+        "segmentId": "3.3.5-a",
+        "explanation": "Contador y exponente valen 1, así que 1 <= 1 se cumple: entra una vez, multiplica 1 por 2 y el resultado es correcto.",
+        "testSlot": 8
+       },
+       {
+        "id": "3.3-q24",
+        "prompt": "¿Qué fallaba en la primera versión del bucle de la potencia?",
+        "options": [
+         "No entraba nunca en el bucle",
+         "Hacía una pasada de más",
+         "Hacía una pasada menos de las necesarias",
+         "No terminaba nunca"
+        ],
+        "correct": 2,
+        "segmentId": "3.3.5-a",
+        "explanation": "Con la condición contador < exponente y el contador a 1, el bucle hacía una pasada menos de las que debía.",
+        "testSlot": 8
+       },
+       {
+        "id": "3.3-q25",
+        "prompt": "¿Cómo se suele llamar el bucle MIENTRAS en programación?",
+        "options": [
+         "for",
+         "do while",
+         "while",
+         "if"
+        ],
+        "correct": 2,
+        "segmentId": "3.3.2-a",
+        "explanation": "Al bucle MIENTRAS se le llama while. El REPETIR-MIENTRAS es el do while.",
+        "testSlot": null
+       },
+       {
+        "id": "3.3-q26",
+        "prompt": "¿Para qué sirve la tabla que se usa en el vídeo para revisar el algoritmo de la potencia?",
+        "options": [
+         "Para dibujar el ordinograma del bucle",
+         "Para recoger el valor de las variables en cada pasada por el bucle",
+         "Para traducir el pseudocódigo a Java",
+         "Para guardar lo que escribe el programa al final"
+        ],
+        "correct": 1,
+        "segmentId": "3.3.4-d",
+        "explanation": "La tabla de seguimiento indica el valor de cada variable en cada pasada por el bucle.",
+        "testSlot": null
+       },
+       {
+        "id": "3.3-q27",
+        "prompt": "En la versión corregida (contador <= exponente) con base 2 y exponente 4, ¿cuánto vale el contador cuando por fin se sale del bucle?",
+        "options": [
+         "16",
+         "3",
+         "4",
+         "5"
+        ],
+        "correct": 3,
+        "segmentId": "3.3.5-b",
+        "explanation": "Con contador y exponente a 4 se hace una última multiplicación (8 × 2 = 16), el contador pasa a 5 y como 5 no es menor o igual que 4, se sale.",
+        "testSlot": null
+       },
+       {
+        "id": "3.3-q28",
+        "prompt": "Si el contador empieza en 0, ¿qué condición hay que poner para calcular bien la potencia?",
+        "options": [
+         "contador < exponente",
+         "contador <= exponente",
+         "contador > exponente",
+         "contador = exponente"
+        ],
+        "correct": 0,
+        "segmentId": "3.3.6-a",
+        "explanation": "Con el contador a 0 basta con contador < exponente; con <= haría una pasada de más.",
+        "testSlot": null
+       },
+       {
+        "id": "3.3-q29",
+        "prompt": "Con la solución del contador desde 0, ¿qué resultado da 2 elevado a 0?",
+        "options": [
+         "1, porque no se entra en el bucle y la potencia empieza valiendo 1",
+         "0",
+         "2, porque el bucle da una vuelta",
+         "Da error, porque el bucle no se ejecuta"
+        ],
+        "correct": 0,
+        "segmentId": "3.3.6-a",
+        "explanation": "Con exponente 0 no se entra en el bucle y la potencia se queda en 1, que es el resultado correcto: cualquier número elevado a 0 es 1.",
+        "testSlot": null
+       }
+      ]
      },
      {
       "id": "3.4",
