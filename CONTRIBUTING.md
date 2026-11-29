@@ -1,5 +1,7 @@
 # Acuerdos de trabajo
 
+Las convenciones de código, commits, PR y bitácora, y las reglas para agentes de IA, están en [AGENTS.md](AGENTS.md).
+
 ## Roles
 
   Repartidos en la hoja de acuerdos del 23/11 ([foto](docs/img/hoja-acuerdos.jpg)). Además de su rol, cada uno trabaja en lo que haga falta.
