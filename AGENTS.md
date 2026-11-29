@@ -65,7 +65,7 @@ tests/<módulo>/      pruebas de Node, una carpeta por módulo
 
 ## Cómo trabajamos
 
-1. **Rama por pantalla, creada desde `main` actualizado.** Ramas existentes: `Cuentas`, `Test-de-la-lección`, `Shorts`, `Repaso-tests`, `Repaso-tutor`, `Estadisticas` y `User-interface`. **`Cuentas` crea la carpeta `api/`:** `Repaso-tutor` y `Estadisticas` añaden sus rutas encima, así que se fusiona primero. Si tu trabajo depende de otra rama sin fusionar, crea la tuya desde ella y fusionad en orden.
+1. **Rama por pantalla, creada desde `main` actualizado.** Ramas existentes: `Cuentas`, `Test-de-la-lección`, `Shorts`, `Repaso-tests`, `Repaso-tutor`, `Estadisticas` y `User-interface`. **Los cambios que son solo de documentación van en la rama `Docs`:** no crees una rama nueva para cada uno. Antes de empezar, ponla al día con `main`. **`Cuentas` crea la carpeta `api/`:** `Repaso-tutor` y `Estadisticas` añaden sus rutas encima, así que se fusiona primero. Si tu trabajo depende de otra rama sin fusionar, crea la tuya desde ella y fusionad en orden.
 2. **Primero la lógica, la interfaz al final.** Cada pantalla tiene un servicio en `src/<pantalla>` con:
    - pruebas en `tests/<pantalla>`;
    - un README que sea el **contrato**: qué llamará la pantalla y qué devuelve.
