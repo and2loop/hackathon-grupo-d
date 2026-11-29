@@ -72,6 +72,7 @@
 - Se alinearon SPEC, decisiones y CONTRIBUTING con lo construido. Fuera la base de datos, la IA local, WhisperX y el editor de vídeo. El tutor entra con Claude Haiku 5.5 a través de nuestra API, y la idea original queda como un único ciclo de aprendizaje.
 - Se fusionaron en `main` las ramas de Sebastián (Inicio, Lección y Perfil). Pasan las 39 pruebas en `main`.
 - Se añadieron `AGENTS.md`, para que cualquier agente o compañero trabaje igual, y `docs/recursos.md`, con el índice de funciones de cada módulo.
+- Idea de Andrés: un panel para los tutores con dónde fallan más los alumnos y qué se saltan. Se rehicieron las historias de usuario para distinguir alumno y tutor (siguen siendo 8).
 
 ### Problemas
 
@@ -79,3 +80,5 @@
      Resolución: la SPEC y las decisiones describen lo que hay en el código, y lo descartado queda como alternativa con su porqué.
   2. Las ramas apiladas (Cursos → Inicio → Lección → Perfil) no tenían PR y su trabajo no estaba en `main`.
      Resolución: un PR por rama, fusionados en orden; la regla queda en `AGENTS.md`.
+  3. Para el panel de tutores hay que sumar datos de todos los alumnos, pero el progreso vive en cada móvil.
+     Resolución: los móviles envían recuentos anónimos a nuestra API, que los suma en SQLite (un solo fichero, sin servidor aparte). El progreso sigue en el móvil y no se guarda ningún alumno.
