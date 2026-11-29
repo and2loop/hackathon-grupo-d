@@ -95,7 +95,7 @@ test('solo una confirmación completa la lección y el avance cruza módulos', a
   const courses = service(backend);
   await courses.enrollCourse(studentId, courseId);
   assert.equal((await courses.completeLesson(studentId, courseId, '1.1')).nextLessonId, '1.2');
-  assert.deepEqual(findLesson('1.2').questions, []);
+  assert.ok(findLesson('1.2').questions.length > 0);
 
   const short = getShorts('1.2')[1];
   const segment = getQuestionTarget({ segmentId: short.segmentId });

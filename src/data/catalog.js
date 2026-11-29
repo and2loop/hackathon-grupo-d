@@ -49,13 +49,15 @@ import manifest from './manifest.json';
  */
 
 /**
- * @typedef {Object} Question  Pregunta del test de la lección (todavía vacío: lo rellenará otro agente).
+ * @typedef {Object} Question  Pregunta del banco de la lección (lo genera el agente banco de preguntas).
  * @property {string} id          P. ej. "1.2-q1".
  * @property {string} prompt
- * @property {string[]} options
+ * @property {string[]} options   Siempre 4. La app puede barajarlas: la correcta es options[correct].
  * @property {number} correct     Índice de la opción correcta.
- * @property {string} segmentId   Tramo que explica la respuesta (sustituye al antiguo timestamp).
- * @property {string} explanation
+ * @property {string} segmentId   Tramo que explica la respuesta: adónde mandar al alumno si falla.
+ * @property {string} explanation Se muestra al alumno después de responder.
+ * @property {number|null} testSlot  1–8 si es una pregunta clave del test fijo de la lección; cada clave
+ *   tiene 3 variantes (mismo tramo, otro enunciado) y en cada intento sale una. null: solo para Repaso.
  */
 
 /**
@@ -105,6 +107,7 @@ export const course = manifest.course;
 const lessonsById = new Map();
 const segmentsById = new Map();
 const shortsById = new Map();
+const questionsById = new Map();
 for (const module of course.modules) {
   for (const lesson of module.lessons) {
     lessonsById.set(lesson.id, { lesson, module });
@@ -115,6 +118,9 @@ for (const module of course.modules) {
     }
     for (const short of lesson.shorts) {
       shortsById.set(short.id, { short, lesson, module });
+    }
+    for (const question of lesson.questions) {
+      questionsById.set(question.id, { question, lesson, module });
     }
   }
 }
@@ -219,6 +225,40 @@ export function getShortSegment(short) {
  */
 export function getQuestionTarget(question) {
   return findSegment(question.segmentId)?.segment;
+}
+
+/**
+ * Banco completo de una lección: preguntas clave (con testSlot) y de Repaso.
+ * @param {string} lessonId
+ * @returns {Question[]}
+ */
+export function getQuestions(lessonId) {
+  return findLesson(lessonId)?.questions ?? [];
+}
+
+/**
+ * Pregunta por id, con su lección y módulo (para el historial, Repaso o la API).
+ * @param {string} questionId  P. ej. "1.2-q1".
+ * @returns {{question: Question, lesson: Lesson, module: Module}|undefined}
+ */
+export function findQuestion(questionId) {
+  return questionsById.get(questionId);
+}
+
+/**
+ * Test fijo de la lección: las variantes de cada pregunta clave, agrupadas y en orden de clave (1–8).
+ * En cada intento se elige una variante de cada grupo. Lista vacía si la lección no tiene test.
+ * @param {string} lessonId
+ * @returns {Question[][]}
+ */
+export function getTestSlots(lessonId) {
+  const slots = new Map();
+  for (const question of getQuestions(lessonId)) {
+    if (question.testSlot == null) continue;
+    if (!slots.has(question.testSlot)) slots.set(question.testSlot, []);
+    slots.get(question.testSlot).push(question);
+  }
+  return [...slots.keys()].sort((a, b) => a - b).map((slot) => slots.get(slot));
 }
 
 /**

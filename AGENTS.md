@@ -11,7 +11,7 @@ Sirve para que todos trabajemos igual. Si algo de aquí choca con lo que te pide
 - Es una app móvil para aprender con el catálogo de vídeos que ya tienen. Como muestra usamos 15 vídeos de un curso de Java de YouTube.
 - La idea: un **ciclo de aprendizaje anclado al segundo exacto del vídeo**. Shorts → vídeo → test → cada fallo lleva al trozo que lo explica → repaso o tutor ([SPEC §10](SPEC.md#10-idea-original)).
 - Stack: **Expo (React Native) + JavaScript**, catálogo en JSON dentro de la app y una API pequeña en Node con **SQLite** para las cuentas, el progreso, el tutor digital y las estadísticas ([decisiones](docs/decisiones.md)).
-- IA: **Claude** prepara el catálogo una vez (tramos, shorts, preguntas), hace de tutor digital en tiempo real y resume cada semana para los tutores dónde se falla más.
+- IA: **Claude Opus 5.5** preparó el catálogo una vez (tramos, shorts, preguntas). El **tutor digital** y el **resumen semanal** para los tutores usan un modelo **por definir**: lo ideal es una IA local, pero para la demo no podemos montarla.
 
 ## Lee esto antes de tocar nada
 
@@ -93,7 +93,7 @@ Salen de lo que ya hay en `src/`. Síguelas para que todo encaje.
   - **Ids estables:** lección `"1.2"`, tramo `"1.2.1-a"`, short `"1.2.1-a-s"`.
   - **Tiempos** en segundos; para mostrarlos, `secondsToMMSS`.
 - **Las preguntas apuntan a un tramo (`segmentId`)**, nunca a un segundo suelto. Comprueba que el tramo existe con `findSegment`.
-- **Nada de red dentro de los servicios.** Lo que habla con nuestra API (almacenes HTTP, tutor digital, analítica) recibe la función de envío desde fuera, para poder probarlo sin red. La clave de Claude vive solo en la API, nunca en la app.
+- **Nada de red dentro de los servicios.** Lo que habla con nuestra API (almacenes HTTP, tutor digital, analítica) recibe la función de envío desde fuera, para poder probarlo sin red. Si el modelo de IA es un servicio externo, su clave vive solo en la API, nunca en la app.
 
 ## Pruebas
 
@@ -101,12 +101,12 @@ Salen de lo que ya hay en `src/`. Síguelas para que todo encaje.
 node --import ./tests/cursos/catalog-loader.mjs --test tests/*/*.test.mjs
 ```
 
-- Son pruebas de Node (`node:test`). En `main` pasan las 39.
+- Son pruebas de Node (`node:test`). En `main` pasan las 39; con el banco de preguntas (`tests/data`) son 43.
 - El cargador `catalog-loader.mjs` hace dos cosas:
   - deja a Node importar `manifest.json` como lo hace Metro;
   - **prohíbe cargar transcripciones**.
 
-  Si tu módulo las necesita (tutor, banco de preguntas), usa tu propio cargador.
+  Si tu módulo las necesita (como el tutor), usa tu propio cargador. El banco de preguntas no las necesita: va en `manifest.json`.
 - Las pruebas no deben depender de la red. Para comprobarlo, en Linux: `unshare --user --map-root-user --net <comando>`.
 - No digas que algo está "hecho" sin haber pasado las pruebas y, si toca pantalla, sin probarlo en el móvil.
 
@@ -154,11 +154,11 @@ Hasta ahora cada uno escribía a su manera; desde aquí, así:
 | Catálogo (15 vídeos, 185 tramos, 51 shorts) | Hecho | en `main` |
 | Cursos, Inicio, Lección, Perfil (servicios y 39 pruebas) | Hecho | en `main` |
 | Cuentas y progreso: `api/` con SQLite, registro y login, almacenes HTTP, cuentas de demo | Falta: va antes que el resto de la API | `Cuentas` |
-| Banco de preguntas (`questions` vacío en las 15 lecciones) | **Falta: lo más urgente** | `Test-de-la-lección` |
+| Banco de preguntas: 14 lecciones, test fijo de 8 claves × 3 variantes + Repaso ([ficha](agents/banco-preguntas.md)) | Hecho (PR) | `Test-de-la-lección` |
 | Servicio del test | Falta | `Test-de-la-lección` |
 | Shorts (feed) | Datos listos; falta el servicio o la pantalla | `Shorts` |
 | Repaso: tests (sacados del banco, primero los fallos) | Falta | `Repaso-tests` |
-| Repaso: tutor digital (API Node + Claude Haiku 5.5) | Falta | `Repaso-tutor` |
+| Repaso: tutor digital (API Node; modelo por definir) | Falta | `Repaso-tutor` |
 | Estadísticas: `src/analitica`, `POST /eventos`, `GET /estadisticas`, panel de tutores y SQLite | Falta | `Estadisticas` |
 | Interfaz Expo (8 pantallas + barra inferior) | Falta; se hace la última | `User-interface` |
 | Presentación (2–3 diapositivas) | Se hace en la sesión 2 | — |
@@ -185,3 +185,5 @@ Si te equivocas en algo que otro agente podría repetir, añádelo aquí.
 - **Los layouts de los mockups se eligen con 8 dígitos.** El bueno es `22331131`; hubo confusión con `23311131`.
 - **Las ramas `Lección` y `Test-de-la-lección` llevan tilde:** en la terminal, ponlas entre comillas (`git switch "Lección"`).
 - **Si apilas ramas (Cursos → Inicio → Lección → Perfil), abre un PR por rama y fusiona en orden.** Si no, el trabajo se queda fuera de `main`.
+- **Con banco de preguntas, una lección solo se completa con `test_passed`.** `video_finished` lo rechaza (`INVALID_CONFIRMATION`); solo vale en la 1.1, que no tiene test. En las pruebas, usa el helper `confirmation(lessonId)`.
+- **El test de la lección no es el banco entero:** son 8 preguntas, una variante de cada clave (`getTestSlots`). No muestres las 24–30 ni uses `questions.length` como número de preguntas del test.
