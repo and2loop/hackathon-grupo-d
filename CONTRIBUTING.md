@@ -17,7 +17,12 @@ Las convenciones de código, commits, PR y bitácora, y las reglas para agentes 
 
   Seguiremos un flujo basado en GitHub Flow adaptado a la velocidad del proyecto:
   - main siempre estable: Nadie sube código directamente a main. Esta rama contiene únicamente código funcional y listo para la demo.
-  - Ramas por pantalla: cada pantalla tiene su rama (Cursos, Inicio, Lección, Shorts, Test-de-la-lección, Repaso-tests, Repaso-tutor, Perfil) con su lógica, sus pruebas y un README con lo que llamará la interfaz. Las pruebas van en la misma rama que el código, para reducir conflictos al fusionar.
+  - Ramas por pieza: cada pantalla o pieza tiene su rama con su lógica, sus pruebas y un README con lo que llamará la interfaz. Las pruebas van en la misma rama que el código, para reducir conflictos al fusionar.
+    - Ya fusionadas: Catalogo, Cursos, Inicio, Lección y Perfil.
+    - Para la sesión 2: Cuentas, Test-de-la-lección, Shorts, Repaso-tests, Repaso-tutor, Estadisticas y User-interface.
+  - La API va primero: Cuentas crea la carpeta `api/`, y Repaso-tutor y Estadisticas añaden sus rutas encima, así que Cuentas se fusiona antes.
+  - Documentación en la rama Docs: los cambios que son solo de documentación van siempre en la rama Docs, que se pone al día con main antes de empezar. No se crea una rama nueva para cada cambio.
+  - Las ramas no se borran al fusionarlas: son el registro de cómo hemos trabajado.
   - Primero la lógica, la interfaz al final: la interfaz va en la rama User-interface cuando la lógica está lista. Así el agente que programa la interfaz sabe exactamente a qué tiene que llamar.
   - Ramas que dependen de otra: se crean desde ella y se fusionan en orden (por ejemplo, Cursos → Inicio → Lección → Perfil).
   - Pull Requests: Para integrar una rama en main es obligatorio abrir un PR y que al menos otro miembro del equipo revise que no rompe la aplicación.
