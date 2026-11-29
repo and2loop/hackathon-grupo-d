@@ -135,3 +135,19 @@
 ### Problemas
 
 El GET 200 devolvía el objeto `{ status, body, etag }` donde Test esperaba una lista. También fallaban el guardado y la consulta de aciertos. **Resolución.** El adaptador devuelve el cuerpo de las respuestas 2xx y conserva el código y el mensaje cuando la API responde con un error. La reproducción ahora devuelve `[]`.
+
+## Shorts · 29/11/2026
+
+- Pedro, con la ayuda de un agente de IA (MiMo en OpenCode), creó el servicio del feed de Shorts en la rama `Shorts` para la [Issue #4](https://github.com/and2loop/hackathon-grupo-d/issues/4). [Plan](agents/shorts-instrucciones.md) · [Contrato](src/shorts/README.md)
+- `createShortsService({ courses, lesson })` devuelve el feed de una lección o de los 51 shorts del curso, con `title`, `reason`, `clipIndex`/`clipCount` y el short en el que iba el alumno. `moveTo` lo guarda con `saveLessonPosition` en modo `shorts`, y `adjacentShort` da el siguiente y el anterior para el deslizamiento. «Ver en el vídeo» abre el trozo completo y «Preguntar al tutor» devuelve su destino con el tramo del short.
+- Se comprobaron 56 pruebas de Node con la red aislada: 47 que ya había y 9 nuevas (los 51 shorts repartidos en 15 lecciones, el orden del feed, el guardado y la reanudación tras reabrir el almacén, y los errores). Todo funciona sin red y con coste de inferencia de 0 €.
+- Queda la pantalla con el deslizamiento en `User-interface` y probarla en Expo Go.
+
+### Problemas
+
+1. Para el feed del curso habría que leer las 15 lecciones para saber dónde seguía el alumno.
+   **Resolución:** usar `courses.getResumeTarget(studentId, courseId, 'shorts')`, que ya devuelve el short guardado de la lección de reanudación.
+2. «Ver en el vídeo» abría el segundo exacto del clip en vez de su trozo.
+   **Resolución:** en Shorts, `fullSegment` vale `true` por defecto; el segundo exacto se pide a mano.
+3. La rama `Shorts` estaba por detrás de `main`.
+   **Resolución:** se recreó desde `main` actualizado, como pide AGENTS.md.

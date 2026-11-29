@@ -156,7 +156,7 @@ Hasta ahora cada uno escribía a su manera; desde aquí, así:
 | Cuentas y progreso: `api/` con SQLite, registro y login, almacenes HTTP, cuentas de demo | Falta: va antes que el resto de la API | `Cuentas` |
 | Banco de preguntas: 14 lecciones, test fijo de 8 claves × 3 variantes + Repaso ([ficha](agents/banco-preguntas.md)) | Hecho (PR) | `Test-de-la-lección` |
 | Servicio del test | Falta | `Test-de-la-lección` |
-| Shorts (feed) | Datos listos; falta el servicio o la pantalla | `Shorts` |
+| Shorts (feed) | Servicio, pruebas y contrato hechos; falta la pantalla | `Shorts` |
 | Repaso: tests (sacados del banco, primero los fallos) | Falta | `Repaso-tests` |
 | Repaso: tutor digital (API Node; modelo por definir) | Falta | `Repaso-tutor` |
 | Estadísticas: `src/analitica`, `POST /eventos`, `GET /estadisticas`, panel de tutores y SQLite | Falta | `Estadisticas` |
