@@ -10,18 +10,26 @@
 
 ## 2. Modelo y proveedor de IA
 
-  ### IA dentro del producto: Anthropic (Claude)
+  ### IA dentro del producto
 
   | Tarea | Modelo | Cuándo se ejecuta |
   | --- | --- | --- |
-  | Transcribir y categorizar los vídeos (segmentador) | Claude Opus 5.5 | Una vez por vídeo, fuera de la app |
-  | Banco de preguntas | Claude Opus 5.5 | Una vez por lección, fuera de la app |
-  | Tutor digital | Claude Haiku 5.5 | En tiempo real, a través de nuestra API |
-  | Resumen semanal para los tutores | Claude Haiku 5.5 | Una vez por semana, con recuentos anónimos |
+  | Transcribir y categorizar los vídeos (segmentador) | Claude Opus 5.5 (hecho) | Una vez por vídeo, fuera de la app |
+  | Banco de preguntas | Claude Opus 5.5 (hecho) | Una vez por lección, fuera de la app |
+  | Tutor digital | **Por definir** | En tiempo real, a través de nuestra API |
+  | Resumen semanal para los tutores | **Por definir** | Una vez por semana, con recuentos anónimos |
 
-  **Alternativas:** Qwen3 8B en local para el tutor y los tests, WhisperX para transcribir y un modelo frontera con un editor de vídeo para cortar shorts.
+  **Preparación del catálogo (decidido y hecho):** Claude Opus 5.5. Se hace una sola vez y solo con el contenido del curso, nunca con datos de alumnos, así que prima la calidad.
 
-  **Por qué esta:** la IA local necesitaba un servidor con GPU (unos 180 €/mes) y no cabía en la demo. WhisperX no hizo falta porque los 15 vídeos tienen subtítulos de YouTube. El editor de vídeo nos convertía en la plataforma de gestión de vídeo que el cliente no quiere. Para preparar el catálogo prima la calidad, porque se hace una sola vez: Opus. Para el tutor priman la velocidad en 4G y el coste por alumno: Haiku. Un solo proveedor simplifica el acuerdo de privacidad.
+  **Tutor digital y resumen semanal (por definir):** lo ideal es una **IA local**, en un servidor nuestro (por ejemplo, un modelo abierto como Qwen3 8B):
+  - **Privacidad:** las preguntas de los alumnos, que pueden ser menores, no salen de nuestra infraestructura ni llegan a ningún proveedor externo.
+  - **Coste:** es fijo (el servidor) y no crece con cada mensaje.
+
+  **Para la demo no podemos montarla:** necesita un servidor con GPU (unos 180 €/mes) que no tenemos. El modelo que se use en la demo está por definir. Sea cual sea, recibe lo mismo: la pregunta, los 4 últimos mensajes y el texto de la lección, sin ningún dato del alumno.
+
+  **Alternativas que se descartaron:**
+  - WhisperX para transcribir: no hizo falta, porque los 15 vídeos tienen subtítulos de YouTube.
+  - Un editor de vídeo para cortar shorts: nos convertía en la plataforma de gestión de vídeo que el cliente no quiere.
 
   ### Agentes con los que programamos
 

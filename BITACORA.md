@@ -73,6 +73,8 @@
 - Se fusionaron en `main` las ramas de Sebastián (Inicio, Lección y Perfil). Pasan las 39 pruebas en `main`.
 - Se añadieron `AGENTS.md`, para que cualquier agente o compañero trabaje igual, y `docs/recursos.md`, con el índice de funciones de cada módulo.
 - Idea de Andrés: un panel para los tutores con dónde fallan más los alumnos y qué se saltan. Se rehicieron las historias de usuario para distinguir alumno y tutor (siguen siendo 8).
+- **Corrección de Andrés:** el modelo del tutor digital y del resumen semanal no estaba decidido. Los documentos decían Claude Haiku 5.5, pero fue una propuesta del agente que nadie aprobó. Ahora pone **por definir**, y se explica que lo ideal es una IA local (privacidad de los menores y coste fijo), pero que para la demo no podemos montarla porque necesita un servidor con GPU. Claude Opus 5.5 sigue siendo el modelo de la preparación del catálogo, que ya está hecha.
+- Los intentos de test usan un solo formato en la API y en la app, el que ya usa Perfil, así que no hace falta un traductor ([formato](docs/recursos.md#intentos-un-solo-formato)).
 
 ### Problemas
 

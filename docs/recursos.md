@@ -127,7 +127,7 @@ Lo que los servicios de arriba ya esperan de las piezas que faltan. Si construye
 
 ## API (pendiente) · `api/`
 
-Servidor Node pequeño con SQLite (`node:sqlite`). Es la única pieza con red y guarda la clave de Claude. El alumno se saca siempre del token, nunca de la URL. Así es el contrato previsto:
+Servidor Node pequeño con SQLite (`node:sqlite`). Es la única pieza con red y la única que habla con el modelo del tutor digital (por definir; si es externo, guarda su clave). El alumno se saca siempre del token, nunca de la URL. Así es el contrato previsto:
 
 | Ruta | Recibe | Devuelve |
 | --- | --- | --- |

@@ -11,7 +11,7 @@ Sirve para que todos trabajemos igual. Si algo de aquí choca con lo que te pide
 - Es una app móvil para aprender con el catálogo de vídeos que ya tienen. Como muestra usamos 15 vídeos de un curso de Java de YouTube.
 - La idea: un **ciclo de aprendizaje anclado al segundo exacto del vídeo**. Shorts → vídeo → test → cada fallo lleva al trozo que lo explica → repaso o tutor ([SPEC §10](SPEC.md#10-idea-original)).
 - Stack: **Expo (React Native) + JavaScript**, catálogo en JSON dentro de la app y una API pequeña en Node con **SQLite** para las cuentas, el progreso, el tutor digital y las estadísticas ([decisiones](docs/decisiones.md)).
-- IA: **Claude** prepara el catálogo una vez (tramos, shorts, preguntas), hace de tutor digital en tiempo real y resume cada semana para los tutores dónde se falla más.
+- IA: **Claude Opus 5.5** preparó el catálogo una vez (tramos, shorts, preguntas). El **tutor digital** y el **resumen semanal** para los tutores usan un modelo **por definir**: lo ideal es una IA local, pero para la demo no podemos montarla.
 
 ## Lee esto antes de tocar nada
 
@@ -93,7 +93,7 @@ Salen de lo que ya hay en `src/`. Síguelas para que todo encaje.
   - **Ids estables:** lección `"1.2"`, tramo `"1.2.1-a"`, short `"1.2.1-a-s"`.
   - **Tiempos** en segundos; para mostrarlos, `secondsToMMSS`.
 - **Las preguntas apuntan a un tramo (`segmentId`)**, nunca a un segundo suelto. Comprueba que el tramo existe con `findSegment`.
-- **Nada de red dentro de los servicios.** Lo que habla con nuestra API (almacenes HTTP, tutor digital, analítica) recibe la función de envío desde fuera, para poder probarlo sin red. La clave de Claude vive solo en la API, nunca en la app.
+- **Nada de red dentro de los servicios.** Lo que habla con nuestra API (almacenes HTTP, tutor digital, analítica) recibe la función de envío desde fuera, para poder probarlo sin red. Si el modelo de IA es un servicio externo, su clave vive solo en la API, nunca en la app.
 
 ## Pruebas
 
@@ -158,7 +158,7 @@ Hasta ahora cada uno escribía a su manera; desde aquí, así:
 | Servicio del test | Falta | `Test-de-la-lección` |
 | Shorts (feed) | Datos listos; falta el servicio o la pantalla | `Shorts` |
 | Repaso: tests (sacados del banco, primero los fallos) | Falta | `Repaso-tests` |
-| Repaso: tutor digital (API Node + Claude Haiku 5.5) | Falta | `Repaso-tutor` |
+| Repaso: tutor digital (API Node; modelo por definir) | Falta | `Repaso-tutor` |
 | Estadísticas: `src/analitica`, `POST /eventos`, `GET /estadisticas`, panel de tutores y SQLite | Falta | `Estadisticas` |
 | Interfaz Expo (8 pantallas + barra inferior) | Falta; se hace la última | `User-interface` |
 | Presentación (2–3 diapositivas) | Se hace en la sesión 2 | — |
