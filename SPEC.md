@@ -194,4 +194,5 @@
   - **Sincronizar con 480:** su plataforma no tiene API; la integración es apuntar el almacén y el login a la suya (apartado 5).
   - **Edición o procesado de vídeo:** el cliente no quiere una plataforma de gestión de vídeo; los shorts son trozos del vídeo de YouTube.
   - **IA local en la demo:** es lo ideal para el tutor digital y el resumen semanal, pero necesita un servidor con GPU que no tenemos para la demo. El modelo de la demo está por definir, y en ningún caso recibe datos personales (apartado 6).
-  - **Envío real de notificaciones y emisión de certificados:** aparecen en Perfil, pero sin servicio detrás.
+  - **Envío real de notificaciones:** la preferencia aparece en Perfil, pero sin servicio detrás.
+  - **Certificados:** 480 no emite certificados (lo dijo en la ronda de preguntas a la plataforma), así que Perfil no muestra ese acceso.

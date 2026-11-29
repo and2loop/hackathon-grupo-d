@@ -108,6 +108,7 @@ También reexporta `secondsToMMSS` y `CoursesError`.
 | `setDisplayName(studentId, name)` / `resetDisplayName(studentId)` | Cambia o restablece el nombre visible local |
 
 - **Almacén:** `createAsyncStorageProfileStore(AsyncStorage)`.
+- **Certificados:** 480 no emite certificados (ronda de preguntas). La interfaz no muestra la entrada `certificates` de `sections` y no se le pasa proveedor.
 - **Errores:** `ProfileError` (detalle en su README).
 
 ## Puntos de conexión pendientes
