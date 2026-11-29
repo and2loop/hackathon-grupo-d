@@ -80,11 +80,11 @@
   - **YouTube:** reproduce los vídeos. Un short es el mismo vídeo entre un segundo de inicio y otro de fin, así que la app nunca aloja ni procesa vídeo.
   - **Analítica** (`src/analitica`, en el móvil): apunta eventos como "fallo en el tramo 2.3.1-b" o "lección 3.2 saltada", los guarda en una cola y los envía en lote cuando hay red. Nunca lleva el identificador del alumno.
   - **Nuestra API (Node):** la única pieza en servidor. Tiene cuatro trabajos:
-    - cuentas y progreso: registro, login (`POST /registro`, `POST /login`) y guardar y leer el progreso y el perfil del alumno que ha entrado;
+    - cuentas y progreso: registro, login (`POST /registro`, `POST /login`) y guardar y leer el progreso, el perfil y los intentos de test del alumno que ha entrado;
     - el tutor digital (`POST /tutor`): guarda la clave de Claude, añade a la pregunta el texto de la lección, quita datos personales y limita el número de mensajes;
     - recibir los eventos anónimos (`POST /eventos`);
     - servir las estadísticas y el panel de tutores (`GET /estadisticas`, `GET /panel`).
-  - **SQLite** (dentro de la API): una base de datos en un solo fichero, sin servidor aparte. Tres tablas separadas: alumnos (usuario, contraseña cifrada y nombre visible), progreso por alumno y curso, y recuentos anónimos (día, lección, tramo, tipo y cuenta), que no se cruzan con los alumnos.
+  - **SQLite** (dentro de la API): una base de datos en un solo fichero, sin servidor aparte. Cuatro tablas: alumnos (usuario, contraseña cifrada y nombre visible), progreso por alumno y curso, intentos de test por alumno y, aparte, recuentos anónimos (día, lección, tramo, tipo y cuenta), que no se cruzan con los alumnos. Las preguntas no van aquí: son contenido y viven en el catálogo, como los vídeos.
   - **Panel de tutores:** una página web sencilla que sirve la propia API con los tramos más fallados y las lecciones más saltadas.
   - **Claude:** prepara el catálogo una vez (segmentador y banco de preguntas), responde como tutor digital en tiempo real y escribe el resumen semanal para los tutores.
 
@@ -98,8 +98,9 @@
   - **Apartado:** parte del temario dentro del vídeo.
   - **Tramo:** trozo de 30–90 s del vídeo con título y resumen. Es el destino de las preguntas falladas y del tutor.
   - **Short:** un momento clave dentro de un tramo, con su tipo (definición, error típico, ejemplo resuelto...) y una frase para el alumno.
-  - **Pregunta:** pertenece a una lección y apunta al tramo que la explica.
-  - **Progreso:** vídeo visto, lecciones completadas y respuestas de los tests, por alumno y curso. Vive en SQLite, en nuestra API.
+  - **Pregunta:** pertenece a una lección y apunta al tramo que la explica. Es contenido: vive en el catálogo (`manifest.json`), no en la base de datos.
+  - **Intento:** un test que ha hecho un alumno: lección, tipo (test de lección o de repaso), si fue antes o después del vídeo, qué preguntas salieron, qué respondió y cuántas acertó. Vive en SQLite. De aquí salen el % de aciertos de Perfil y el "primero las que fallé" de Repaso.
+  - **Progreso:** vídeo visto y lecciones completadas, por alumno y curso. Vive en SQLite, en nuestra API.
   - **Conversación:** los mensajes con el tutor digital. Vive en el móvil.
   - **Recuento anónimo:** cuántas veces pasa algo en una lección o tramo en un día (`fallo`, `repaso`, `leccion_saltada`…). Vive en SQLite, en la API, y no lleva identificador de alumno, dispositivo ni hora exacta.
 
