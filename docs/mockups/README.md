@@ -9,9 +9,9 @@ Los textos de los mockups son de ejemplo ("React desde cero", "Lucía"). En la a
 
 ## Combinación elegida
 
-**Estilo Agrupado (tipo iOS) · paleta 480 original · layouts `23311131`**
-→ [abrir con esta combinación](https://claude.ai/artifact/U7qEFrDVgwTTJ3QfKKnrkb#agrupado-p480-23311131)
-(en local: `propuestas-diseno.html#agrupado-p480-23311131`).
+**Estilo Agrupado (tipo iOS) · paleta 480 original · layouts `22331131`**
+→ [abrir con esta combinación](https://claude.ai/artifact/U7qEFrDVgwTTJ3QfKKnrkb#agrupado-p480-22331131)
+(en local: `propuestas-diseno.html#agrupado-p480-22331131`).
 
 La dirección guarda la selección: `#<estilo>-<paleta>-<layout de cada pantalla>`. Los 8 dígitos son el layout (1, 2 o 3) de cada pantalla,
 en el orden de la tabla de abajo.
@@ -26,9 +26,9 @@ Barra inferior en todas: Inicio · Cursos · Repaso · Perfil. Lección, Test y 
 | # | Pantalla | Layout elegido | Datos y lógica que necesita | Dónde está |
 |---|---|---|---|---|
 | 1 | Inicio | 2 · Vídeo grande | Saludo, última lección a medias con su minuto y lo que falta ("te quedan 6 min"), lista de cursos nuevos/tendencia | `src/inicio` + `src/cursos` (rama Inicio, PR #10) |
-| 2 | Cursos | 3 · Pestañas | "En curso" / "Terminados"; por curso: siguiente lección, % de avance y botón de reanudar | `src/cursos` (rama Cursos) |
+| 2 | Cursos | 2 · Cuadrícula | Tarjeta por curso con anillo de % de avance y "Lección N de M" o "Sin empezar"; botón "Ver cursos terminados (N)" | `src/cursos` (rama Cursos) |
 | 3 | Lección | 3 · Acciones | Vídeo de YouTube, título y módulo; tres accesos con datos: duración del vídeo, nº de shorts y nº de preguntas; "¿Ya sabes esto?" para hacer el test antes y saltar la lección | `src/leccion` (rama Lección) |
-| 4 | Test de la lección | 1 · Lista | Pregunta n de N, opciones, corrección, y si falla, "Ver MM:SS" que abre el tramo (`segmentId`) que lo explica. Aprobar antes de ver = saltar la lección | **Falta**: banco de preguntas vacío (`questions: []` en las 15 lecciones) y servicio de test |
+| 4 | Test de la lección | 3 · Tarjeta | Pregunta n de N con opciones A–D, corrección, y si falla, aviso arriba y "Ver MM:SS" que abre el tramo (`segmentId`) que lo explica. Aprobar antes de ver = saltar la lección | **Falta**: banco de preguntas vacío (`questions: []` en las 15 lecciones) y servicio de test |
 | 5 | Shorts | 1 · Texto arriba | Feed vertical de clips; "Ver en el vídeo" (abre el tramo completo) y "Preguntar al tutor". El mockup pinta código, pero el catálogo no lo tiene: en su lugar van `title` y `reason` | Datos listos (`getShorts`, `getAllShorts`, `getShortSegment`); **falta** la pantalla |
 | 6 | Repaso: tests | 1 · Generador | Elegir curso, lecciones y nº de preguntas → test de repaso; historial con nota y la pregunta fallada | **Falta**. Sin IA en tiempo real si se sacan preguntas del banco pregenerado (SPEC §9) |
 | 7 | Repaso: tutor | 3 · Conversación | Chat limitado al curso, con enlaces "Ver MM:SS" al vídeo. Aviso: "El tutor recibe tu id de alumno, no tu nombre ni tu email" | **Falta**. En la SPEC está como "fuera" del 30/11 |
