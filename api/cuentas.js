@@ -9,6 +9,9 @@ const duracionSesion = 7 * 24 * 60 * 60 * 1000;
 
 const hashToken = (token) => createHash('sha256').update(token).digest('hex');
 
+/** @typedef {{usuario?: unknown, contraseña?: unknown}} Credenciales */
+/** @typedef {Credenciales & {nombre?: unknown}} Registro */
+
 /** @param {unknown} texto @param {number} maximo */
 function validarTexto(texto, maximo) {
   if (typeof texto !== 'string' || !texto.trim() || Buffer.byteLength(texto) > maximo) {
@@ -37,31 +40,50 @@ export function createAccountsService(db) {
     return { token, studentId, nombre };
   }
 
+  /**
+   * @template T
+   * @param {Registro} datos
+   * @param {(studentId: string, nombre: string) => T} alCrear Operación síncrona de la misma transacción.
+   * @returns {Promise<T>}
+   */
+  async function createAccount({ usuario, contraseña, nombre }, alCrear) {
+    const login = validarTexto(usuario, 100).trim().normalize('NFC').toLowerCase();
+    const nombreVisible = validarTexto(nombre, 160).trim();
+    const clave = validarTexto(contraseña, 256);
+    const studentId = randomUUID();
+    const sal = randomBytes(16);
+    const hash = await derivarClave(clave, sal, 64);
+    return enTransaccion(db, () => {
+      if (!insertarCuenta.run(studentId, login, nombreVisible, sal, hash).changes) {
+        throw new ApiError('USER_EXISTS');
+      }
+      return alCrear(studentId, nombreVisible);
+    });
+  }
+
+  /** @param {Credenciales} datos */
+  async function verifyCredentials({ usuario, contraseña }) {
+    const login = validarTexto(usuario, 100).trim().normalize('NFC').toLowerCase();
+    const clave = validarTexto(contraseña, 256);
+    const cuenta = buscarCuenta.get(login);
+    const hash = await derivarClave(clave, cuenta?.sal ?? salSinCuenta, 64);
+    if (!cuenta || !timingSafeEqual(hash, cuenta.hash)) throw new ApiError('INVALID_CREDENTIALS');
+    return { studentId: cuenta.student_id, nombre: cuenta.nombre };
+  }
+
   return {
-    /** @param {{usuario?: unknown, contraseña?: unknown, nombre?: unknown}} datos */
-    async register({ usuario, contraseña, nombre }) {
-      const login = validarTexto(usuario, 100).trim().normalize('NFC').toLowerCase();
-      const nombreVisible = validarTexto(nombre, 160).trim();
-      const clave = validarTexto(contraseña, 256);
-      const studentId = randomUUID();
-      const sal = randomBytes(16);
-      const hash = await derivarClave(clave, sal, 64);
-      return enTransaccion(db, () => {
-        if (!insertarCuenta.run(studentId, login, nombreVisible, sal, hash).changes) {
-          throw new ApiError('USER_EXISTS');
-        }
-        return abrirSesion(studentId, nombreVisible);
-      });
+    createAccount,
+    verifyCredentials,
+
+    /** @param {Registro} datos */
+    register(datos) {
+      return createAccount(datos, abrirSesion);
     },
 
-    /** @param {{usuario?: unknown, contraseña?: unknown}} datos */
-    async login({ usuario, contraseña }) {
-      const login = validarTexto(usuario, 100).trim().normalize('NFC').toLowerCase();
-      const clave = validarTexto(contraseña, 256);
-      const cuenta = buscarCuenta.get(login);
-      const hash = await derivarClave(clave, cuenta?.sal ?? salSinCuenta, 64);
-      if (!cuenta || !timingSafeEqual(hash, cuenta.hash)) throw new ApiError('INVALID_CREDENTIALS');
-      return enTransaccion(db, () => abrirSesion(cuenta.student_id, cuenta.nombre));
+    /** @param {Credenciales} datos */
+    async login(datos) {
+      const { studentId, nombre } = await verifyCredentials(datos);
+      return enTransaccion(db, () => abrirSesion(studentId, nombre));
     },
 
     /** @param {string|undefined} authorization @returns {string} */

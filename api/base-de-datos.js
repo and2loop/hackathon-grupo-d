@@ -1,4 +1,16 @@
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { fileURLToPath } from 'node:url';
+
+/** @type {WeakSet<DatabaseSync>} */
+const transaccionesActivas = new WeakSet();
+
+export function abrirBaseDeDatosApi() {
+  const ruta = process.env.API_DATABASE ?? fileURLToPath(new URL('./datos/academia.sqlite', import.meta.url));
+  if (ruta !== ':memory:') mkdirSync(dirname(ruta), { recursive: true, mode: 0o700 });
+  return abrirBaseDeDatos(ruta);
+}
 
 /** @param {string} ruta Fichero de SQLite o ":memory:" para pruebas. */
 export function abrirBaseDeDatos(ruta) {
@@ -35,6 +47,35 @@ export function abrirBaseDeDatos(ruta) {
         student_id TEXT PRIMARY KEY NOT NULL REFERENCES cuentas(student_id),
         datos TEXT NOT NULL CHECK (json_valid(datos))
       ) STRICT;
+
+      CREATE TABLE IF NOT EXISTS intentos (
+        orden INTEGER PRIMARY KEY,
+        id TEXT NOT NULL UNIQUE,
+        student_id TEXT NOT NULL REFERENCES cuentas(student_id),
+        kind TEXT NOT NULL CHECK (kind IN ('lesson', 'review')),
+        lessonId TEXT,
+        entry TEXT,
+        createdAt TEXT NOT NULL,
+        correctAnswers INTEGER NOT NULL,
+        evaluatedAnswers INTEGER NOT NULL,
+        answers TEXT NOT NULL CHECK (json_valid(answers))
+      ) STRICT;
+
+      CREATE INDEX IF NOT EXISTS intentos_historial ON intentos(student_id, createdAt DESC, orden DESC);
+
+      CREATE TABLE IF NOT EXISTS recuentos (
+        dia TEXT NOT NULL,
+        lessonId TEXT NOT NULL,
+        segmentId TEXT NOT NULL,
+        tipo TEXT NOT NULL,
+        cuenta INTEGER NOT NULL CHECK (cuenta > 0),
+        PRIMARY KEY (dia, lessonId, segmentId, tipo)
+      ) STRICT;
+
+      CREATE TABLE IF NOT EXISTS cuentas_demo (
+        tipo TEXT PRIMARY KEY NOT NULL CHECK (tipo IN ('avance', 'nueva')),
+        student_id TEXT NOT NULL UNIQUE REFERENCES cuentas(student_id)
+      ) STRICT;
     `);
     return db;
   } catch (error) {
@@ -50,7 +91,20 @@ export function abrirBaseDeDatos(ruta) {
  * @returns {T}
  */
 export function enTransaccion(db, ejecutar) {
+  if (transaccionesActivas.has(db)) {
+    db.exec('SAVEPOINT operacion');
+    try {
+      const resultado = ejecutar();
+      db.exec('RELEASE operacion');
+      return resultado;
+    } catch (error) {
+      db.exec('ROLLBACK TO operacion; RELEASE operacion');
+      throw error;
+    }
+  }
+
   db.exec('BEGIN IMMEDIATE');
+  transaccionesActivas.add(db);
   try {
     const resultado = ejecutar();
     db.exec('COMMIT');
@@ -58,5 +112,7 @@ export function enTransaccion(db, ejecutar) {
   } catch (error) {
     db.exec('ROLLBACK');
     throw error;
+  } finally {
+    transaccionesActivas.delete(db);
   }
 }

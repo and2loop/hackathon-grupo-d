@@ -146,3 +146,17 @@ El GET 200 devolvía el objeto `{ status, body, etag }` donde Test esperaba una 
 ### Problemas
 
 El banco y `findQuestion` seguían fuera de `main` tras actualizar las referencias. **Resolución.** Se verificaron primero registro, progreso y perfil. Los intentos, los recuentos de fallos y las cuentas de demo quedan pendientes de la integración del banco. [PR #24](https://github.com/and2loop/hackathon-grupo-d/pull/24)
+
+## Cuentas · Intentos y demo · 29/11/2026
+
+- Sebastián continuó el PR #26 con GPT-6 en Codex Desktop, a partir del plan de GPT-6.2 Astra con esfuerzo alto. Integró el banco de preguntas y el servicio de Test de `main`. [Plan y verificación previa](agents/cuentas-instrucciones.md)
+- Perfil muestra dónde se guardan los ajustes y el progreso según el almacén conectado. La API corrige y guarda los intentos y suma los fallos por tramo y día en una tabla aparte.
+- Pasaron 60 de 60 pruebas con Node 22.23.1 y la red aislada. Por HTTP local, un test de la `1.2` con 6/8 avanzó a la `2.1`. Una segunda sesión leyó el intento y Perfil mostró 75 %. La actualización de una base anterior conservó la cuenta, los ajustes y el progreso.
+- La cuenta con avance retomó la `3.2` en 118 s después de mover el marcador desde 96 s, repetir la preparación y reiniciar la API. Conservó el intento de 5/8 y tres fallos. La cuenta nueva siguió sin cursos, continuación ni intentos. Pendiente en teléfonos con la integración de interfaz.
+- Las operaciones de la API y la preparación de la demo tienen un coste de inferencia de 0 €. [Arranque y cuentas de demo](api/README.md)
+
+### Problemas
+
+1. La fusión tenía conflictos en la bitácora y el índice de recursos. **Resolución.** Se conservaron las entradas de Cuentas y Test y se reunieron los contratos de ambos.
+2. Privacidad indicaba AsyncStorage con el montaje HTTP. **Resolución.** Los almacenes proporcionan los datos de almacenamiento y destinatarios. La prueba de Perfil cubre los dos montajes.
+3. Una interrupción al preparar una cuenta podía dejar una preparación a medias. **Resolución.** Se guardan juntos la cuenta, su marca de demo y sus datos iniciales. Si falla una escritura, se revierte esa cuenta completa y el comando se puede repetir.

@@ -3,6 +3,8 @@ const errores = {
   INVALID_ACCOUNT: [400, 'Introduce los datos de la cuenta.'],
   INVALID_PROGRESS: [400, 'El registro de progreso tiene un formato inválido.'],
   INVALID_PROFILE: [400, 'Los ajustes de Perfil tienen un formato inválido.'],
+  INVALID_ATTEMPT: [400, 'El tipo, la lección, la entrada o las claves del intento no son válidos.'],
+  INVALID_ATTEMPT_ANSWER: [400, 'Envía preguntas del catálogo sin repetir y una opción válida para cada una.'],
   INVALID_CREDENTIALS: [401, 'El usuario o la contraseña son incorrectos.'],
   UNAUTHORIZED: [401, 'Vuelve a entrar con tu cuenta para continuar.'],
   NOT_FOUND: [404, 'No se ha encontrado la ruta solicitada.'],

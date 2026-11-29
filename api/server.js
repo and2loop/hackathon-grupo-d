@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { course } from '../src/data/catalog.js';
 import { createStudentStorage, etiqueta } from './almacenamiento.js';
 import { createAccountsService } from './cuentas.js';
+import { createAttemptsService } from './intentos.js';
 import { ApiError } from './errores.js';
 
 const limiteJson = 64 * 1024;
@@ -51,13 +52,14 @@ function metodoNoAdmitido(response, allow) {
 export function createApiServer(db) {
   const accounts = createAccountsService(db);
   const storage = createStudentStorage(db);
+  const attempts = createAttemptsService(db);
 
   /**
    * @param {import('node:http').IncomingMessage} request
    * @param {import('node:http').ServerResponse} response
    */
   async function atender(request, response) {
-    const { pathname } = new URL(request.url, 'http://localhost');
+    const { pathname, searchParams } = new URL(request.url, 'http://localhost');
     const { method, headers } = request;
 
     if (pathname === '/registro' || pathname === '/login') {
@@ -90,6 +92,16 @@ export function createApiServer(db) {
       }
       if (method === 'DELETE') return responder(response, 200, storage.removeProfile(studentId));
       return metodoNoAdmitido(response, 'GET, PUT, DELETE');
+    }
+
+    if (pathname === '/intentos') {
+      const studentId = accounts.authenticate(headers.authorization);
+      if (method === 'GET') return responder(response, 200, attempts.listAttempts(studentId, searchParams.get('lessonId')));
+      if (method === 'POST') {
+        const datos = await leerJson(request);
+        return responder(response, 201, attempts.saveAttempt(studentId, datos));
+      }
+      return metodoNoAdmitido(response, 'GET, POST');
     }
 
     throw new ApiError('NOT_FOUND');
