@@ -1,6 +1,7 @@
 import { course, findLesson, findModuleOfLesson, findShort, getNextLesson, getShorts } from '../data/catalog.js';
 
 export { createAsyncStorageProgressStore } from './storage.js';
+export { createHttpProgressStore } from './http-storage.js';
 
 /** @typedef {import('./storage.js').CourseProgress} CourseProgress */
 /** @typedef {import('./storage.js').LessonPosition} LessonPosition */
@@ -182,6 +183,8 @@ export function createCoursesService(store) {
   }
 
   return {
+    privacy: store.privacy,
+
     /** @param {string} studentId @param {string} courseId @returns {Promise<CourseSummary>} */
     async enrollCourse(studentId, courseId) {
       validateCourse(studentId, courseId);

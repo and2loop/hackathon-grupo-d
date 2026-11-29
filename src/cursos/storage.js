@@ -1,3 +1,5 @@
+import { asyncStoragePrivacy } from '../almacenamiento/privacy.js';
+
 /**
  * @typedef {Object} LessonPosition
  * @property {number} [positionSeconds]
@@ -14,6 +16,7 @@
 
 /**
  * @typedef {Object} ProgressStore
+ * @property {import('../almacenamiento/privacy.js').ProviderPrivacy} [privacy]
  * @property {(studentId: string, courseId: string) => Promise<CourseProgress|null>} read
  * @property {(studentId: string, courseId: string, change: (current: CourseProgress|null) => CourseProgress) => Promise<CourseProgress>} update
  */
@@ -55,6 +58,7 @@ export function createAsyncStorageProgressStore(asyncStorage) {
   }
 
   return {
+    privacy: asyncStoragePrivacy,
     read(studentId, courseId) {
       return readEntry(keyFor(studentId, courseId));
     },

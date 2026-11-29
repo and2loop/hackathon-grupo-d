@@ -1,8 +1,11 @@
+import { asyncStoragePrivacy } from '../almacenamiento/privacy.js';
+
 /** @typedef {{ localDisplayName: string|null, notificationsEnabled: boolean }} ProfileSettings */
 /** @typedef {import('../cursos/storage.js').AsyncStorageBackend & {removeItem: (key: string) => Promise<void>}} AsyncStorageBackend */
 
 /**
  * @typedef {Object} ProfileStore
+ * @property {import('../almacenamiento/privacy.js').ProviderPrivacy} [privacy]
  * @property {(studentId: string) => Promise<ProfileSettings>} read
  * @property {(studentId: string, change: (current: ProfileSettings) => ProfileSettings) => Promise<ProfileSettings>} update
  * @property {(studentId: string) => Promise<boolean>} remove Devuelve si había un registro.
@@ -46,6 +49,7 @@ export function createAsyncStorageProfileStore(backend) {
   }
 
   return {
+    privacy: asyncStoragePrivacy,
     read(studentId) {
       return readEntry(keyFor(studentId));
     },

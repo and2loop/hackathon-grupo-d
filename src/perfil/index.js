@@ -2,11 +2,12 @@ import { CoursesError } from '../cursos/index.js';
 import { privacyDetails } from './privacy.js';
 
 export { createAsyncStorageProfileStore } from './storage.js';
+export { createHttpProfileStore } from './http-storage.js';
 
 /** @typedef {ReturnType<typeof import('../cursos/index.js').createCoursesService>} CoursesService */
 /** @typedef {import('./storage.js').ProfileSettings} ProfileSettings */
 /** @typedef {import('./storage.js').ProfileStore} ProfileStore */
-/** @typedef {import('./privacy.js').ProviderWithPrivacy} ProviderWithPrivacy */
+/** @typedef {import('../almacenamiento/privacy.js').ProviderWithPrivacy} ProviderWithPrivacy */
 /** @typedef {{studentId: string, displayName: string, initials: string, source: 'session'|'local'|'default', joinedAt?: string}} VisibleIdentity */
 /** @typedef {{studentId: string, displayName: string, joinedAt?: string|null}} SessionIdentity */
 /** @typedef {{id: string, studentId: string, status: 'finalized'|'in_progress', correctAnswers: number, evaluatedAnswers: number}} Attempt */
@@ -22,7 +23,7 @@ export { createAsyncStorageProfileStore } from './storage.js';
 
 /**
  * @typedef {Object} ProfileDependencies
- * @property {Pick<CoursesService, 'listMyCourses'>} courses
+ * @property {Pick<CoursesService, 'listMyCourses'|'privacy'>} courses
  * @property {ProfileStore} profileStore
  * @property {ProviderWithPrivacy & {getIdentity: (studentId: string) => Promise<SessionIdentity|null>}} [identity]
  * @property {ProviderWithPrivacy & {listAttempts: (studentId: string) => Promise<Attempt[]>}} [assessments]
@@ -184,7 +185,7 @@ export function createProfileService({ courses, profileStore, identity, assessme
       try {
         const removed = await useProfileStore(() => profileStore.remove(studentId));
         return removed
-          ? { scope, status: 'deleted', message: 'Se han borrado los ajustes locales de Perfil.' }
+          ? { scope, status: 'deleted', message: 'Se han borrado los ajustes de Perfil.' }
           : { scope, status: 'empty', message: 'No había ajustes locales de Perfil que borrar.' };
       } catch {
         return { scope, status: 'error', code: 'STORAGE_ERROR',
@@ -252,7 +253,7 @@ export function createProfileService({ courses, profileStore, identity, assessme
     /** @param {string} studentId */
     async getPrivacy(studentId) {
       validateStudent(studentId);
-      return privacyDetails({ identity, assessments, certificates, tutor }, canDeleteTutorHistory);
+      return privacyDetails({ courses, profileStore, identity, assessments, certificates, tutor }, canDeleteTutorHistory);
     },
 
     /**

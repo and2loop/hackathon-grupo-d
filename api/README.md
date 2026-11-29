@@ -1,0 +1,157 @@
+# API de Cuentas · 480 Academy
+
+## Arrancar
+
+Desde la raíz, con Node 22.15 o posterior. La API usa los módulos incluidos en Node.
+
+```sh
+node api/start.mjs
+```
+
+Por defecto escucha en `127.0.0.1:3000` y guarda los datos en `api/datos/academia.sqlite`. Para acceder desde un móvil en la misma red de demo, ejecuta `API_HOST=0.0.0.0 node api/start.mjs` y usa en la app la IP local del equipo que sirve la API. `API_PORT` y `API_DATABASE` permiten cambiar el puerto y el fichero. Para exponer la API fuera del equipo y de la red de demo, sirve las rutas bajo HTTPS.
+
+`createApiServer(db)` recibe la conexión abierta con `abrirBaseDeDatos(ruta)` y devuelve un servidor de Node. Quien lo crea conserva la responsabilidad de cerrar la conexión. El arranque de la API carga el catálogo mediante `api/catalog-loader.mjs`. El cargador añade el atributo JSON que necesita Node para el import generado para Metro.
+
+## Rutas
+
+Envía los cuerpos con `Content-Type: application/json`. Las rutas de progreso, perfil e intentos usan `Authorization: Bearer <token>`. Cada petición se aplica al alumno de ese token.
+
+| Llamada | Recibe | Devuelve |
+| --- | --- | --- |
+| `POST /registro` | `{ usuario, contraseña, nombre }` | `201` y `{ token, studentId, nombre }` |
+| `POST /login` | `{ usuario, contraseña }` | `200` y `{ token, studentId, nombre }` |
+| `GET /progreso/:courseId` | Id del curso, p. ej. `java-desde-0` | `200` y `CourseProgress` o `null` si falta inscripción |
+| `PUT /progreso/:courseId` | `{ completedLessonIds, resumeLessonId, positions }` | `200` y el progreso guardado. Cada marcador de `positions` admite `positionSeconds`, `videoId` y `segmentId` |
+| `GET /perfil` | — | `200` y `ProfileSettings` o `null` si faltan ajustes guardados |
+| `PUT /perfil` | `{ localDisplayName, notificationsEnabled }` | `200` y los ajustes guardados |
+| `DELETE /perfil` | — | `200` y `true` si borró ajustes, o `false` si ya estaban vacíos |
+| `POST /intentos` | `{ kind, lessonId, entry, answers: [{ questionId, chosen }] }` | `201` y el [intento corregido y finalizado](../docs/recursos.md#intentos-un-solo-formato) |
+| `GET /intentos` | Filtro opcional `?lessonId=1.2` | `200` y la lista directa del alumno, o `[]`. Ordena por fecha descendente y, si coincide, devuelve primero el último guardado |
+
+`GET` y `PUT` de progreso y perfil devuelven `ETag`. Para actualizar a partir de un registro leído, envía su `ETag` en `If-Match`. Si otro cliente lo modificó durante la operación, la API devuelve `412` y el almacén HTTP vuelve a leer y aplicar el cambio, hasta tres escrituras. La función de cambio debe ser síncrona y carecer de efectos externos. El servidor también acepta un `PUT` directo sin `If-Match` para sustituir el registro completo.
+
+El usuario se guarda sin espacios exteriores, en minúsculas y en Unicode NFC. El nombre visible se guarda sin espacios exteriores. Los límites son 100 bytes para usuario, 160 para nombre y 256 para contraseña. Los espacios de la contraseña se conservan.
+
+Un intento lleva al menos una respuesta. Cada id debe existir en el catálogo y aparecer una sola vez. `chosen` es el índice entero de la opción en el orden original, empezando en cero. Para `kind: 'lesson'`, envía el id de la lección, `entry: 'before_video'` o `'after_video'` y ocho respuestas, una variante de cada clave. La `1.1` se completa viendo el vídeo. Para `kind: 'review'`, envía `lessonId: null` y `entry: null`. Repaso admite preguntas de varias lecciones, variantes de las claves y preguntas exclusivas de repaso. El filtro de historial compara con el `lessonId` de la cabecera del intento.
+
+El servidor asigna identidad, id, fecha ISO y corrección. Guarda el intento y suma un `fallo` por respuesta incorrecta en la misma transacción. El día del recuento se toma de la fecha UTC. Si dos respuestas fallan en un mismo tramo, su contador aumenta en dos. La app envía el intento una vez y deja el recuento de fallos a esta ruta.
+
+### Errores
+
+La API devuelve `{ code, message }`.
+
+| Código | Cuándo ocurre |
+| --- | --- |
+| `INVALID_BODY` (400) | El cuerpo carece de un objeto JSON válido. |
+| `INVALID_ACCOUNT` (400) | Faltan campos de la cuenta, están en blanco o exceden el límite. |
+| `INVALID_PROGRESS` (400), `INVALID_PROFILE` (400) | El registro no cumple el formato de su ruta. |
+| `INVALID_ATTEMPT` (400) | El tipo, la lección, la entrada o las claves del test son incoherentes. También se aplica a un test de lección sin sus ocho respuestas. |
+| `INVALID_ATTEMPT_ANSWER` (400) | Una pregunta falta, se repite o tiene una opción inválida. También se aplica a un repaso sin respuestas. |
+| `INVALID_CREDENTIALS` (401) | El usuario o la contraseña son incorrectos. |
+| `UNAUTHORIZED` (401) | Falta un token vigente. |
+| `NOT_FOUND` (404), `COURSE_NOT_FOUND` (404) | Ruta o curso desconocido. |
+| `METHOD_NOT_ALLOWED` (405) | El método no está disponible para esa ruta. |
+| `USER_EXISTS` (409) | Ya existe una cuenta con ese usuario. |
+| `STALE_RECORD` (412) | El registro cambió desde la última lectura. |
+| `BODY_TOO_LARGE` (413) | El cuerpo supera 64 KiB. |
+| `INTERNAL_ERROR` (500) | La API no pudo completar la operación. |
+
+## Conectar los almacenes a la sesión
+
+Crea un transporte por sesión. Los almacenes verifican el resultado y conservan las firmas de Cursos y Perfil. El `studentId` que recibe el transporte se utiliza para comprobar la sesión activa en el dispositivo.
+
+```js
+import { academyApiPrivacy } from '../src/almacenamiento/privacy.js';
+import { createCoursesService, createHttpProgressStore } from '../src/cursos/index.js';
+import { createHomeService } from '../src/inicio/index.js';
+import { createLessonService } from '../src/leccion/index.js';
+import { createHttpProfileStore, createProfileService } from '../src/perfil/index.js';
+import { createHttpAttempts, createTestService } from '../src/test/index.js';
+
+export function montarServicios(baseUrl, sesion) {
+  async function enviar(studentId, { method, path, body, headers }) {
+    if (studentId !== sesion.studentId) throw new Error('La sesión ha cambiado.');
+    const respuesta = await fetch(baseUrl + path, {
+      method,
+      headers: {
+        ...headers,
+        Authorization: `Bearer ${sesion.token}`,
+        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    return {
+      status: respuesta.status,
+      body: await respuesta.json(),
+      etag: respuesta.headers.get('ETag'),
+    };
+  }
+
+  const courses = createCoursesService(createHttpProgressStore(enviar));
+  const lesson = createLessonService(courses);
+  const attempts = createHttpAttempts(enviar);
+  const identity = {
+    privacy: academyApiPrivacy,
+    async getIdentity(studentId) {
+      if (studentId !== sesion.studentId) return null;
+      return { studentId, displayName: sesion.nombre };
+    },
+  };
+
+  return {
+    courses,
+    home: createHomeService(courses),
+    lesson,
+    test: createTestService({ lesson, attempts }),
+    profile: createProfileService({
+      courses, profileStore: createHttpProfileStore(enviar), identity, assessments: attempts,
+    }),
+  };
+}
+```
+
+El almacén HTTP de Perfil devuelve `{ localDisplayName: null, notificationsEnabled: false }` cuando la API devuelve `null`. Usa `nombre` del registro o acceso como `displayName` de la sesión. El aviso de Privacidad describe el almacenamiento y los destinatarios de los proveedores conectados.
+
+## Datos, privacidad y coste
+
+SQLite guarda un identificador opaco por cuenta, el usuario y el nombre visible. La contraseña se deriva con `scrypt` y una sal aleatoria por cuenta. La sesión dura siete días y SQLite conserva la huella del token. Borrar los ajustes de Perfil elimina el nombre visible local y la preferencia de avisos. Conserva el nombre de la cuenta, el progreso y los intentos. El historial privado guarda ids de pregunta, índices elegidos y corrección. Los enunciados, opciones y explicaciones siguen en el catálogo. La tabla `recuentos` guarda solo `dia`, `lessonId`, `segmentId`, `tipo` y `cuenta`. Estas operaciones tienen un coste de inferencia de 0 €.
+
+## Preparar las cuentas de demo
+
+Ejecuta desde la raíz con las credenciales elegidas para la demo. Este ejemplo pide las contraseñas sin mostrarlas ni escribirlas en un fichero. Usa el mismo `API_DATABASE` en la preparación y el arranque. Si omites esa variable, ambos usan `api/datos/academia.sqlite`. Si eliges otro fichero, guárdalo fuera del repositorio.
+
+```bash
+export API_DATABASE=/tmp/480-academy-demo.sqlite
+printf 'Usuario con avance: '
+read -r DEMO_AVANCE_USER
+printf 'Contraseña con avance: '
+read -rs DEMO_AVANCE_PASSWORD
+echo
+printf 'Usuario nuevo: '
+read -r DEMO_NUEVA_USER
+printf 'Contraseña del usuario nuevo: '
+read -rs DEMO_NUEVA_PASSWORD
+echo
+export DEMO_AVANCE_USER DEMO_AVANCE_PASSWORD DEMO_NUEVA_USER DEMO_NUEVA_PASSWORD
+node api/preparar-demo.mjs
+unset DEMO_AVANCE_USER DEMO_AVANCE_PASSWORD DEMO_NUEVA_USER DEMO_NUEVA_PASSWORD
+node api/start.mjs
+```
+
+| Cuenta | Resultado esperado desde un cliente limpio |
+| --- | --- |
+| Con avance | 7 de 15 lecciones completadas. Inicio continúa la `3.2`, «Alternativas (SI)», en `01:36` (96 s). El historial trae un test previo al vídeo con 5/8 y un fallo en cada tramo `3.2.1-a`, `3.2.2-a` y `3.2.2-b`. |
+| Nueva | `courses.listMyCourses` devuelve `{ active: [], completed: [] }`. `home.getHome` devuelve `continuation: null` y `GET /intentos` devuelve `[]`. |
+
+Cada cuenta se prepara en una transacción. Si se interrumpe la preparación de una cuenta, vuelve a ejecutar el comando. Si el usuario elegido ya pertenece a otra cuenta, el comando informa del conflicto y conserva su registro. Elige un usuario disponible para la cuenta pendiente. Para comprobar la repetición, guarda otro segundo en la `3.2`, repite el comando con las mismas credenciales y reinicia la API. Entra desde una sesión nueva y comprueba el nuevo segundo, un único intento de demo y los tres fallos originales.
+
+### Comprobaciones de Node y Expo Go
+
+```sh
+node --import ./tests/cursos/catalog-loader.mjs --test tests/*/*.test.mjs
+node --import ./tests/cursos/catalog-loader.mjs --test --experimental-test-isolation=none --test-reporter=tap tests/*/*.test.mjs
+```
+
+Las pruebas usan SQLite temporal. Cubren registro y acceso, progreso compartido tras reabrir SQLite, intentos de lección y repaso, fallos anónimos, reversión de escrituras y preparación de ambas cuentas. El arranque, el guardado del intento y el historial desde otra sesión también se comprobaron por HTTP local.
+
+En la red de la demo, arranca con `API_HOST=0.0.0.0 node api/start.mjs` y apunta la app a la IP local del servidor. En el teléfono A, entra con la cuenta con avance, retoma desde Inicio y guarda otro segundo. En B, entra con la misma cuenta y comprueba el segundo y el historial de fallos. Prueba luego la cuenta nueva. Anota fecha, dispositivos y resultado sin datos de sesión. Pendiente en teléfonos con la integración de interfaz. [Plan de Cuentas](../agents/cuentas-instrucciones.md)
