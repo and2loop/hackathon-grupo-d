@@ -1,5 +1,4 @@
-/** @typedef {{ storage: string, recipients: string[] }} ProviderPrivacy */
-/** @typedef {{ privacy?: ProviderPrivacy }} ProviderWithPrivacy */
+/** @typedef {import('../almacenamiento/privacy.js').ProviderWithPrivacy} ProviderWithPrivacy */
 
 /** @param {ProviderWithPrivacy} [provider] */
 function providerLocation(provider) {
@@ -11,11 +10,12 @@ function providerLocation(provider) {
 }
 
 /**
- * @param {{identity?: ProviderWithPrivacy, assessments?: ProviderWithPrivacy,
+ * @param {{courses: ProviderWithPrivacy, profileStore: ProviderWithPrivacy, identity?: ProviderWithPrivacy, assessments?: ProviderWithPrivacy,
  * certificates?: ProviderWithPrivacy, tutor?: ProviderWithPrivacy}} providers
  * @param {boolean} canDeleteTutorHistory
  */
-export function privacyDetails({ identity, assessments, certificates, tutor }, canDeleteTutorHistory) {
+export function privacyDetails({ courses, profileStore, identity, assessments, certificates, tutor }, canDeleteTutorHistory) {
+  const profileLocation = providerLocation(profileStore);
   const tutorDeletion = canDeleteTutorHistory
     ? 'Puedes borrar el historial que gestiona Tutor.'
     : 'El borrado del historial de Tutor no está disponible.';
@@ -36,8 +36,7 @@ export function privacyDetails({ identity, assessments, certificates, tutor }, c
         type: 'Nombre visible y preferencia de avisos',
         status: 'active',
         purpose: 'Personalizar el perfil y recordar la preferencia de avisos.',
-        storage: 'En el dispositivo, en AsyncStorage.',
-        recipients: ['Aplicación en este dispositivo'],
+        ...profileLocation,
         deletion: 'Puedes borrar el nombre visible local y la preferencia de avisos.',
       },
       {
@@ -45,8 +44,7 @@ export function privacyDetails({ identity, assessments, certificates, tutor }, c
         type: 'Inscripciones y progreso',
         status: 'active',
         purpose: 'Mostrar las lecciones completadas y retomar la reproducción.',
-        storage: 'En el dispositivo, en el registro de Cursos de AsyncStorage.',
-        recipients: ['Aplicación en este dispositivo'],
+        ...providerLocation(courses),
         deletion: 'Los borrados disponibles en Perfil conservan el progreso y los marcadores.',
       },
       {
@@ -78,8 +76,8 @@ export function privacyDetails({ identity, assessments, certificates, tutor }, c
       {
         id: 'profile',
         available: true,
-        label: 'Borrar ajustes locales de Perfil',
-        description: 'Borra el nombre visible local y la preferencia de avisos de este alumno en este dispositivo.',
+        label: 'Borrar ajustes de Perfil',
+        description: `Borra el nombre visible local y la preferencia de avisos de este alumno. ${profileLocation.storage}`,
       },
       {
         id: 'tutor',
@@ -91,7 +89,7 @@ export function privacyDetails({ identity, assessments, certificates, tutor }, c
     preserved: 'Se conservan la cuenta del centro, las inscripciones, las lecciones completadas, los marcadores, los resultados de Test y Repaso y los certificados.',
     ai: {
       tutorActive: Boolean(tutor),
-      tutorDesign: 'El diseño del tutor local prevé recibir un identificador opaco, el contexto de estudio y la consulta. El nombre, el correo y la preferencia de avisos quedan fuera de ese envío.',
+      tutorDesign: 'El tutor digital usa la consulta y el contexto de estudio. El nombre, el usuario y el identificador del alumno quedan fuera del envío al modelo.',
       segmenter: 'El segmentador recibió únicamente material docente para preparar el catálogo.',
     },
   };

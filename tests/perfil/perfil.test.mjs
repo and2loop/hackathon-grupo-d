@@ -3,11 +3,11 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { CoursesError, createAsyncStorageProgressStore, createCoursesService } from '../../src/cursos/index.js';
+import { CoursesError, createAsyncStorageProgressStore, createCoursesService, createHttpProgressStore } from '../../src/cursos/index.js';
 import { findLesson } from '../../src/data/catalog.js';
 import { createHomeService } from '../../src/inicio/index.js';
 import { createLessonService } from '../../src/leccion/index.js';
-import { createAsyncStorageProfileStore, createProfileService, ProfileError } from '../../src/perfil/index.js';
+import { createAsyncStorageProfileStore, createHttpProfileStore, createProfileService, ProfileError } from '../../src/perfil/index.js';
 import { fileStorage } from '../cursos/file-storage.mjs';
 
 const studentId = 'alumno-a';
@@ -44,6 +44,29 @@ async function temporaryDirectory(t) {
   t.after(() => rm(directory, { recursive: true, force: true }));
   return directory;
 }
+
+test('Privacidad describe los almacenes de Cursos y Perfil del montaje activo', async () => {
+  const enviar = async () => assert.fail('El aviso de privacidad se resuelve sin consultar la API.');
+  const remoto = createProfileService({
+    courses: createCoursesService(createHttpProgressStore(enviar)),
+    profileStore: createHttpProfileStore(enviar),
+  });
+  const local = services().profile;
+  for (const [profile, storage, recipient] of [
+    [remoto, /SQLite de la API de 480 Academy/, 'API de 480 Academy'],
+    [local, /AsyncStorage/, 'Aplicación en este dispositivo'],
+  ]) {
+    const { data, deletionScopes } = await profile.getPrivacy(studentId);
+    for (const id of ['profile', 'courses']) {
+      const row = data.find((item) => item.id === id);
+      assert.match(row.storage, storage);
+      assert.deepEqual(row.recipients, [recipient]);
+    }
+    const { description } = deletionScopes.find(({ id }) => id === 'profile');
+    assert.match(description, /nombre visible local y la preferencia de avisos/);
+    assert.match(description, storage);
+  }
+});
 
 test('abrir y refrescar el perfil de un alumno nuevo consulta Cursos una vez y no escribe', async (t) => {
   const backend = memoryStorage();
@@ -239,7 +262,7 @@ test('los ajustes concurrentes sobreviven a la reapertura y su borrado preserva 
   const firstDeletion = await reopened.profile.deletePrivacyData(studentId, ['profile']);
   assert.deepEqual(firstDeletion, {
     status: 'success',
-    results: [{ scope: 'profile', status: 'deleted', message: 'Se han borrado los ajustes locales de Perfil.' }],
+    results: [{ scope: 'profile', status: 'deleted', message: 'Se han borrado los ajustes de Perfil.' }],
   });
   const removed = services(fileStorage(directory));
   const secondDeletion = await removed.profile.deletePrivacyData(studentId, ['profile']);

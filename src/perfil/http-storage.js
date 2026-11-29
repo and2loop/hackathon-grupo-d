@@ -1,4 +1,5 @@
 import { createHttpRecords } from '../almacenamiento/http.js';
+import { academyApiPrivacy } from '../almacenamiento/privacy.js';
 
 const ruta = '/perfil';
 const ajustesIniciales = () => ({ localDisplayName: null, notificationsEnabled: false });
@@ -10,6 +11,7 @@ const ajustesIniciales = () => ({ localDisplayName: null, notificationsEnabled: 
 export function createHttpProfileStore(enviar) {
   const records = createHttpRecords(enviar);
   return {
+    privacy: academyApiPrivacy,
     async read(studentId) {
       return (await records.read(studentId, ruta)) ?? ajustesIniciales();
     },

@@ -1,4 +1,5 @@
 import { createHttpRecords } from '../almacenamiento/http.js';
+import { academyApiPrivacy } from '../almacenamiento/privacy.js';
 
 const ruta = (courseId) => `/progreso/${encodeURIComponent(courseId)}`;
 
@@ -9,6 +10,7 @@ const ruta = (courseId) => `/progreso/${encodeURIComponent(courseId)}`;
 export function createHttpProgressStore(enviar) {
   const records = createHttpRecords(enviar);
   return {
+    privacy: academyApiPrivacy,
     read(studentId, courseId) {
       return records.read(studentId, ruta(courseId));
     },

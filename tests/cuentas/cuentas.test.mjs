@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { scryptSync } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -122,6 +123,9 @@ test('registro, acceso con identidad estable, credenciales protegidas y sesión 
   assert.equal(primera.hash.length, 64);
   assert.notDeepEqual(primera.sal, segunda.sal);
   assert.notDeepEqual(primera.hash, segunda.hash);
+  for (const { sal, hash } of [primera, segunda]) {
+    assert.deepEqual(Buffer.from(hash), scryptSync(credenciales.contraseña, sal, 64));
+  }
   db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
   const bytes = await readFile(ruta);
   assert.equal(bytes.includes(credenciales.contraseña), false);
@@ -217,12 +221,15 @@ test('los almacenes serializan cambios y borrados, y releen si otro cliente escr
   const bloqueo = new Promise((resolve) => { liberarEscritura = resolve; });
 
   let escrituras = 0;
+  const estados = [];
   const almacénLento = createHttpProgressStore(async (id, solicitud) => {
     if (solicitud.method === 'PUT' && ++escrituras === 1) {
       avisoLectura();
       await bloqueo;
     }
-    return a.enviar(id, solicitud);
+    const respuesta = await a.enviar(id, solicitud);
+    if (solicitud.method === 'PUT') estados.push(respuesta.status);
+    return respuesta;
   });
 
   const cambio = createCoursesService(almacénLento).completeLesson(studentId, curso, '1.1');
@@ -234,6 +241,7 @@ test('los almacenes serializan cambios y borrados, y releen si otro cliente escr
   }
   await cambio;
   assert.equal(escrituras, 2);
+  assert.deepEqual(estados, [412, 200]);
   const resultado = await b.progressStore.read(studentId, curso);
   assert.deepEqual(resultado.completedLessonIds, ['1.1']);
   assert.equal(resultado.positions['1.2'].positionSeconds, 22);

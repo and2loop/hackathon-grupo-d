@@ -47,3 +47,13 @@
 
 - En el README de la API deja los comandos reales de arranque, preparación de las cuentas de demo y pruebas, además del contrato de las rutas. Actualiza el índice de funciones y registra los resultados en la bitácora. [Índice de recursos](../docs/recursos.md) · [Bitácora](../BITACORA.md)
 - En el PR de `Cuentas` a `main`, vincula la issue #1 y presenta una evidencia por criterio. Distingue la prueba con dos clientes independientes de cualquier comprobación efectivamente realizada en teléfonos. La aceptación de las pantallas corresponde a Andrés.
+
+## Continuación del PR #26 · 29/11/2026
+
+- Integrar el banco y Test de `origin/main` en `Cuentas`. Conservar las entradas de bitácora y los contratos de ambas ramas.
+- Reproducir el aviso de Privacidad con los dos tipos de almacén y corregirlo. Antes de implementar Intentos, repetir la suite completa y comprobar registro, acceso, ajustes y el 404 esperado por HTTP local con SQLite temporal.
+- Añadir el historial privado y los recuentos diarios en tablas separadas. Validar la entrega completa contra el catálogo y guardar intento y fallos en una transacción. Comprobar Test, Perfil y los reintentos de confirmación del progreso.
+- Preparar ambas cuentas con credenciales aportadas al ejecutar el comando. Hacer recuperable la preparación y conservar el avance posterior. Repetir el comando y consultar ambas cuentas desde clientes limpios tras reiniciar la API.
+- Documentar contratos y evidencias en el PR #26, vincular la issue #1 y solicitar revisión. Andrés coordina la comprobación en Expo Go con la interfaz.
+
+**Comprobación previa a Intentos.** Node 22.23.1. La fusión `dde8a9c` de `7cb20ea` (Cuentas) y `c994e7d` (main) pasó 51/51 casos. Con la corrección de Privacidad pasaron 52/52, con cero omitidos. El aviso mostró SQLite y la API de 480 Academy con HTTP, y AsyncStorage y el dispositivo con los almacenes locales. Se verificaron scrypt, el rechazo de la sesión caducada, la continuidad de vídeo y short tras reabrir SQLite y una relectura tras recibir 412. Con `api/start.mjs` y una base temporal, el registro respondió 201, el acceso 200 con la misma identidad y la escritura y lectura de ajustes respondieron 200 entre dos sesiones. `GET /intentos` autenticado devolvió 404 y `NOT_FOUND` antes de crear la ruta.

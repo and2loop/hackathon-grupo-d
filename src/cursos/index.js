@@ -183,6 +183,8 @@ export function createCoursesService(store) {
   }
 
   return {
+    privacy: store.privacy,
+
     /** @param {string} studentId @param {string} courseId @returns {Promise<CourseSummary>} */
     async enrollCourse(studentId, courseId) {
       validateCourse(studentId, courseId);
