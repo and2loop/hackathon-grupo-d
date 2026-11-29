@@ -49,7 +49,7 @@
 
   El diagrama en papel es de la sesión 1. Desde entonces cambiaron tres cosas:
   - **La base de datos es SQLite, dentro de nuestra API:** guarda las cuentas, el progreso y los recuentos anónimos para el panel de tutores. El catálogo sigue en ficheros dentro de la app.
-  - **El tutor digital usa Claude** a través de nuestra API, en vez de una IA local.
+  - **El tutor digital pasa por nuestra API.** Qué modelo responde está por definir: lo ideal es una IA local, pero para la demo no podemos montarla ([decisiones](docs/decisiones.md#2-modelo-y-proveedor-de-ia)).
   - **No hay editor de vídeo:** los shorts son trozos del vídeo de YouTube.
 
   ```mermaid
@@ -68,7 +68,7 @@
     SRV -->|pregunta al tutor digital, sin datos personales| API[Nuestra API]
     SRV -->|login, progreso y perfil| API
     SRV -->|recuentos anónimos| API
-    API --> CL[Claude: tutor digital y resumen semanal]
+    API --> CL[IA por definir: tutor digital y resumen semanal]
     API --> DB[(SQLite: cuentas, progreso y recuentos)]
     PAN[Panel de tutores] --> API
   ```
@@ -81,12 +81,12 @@
   - **Analítica** (`src/analitica`, en el móvil): apunta eventos como "fallo en el tramo 2.3.1-b" o "lección 3.2 saltada", los guarda en una cola y los envía en lote cuando hay red. Nunca lleva el identificador del alumno.
   - **Nuestra API (Node):** la única pieza en servidor. Tiene cuatro trabajos:
     - cuentas y progreso: registro, login (`POST /registro`, `POST /login`) y guardar y leer el progreso, el perfil y los intentos de test del alumno que ha entrado;
-    - el tutor digital (`POST /tutor`): guarda la clave de Claude, añade a la pregunta el texto de la lección, quita datos personales y limita el número de mensajes;
+    - el tutor digital (`POST /tutor`): llama al modelo (y guarda su clave, si es un servicio externo), añade a la pregunta el texto de la lección, quita datos personales y limita el número de mensajes;
     - recibir los eventos anónimos (`POST /eventos`);
     - servir las estadísticas y el panel de tutores (`GET /estadisticas`, `GET /panel`).
   - **SQLite** (dentro de la API): una base de datos en un solo fichero, sin servidor aparte. Cuatro tablas: alumnos (usuario, contraseña cifrada y nombre visible), progreso por alumno y curso, intentos de test por alumno y, aparte, recuentos anónimos (día, lección, tramo, tipo y cuenta), que no se cruzan con los alumnos. Las preguntas no van aquí: son contenido y viven en el catálogo, como los vídeos.
   - **Panel de tutores:** una página web sencilla que sirve la propia API con los tramos más fallados y las lecciones más saltadas.
-  - **Claude:** prepara el catálogo una vez (segmentador y banco de preguntas), responde como tutor digital en tiempo real y escribe el resumen semanal para los tutores.
+  - **IA:** Claude Opus 5.5 preparó el catálogo una vez (segmentador y banco de preguntas). El modelo del tutor digital y del resumen semanal está **por definir**: lo ideal es una IA local, pero para la demo no podemos montarla.
 
   **Integración con 480.** Hoy su plataforma no tiene API pública. Los servicios guardan el progreso a través de un "almacén" que se puede cambiar: en el prototipo apunta a nuestra API. En producción se apunta a la API de 480 y su login sustituye al nuestro, sin tocar las pantallas, y el catálogo se exporta desde su plataforma con el mismo formato. Los eventos anónimos también se enviarían a la plataforma de 480.
 
@@ -99,21 +99,21 @@
   - **Tramo:** trozo de 30–90 s del vídeo con título y resumen. Es el destino de las preguntas falladas y del tutor.
   - **Short:** un momento clave dentro de un tramo, con su tipo (definición, error típico, ejemplo resuelto...) y una frase para el alumno.
   - **Pregunta:** pertenece a una lección y apunta al tramo que la explica. Cada lección tiene 24–30. 8 son clave y forman el test fijo, cada una con 3 variantes; el resto es para Repaso. Es contenido: vive en el catálogo (`manifest.json`), no en la base de datos.
-  - **Intento:** un test que ha hecho un alumno: lección, tipo (test de lección o de repaso), si fue antes o después del vídeo, qué preguntas salieron, qué respondió y cuántas acertó. Vive en SQLite. De aquí salen el % de aciertos de Perfil y el "primero las que fallé" de Repaso.
+  - **Intento:** un test que ha hecho un alumno: lección (en un repaso pueden ser varias), tipo (test de lección o de repaso), si fue antes o después del vídeo, qué preguntas salieron, qué respondió y cuántas acertó. Vive en SQLite y la API lo devuelve con el mismo formato que usa la app ([formato](docs/recursos.md#intentos-un-solo-formato)). De aquí salen el % de aciertos de Perfil y el "primero las que fallé" de Repaso.
   - **Progreso:** vídeo visto y lecciones completadas, por alumno y curso. Vive en SQLite, en nuestra API.
   - **Conversación:** los mensajes con el tutor digital. Vive en el móvil.
   - **Recuento anónimo:** cuántas veces pasa algo en una lección o tramo en un día (`fallo`, `repaso`, `leccion_saltada`…). Vive en SQLite, en la API, y no lleva identificador de alumno, dispositivo ni hora exacta.
 
   **Datos del alumno que salen hacia la IA:**
   - **Segmentador y banco de preguntas:** ninguno. Solo trabajan con el contenido del curso.
-  - **Tutor digital:** la pregunta, los últimos 4 mensajes y la lección en la que está. Nuestra API añade el texto de esa lección y llama a Claude. A Claude no le llegan ni el nombre, ni el email, ni el identificador del alumno; nuestra API usa el identificador solo para limitar mensajes.
+  - **Tutor digital:** la pregunta, los últimos 4 mensajes y la lección en la que está. Nuestra API añade el texto de esa lección y llama al modelo. Al modelo no le llegan ni el nombre, ni el email, ni el identificador del alumno; nuestra API usa el identificador solo para limitar mensajes. Con una IA local, además, la pregunta no sale de nuestro servidor.
   - **Estadísticas:** solo recuentos (tipo de evento, lección, tramo y día). No salen hacia ninguna IA, salvo en el resumen semanal, que recibe esos recuentos y los títulos de los tramos.
 
   **Cómo se cumple la privacidad** (hay menores y aplica el RGPD):
   - Pedimos lo mínimo: usuario, contraseña y un nombre visible, sin email. La contraseña se guarda cifrada (`scrypt`, que viene con Node), nunca tal cual.
   - Las cuentas y el progreso se quedan en nuestra API y no se mandan a ninguna IA. Los recuentos del panel van en una tabla aparte, sin identificador, y no se pueden cruzar con las cuentas.
   - El panel de tutores no muestra totales por debajo de 5, para que no se pueda adivinar de quién es un fallo.
-  - Antes de llamar a Claude, la API borra lo que parezca un dato personal (emails, teléfonos, DNI) y la app avisa de no escribirlos en el chat.
+  - Antes de llamar al modelo, la API borra lo que parezca un dato personal (emails, teléfonos, DNI) y la app avisa de no escribirlos en el chat.
   - En Perfil → "Mis datos y privacidad" se ve qué se guarda, para qué y quién lo recibe, y se puede borrar.
   - En producción: el login y los datos serían los de 480; acuerdo de tratamiento de datos con el proveedor de IA y revisión de cuánto tiempo guarda las peticiones. Con menores de 14 años, el alta necesita el consentimiento de sus padres (LOPDGDD), y eso ya lo gestiona 480 hoy.
 
@@ -123,8 +123,8 @@
   | --- | --- | --- | --- | --- | --- |
   | Segmentador del catálogo ([ficha](agents/segmentador.md)) | Transcribe: limpia los subtítulos automáticos de YouTube con un glosario. Categoriza: propone el temario y divide cada vídeo en apartados, tramos de 30–90 s y shorts con los momentos clave | Claude Opus 5.5 en T3 Code, con 4 subagentes que verifican. Tiene que leer 3 h de transcripción con contexto y no inventar; se hace una vez por vídeo, así que prima la calidad | Subtítulos y metadatos de YouTube | `manifest.json` y transcripciones | No inventa contenido; corta por frases, nunca escribe tiempos a mano; una persona valida cada paso |
   | Banco de preguntas ([ficha](agents/banco-preguntas.md)) | Escribe 24–30 preguntas por lección, cada una enlazada al tramo que la explica. 8 son clave (test fijo) con 3 variantes cada una; el resto es para Repaso. Mezcla recordar, entender y aplicar (taxonomía de Bloom) | Claude Opus 5.5 en T3 Code, con subagentes que escriben y verifican. Se hace una vez y una pregunta mal hecha enseña mal | Texto de cada tramo de la lección | `questions` en `manifest.json` | La respuesta tiene que estar en su tramo, que tiene que existir; 4 opciones creíbles; el pipeline valida y una persona revisa |
-  | Tutor digital | Responde dudas sobre la lección y la plataforma, enlazando al minuto del vídeo | Claude Haiku 5.5 a través de nuestra API: rápido en 4G y barato para 1.200 alumnos; el contexto es pequeño (una lección) | Pregunta, últimos 4 mensajes y texto de la lección | Respuesta y tramos citados ("Ver 03:12") | Solo temario y plataforma; sin datos personales; respuestas cortas; límite de mensajes por alumno y día |
-  | Resumen para tutores | Cada semana explica en pocas frases dónde se atascan más los alumnos | Claude Haiku 5.5: un texto corto a partir de pocos datos, una vez por semana | Recuentos por tramo y el título y resumen de esos tramos | Texto para el panel de tutores | Solo recuentos, nada de alumnos; cita tramo y minuto; no inventa causas que no estén en el tramo |
+  | Tutor digital | Responde dudas sobre la lección y la plataforma, enlazando al minuto del vídeo | **Por definir**, a través de nuestra API. Lo ideal es una IA local: la pregunta no sale de nuestro servidor y el coste es fijo. Para la demo no podemos montarla. El contexto es pequeño (una lección), así que vale un modelo pequeño | Pregunta, últimos 4 mensajes y texto de la lección | Respuesta y tramos citados ("Ver 03:12") | Solo temario y plataforma; sin datos personales; respuestas cortas; límite de mensajes por alumno y día |
+  | Resumen para tutores | Cada semana explica en pocas frases dónde se atascan más los alumnos | **Por definir** (el mismo que el tutor). Es un texto corto a partir de pocos datos, una vez por semana | Recuentos por tramo y el título y resumen de esos tramos | Texto para el panel de tutores | Solo recuentos, nada de alumnos; cita tramo y minuto; no inventa causas que no estén en el tramo |
 
   El test de repaso no usa IA en tiempo real: elige preguntas del banco, primero las que el alumno falló. Así es inmediato, cuesta 0 € y no puede inventar preguntas. Las estadísticas tampoco usan IA: son sumas en SQLite.
 
@@ -160,7 +160,7 @@
   - Uso mensual por alumno: 20 mensajes al tutor digital y 4 tests de repaso.
   - El segmentador y el banco de preguntas se pagan **una vez por vídeo**, no por alumno.
   - Los tests de repaso no usan IA (salen del banco): 0 € por alumno.
-  - El tutor digital es lo único que se paga por alumno y mes: mensajes × tokens por mensaje × precio de Claude Haiku 5.5.
+  - El tutor digital es lo único que cuesta por alumno y mes, y depende del modelo, que está por definir. Con una IA local es un coste fijo de servidor (unos 180 €/mes con GPU, unos 0,15 € por alumno). Con un modelo externo sería mensajes × tokens por mensaje × precio del modelo.
   - Las estadísticas no usan IA. El resumen para tutores es una llamada por semana para toda la academia, así que su coste por alumno es despreciable.
 
   ### Cómo lo reduciríamos
@@ -182,7 +182,7 @@
 
 ## 11. Alcance para el 30/11
 
-  **Entra, y funcionando en el móvil, la demo de punta a punta con las 8 pantallas:** Inicio, Cursos, Lección, Shorts, Test de la lección, Repaso (tests y tutor digital) y Perfil, con los 15 vídeos del curso de Java, el banco de preguntas y el tutor digital con Claude a través de nuestra API.
+  **Entra, y funcionando en el móvil, la demo de punta a punta con las 8 pantallas:** Inicio, Cursos, Lección, Shorts, Test de la lección, Repaso (tests y tutor digital) y Perfil, con los 15 vídeos del curso de Java, el banco de preguntas y el tutor digital a través de nuestra API (modelo por definir).
 
   **Entran las cuentas:** registro y login con usuario y contraseña, y el progreso guardado en SQLite en nuestra API. Hay cuentas de demostración precargadas (una a mitad de curso con fallos y una nueva), así que Inicio, Cursos y Perfil salen llenos desde el principio.
 
@@ -193,5 +193,6 @@
   **No entra, y por qué:**
   - **Sincronizar con 480:** su plataforma no tiene API; la integración es apuntar el almacén y el login a la suya (apartado 5).
   - **Edición o procesado de vídeo:** el cliente no quiere una plataforma de gestión de vídeo; los shorts son trozos del vídeo de YouTube.
-  - **IA local:** inviable por hardware; el tutor usa Claude sin datos personales (apartado 6).
-  - **Envío real de notificaciones y emisión de certificados:** aparecen en Perfil, pero sin servicio detrás.
+  - **IA local en la demo:** es lo ideal para el tutor digital y el resumen semanal, pero necesita un servidor con GPU que no tenemos para la demo. El modelo de la demo está por definir, y en ningún caso recibe datos personales (apartado 6).
+  - **Envío real de notificaciones:** la preferencia aparece en Perfil, pero sin servicio detrás.
+  - **Certificados:** 480 no emite certificados (lo dijo en la ronda de preguntas a la plataforma), así que Perfil no muestra ese acceso.

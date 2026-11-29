@@ -111,6 +111,7 @@ También reexporta `secondsToMMSS` y `CoursesError`.
 | `setDisplayName(studentId, name)` / `resetDisplayName(studentId)` | Cambia o restablece el nombre visible local |
 
 - **Almacén:** `createAsyncStorageProfileStore(AsyncStorage)`.
+- **Certificados:** 480 no emite certificados (ronda de preguntas). La interfaz no muestra la entrada `certificates` de `sections` y no se le pasa proveedor.
 - **Errores:** `ProfileError` (detalle en su README).
 
 ## Puntos de conexión pendientes
@@ -121,7 +122,7 @@ Lo que los servicios de arriba ya esperan de las piezas que faltan. Si construye
 | --- | --- | --- |
 | **Banco de preguntas** (hecho) | `questions` de cada lección en `manifest.json`: `{ id: "1.2-q1", prompt, options, correct, segmentId, explanation, testSlot }`. Son 24–30 por lección, en 14 lecciones; la 1.1 no tiene banco. Test fijo: 8 claves (`testSlot` 1–8) con 3 variantes cada una, que comparten tramo. El resto (`testSlot: null`) es para Repaso. Detalle en [src/data/README.md](../src/data/README.md) | Lección, Test, Repaso |
 | **Test de la lección** | Usa `getTestSlots(lessonId)` y saca **una variante de cada clave** al azar; mejor si no repite la del intento anterior. Baraja las opciones. Son 8 preguntas, **se aprueba con 6**, y el mismo test vale antes y después del vídeo. Al aprobar, llama a `lesson.confirmAndContinue(studentId, ids, 'test_passed')`. Por cada fallo, `lesson.reviewQuestion(…, question.segmentId)`. Con el test previo, los fallos dicen qué apartados ver. **Pendiente en Lección:** `test.count` usa `lesson.questions.length` (30) y debería ser el número de claves (8). En las lecciones con banco, `video_finished` ya no completa la lección: hace falta `test_passed` | Lección |
-| **Test (resultados)** | Un objeto `assessments` con `listAttempts(studentId)` → `[{ id, studentId, status: 'finalized', correctAnswers, evaluatedAnswers }]`. En la app se monta sobre `GET /intentos` | Perfil (% de aciertos) |
+| **Test (resultados)** | Un objeto `assessments` con `listAttempts(studentId)` → la lista de `Attempt` de `GET /intentos`, **tal cual, sin traducir**: la API usa el mismo formato que Perfil (ver el apartado [Intentos](#intentos-un-solo-formato)) | Perfil (% de aciertos) |
 | **Intentos de test** | Al terminar un test, `POST /intentos` con el intento completo. Las preguntas no se guardan: solo sus ids, porque viven en el catálogo (`findQuestion(id)` las recupera) | Test, Repaso (historial y "primero las que fallé") y Perfil |
 | **Test de repaso** | Saca preguntas de `getQuestions(lessonId)` de las lecciones elegidas, también las variantes de las clave, empezando por las que el alumno falló. Sin IA | Repaso |
 | **Tutor** | Un objeto `tutor` con `deleteHistory(studentId)` → `'deleted'` o `'empty'` (idempotente) | Perfil (borrado) |
@@ -131,7 +132,7 @@ Lo que los servicios de arriba ya esperan de las piezas que faltan. Si construye
 
 ## API (pendiente) · `api/`
 
-Servidor Node pequeño con SQLite (`node:sqlite`). Es la única pieza con red y guarda la clave de Claude. El alumno se saca siempre del token, nunca de la URL. Así es el contrato previsto:
+Servidor Node pequeño con SQLite (`node:sqlite`). Es la única pieza con red y la única que habla con el modelo del tutor digital (por definir; si es externo, guarda su clave). El alumno se saca siempre del token, nunca de la URL. Así es el contrato previsto:
 
 | Ruta | Recibe | Devuelve |
 | --- | --- | --- |
@@ -139,11 +140,35 @@ Servidor Node pequeño con SQLite (`node:sqlite`). Es la única pieza con red y 
 | `POST /login` | `{ usuario, contraseña }` | `{ token, studentId, nombre }` |
 | `GET` / `PUT /progreso/:courseId` | El token en la cabecera `Authorization`; en `PUT`, el `CourseProgress` completo | El `CourseProgress` del alumno del token (`null` si no hay) |
 | `GET` / `PUT` / `DELETE /perfil` | Igual, con `ProfileSettings` | Los ajustes del alumno del token |
-| `POST /intentos` | `{ lessonId, tipo: 'leccion'\|'repaso', entrada?: 'before_video'\|'after_video', respuestas: [{ questionId, elegida, correcta }] }` | `{ id, aciertos, total, fecha }`. La API cuenta los aciertos con `correcta`, guarda el intento del alumno del token y suma un evento `fallo` anónimo por cada respuesta mal |
-| `GET /intentos` | `?lessonId=` opcional | Los intentos del alumno del token, del más reciente al más antiguo, con sus respuestas |
+| `POST /intentos` | `{ kind: 'lesson'\|'review', lessonId, entry, answers: [{ questionId, chosen }] }` | El `Attempt` guardado. La API corrige cada respuesta con el catálogo (`findQuestion`), no se fía del móvil, guarda el intento del alumno del token y suma un evento `fallo` anónimo en el tramo de cada respuesta mal |
+| `GET /intentos` | `?lessonId=` opcional | Los `Attempt` del alumno del token, del más reciente al más antiguo |
 | `POST /tutor` | `{ lessonId, mensajes }` (los 4 últimos, sin datos del alumno) | `{ respuesta, tramos }`, con los `segmentId` citados para pintar "Ver MM:SS" |
 | `POST /eventos` | `[{ tipo, lessonId, segmentId?, questionId? }]` | `{ guardados }`. La API añade el día y suma en SQLite: `(dia, lessonId, segmentId, tipo, cuenta)` |
 | `GET /estadisticas` | `?desde=AAAA-MM-DD` opcional | Tramos más fallados (con título y minuto, sacados del catálogo) y lecciones más saltadas. No devuelve totales por debajo de 5 |
 | `GET /panel` | — | Página web del panel de tutores, que lee `/estadisticas` |
+
+### Intentos: un solo formato
+
+Un **intento** es un test que ha hecho un alumno. Lo guarda la API (SQLite) y lo leen Perfil, Test y Repaso. **El formato es el mismo en la API y en la app**, el que ya usa Perfil, así que no hace falta traducir nada:
+
+```js
+/** @typedef {Object} Attempt
+ * @property {string} id
+ * @property {string} studentId          El alumno del token (Perfil lo comprueba)
+ * @property {'finalized'} status        Solo se guardan tests terminados
+ * @property {'lesson'|'review'} kind    Test de la lección o test de repaso
+ * @property {string|null} lessonId      La lección del test; null en un repaso, que puede mezclar lecciones
+ * @property {'before_video'|'after_video'|null} entry  Solo en el test de la lección
+ * @property {string} createdAt          Fecha ISO
+ * @property {number} correctAnswers     Aciertos
+ * @property {number} evaluatedAnswers   Preguntas respondidas
+ * @property {{questionId: string, chosen: number, correct: boolean}[]} answers
+ *   chosen: índice de la opción elegida en el orden del catálogo (si la app baraja, deshace el barajado al enviar)
+ */
+```
+
+- **Perfil** suma `correctAnswers` y `evaluatedAnswers` para el % de aciertos.
+- **Repaso** saca de `answers` las preguntas con `correct: false` ("primero las que fallé") y el historial.
+- **La API** no guarda las preguntas, solo sus ids: el enunciado y las opciones se recuperan del catálogo con `findQuestion(id)`.
 
 Las pruebas de Cursos usan un cargador (`tests/cursos/catalog-loader.mjs`) que **prohíbe cargar transcripciones**. El tutor sí las necesita: usad vuestro propio cargador. El banco de preguntas no: va en `manifest.json`.
