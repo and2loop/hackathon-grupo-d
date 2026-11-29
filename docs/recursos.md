@@ -9,6 +9,7 @@
 | `src/cursos` | Inscripción, progreso, marcadores y "continuar" (la base de los demás) | [src/cursos/README.md](../src/cursos/README.md) | `tests/cursos` |
 | `src/inicio` | Pantalla Inicio: tarjeta de continuar y cursos para descubrir | [src/inicio/README.md](../src/inicio/README.md) | `tests/inicio` |
 | `src/leccion` | Pantalla Lección: ficha, vídeo, shorts, entrada al test y avanzar | [src/leccion/README.md](../src/leccion/README.md) | `tests/leccion` |
+| `src/test` | Test de la lección, corrección y guardado del intento | [src/test/README.md](../src/test/README.md) | `tests/test` |
 | `src/perfil` | Pantalla Perfil: métricas, privacidad y borrado, avisos y nombre | [src/perfil/README.md](../src/perfil/README.md) | `tests/perfil` |
 
 ## Montar los servicios
@@ -98,6 +99,18 @@ Los `ids` son `{ courseId, lessonId }`.
 También reexporta `secondsToMMSS` y `CoursesError`.
 **Errores (`LessonError.code`):** los de Cursos más `REVIEW_SEGMENT_NOT_FOUND`, `INVALID_TEST_ENTRY` e `INVALID_CONFIRMATION`.
 
+## Test · `createTestService({ lesson, attempts })`
+
+| Método | Devuelve |
+| --- | --- |
+| `startAttempt(studentId, ids, entry)` | Sesión con destino y ocho tarjetas barajadas. Devuelve `null` si la lección carece de test |
+| `answerQuestion(studentId, session, questionId, optionIndex)` | Corrección, explicación y etiqueta «Ver MM:SS» si falla |
+| `reviewQuestion(studentId, session, questionId)` | Destino de vídeo al tramo explicativo del fallo |
+| `getAttempt(studentId, session)` | Tarjetas y respuestas corregidas al volver de repasar |
+| `submitAttempt(studentId, session)` | Intento guardado, aprobado con seis aciertos y avance de Lección si aprueba |
+
+`createHttpAttempts(send)` ofrece `saveAttempt` y `listAttempts` sobre `POST` y `GET /intentos`. Pasa la misma instancia a Test como `attempts` y a Perfil como `assessments`.
+
 ## Perfil · `createProfileService({ courses, profileStore, identity?, assessments?, certificates?, tutor? })`
 
 | Método | Devuelve |
@@ -121,9 +134,8 @@ Lo que los servicios de arriba ya esperan de las piezas que faltan. Si construye
 | Pieza nueva | Tiene que ofrecer | Lo usa |
 | --- | --- | --- |
 | **Banco de preguntas** (hecho) | `questions` de cada lección en `manifest.json`: `{ id: "1.2-q1", prompt, options, correct, segmentId, explanation, testSlot }`. Son 24–30 por lección, en 14 lecciones; la 1.1 no tiene banco. Test fijo: 8 claves (`testSlot` 1–8) con 3 variantes cada una, que comparten tramo. El resto (`testSlot: null`) es para Repaso. Detalle en [src/data/README.md](../src/data/README.md) | Lección, Test, Repaso |
-| **Test de la lección** | Usa `getTestSlots(lessonId)` y saca **una variante de cada clave** al azar; mejor si no repite la del intento anterior. Baraja las opciones. Son 8 preguntas, **se aprueba con 6**, y el mismo test vale antes y después del vídeo. Al aprobar, llama a `lesson.confirmAndContinue(studentId, ids, 'test_passed')`. Por cada fallo, `lesson.reviewQuestion(…, question.segmentId)`. Con el test previo, los fallos dicen qué apartados ver. **Pendiente en Lección:** `test.count` usa `lesson.questions.length` (30) y debería ser el número de claves (8). En las lecciones con banco, `video_finished` ya no completa la lección: hace falta `test_passed` | Lección |
-| **Test (resultados)** | Un objeto `assessments` con `listAttempts(studentId)` → la lista de `Attempt` de `GET /intentos`, **tal cual, sin traducir**: la API usa el mismo formato que Perfil (ver el apartado [Intentos](#intentos-un-solo-formato)) | Perfil (% de aciertos) |
-| **Intentos de test** | Al terminar un test, `POST /intentos` con el intento completo. Las preguntas no se guardan: solo sus ids, porque viven en el catálogo (`findQuestion(id)` las recupera) | Test, Repaso (historial y "primero las que fallé") y Perfil |
+| **Test de la lección** | La interfaz conecta el [servicio de Test](../src/test/README.md) al destino de Lección y conserva la sesión al abrir el tramo de un fallo | Lección e interfaz |
+| **Intentos de test** | El adaptador de Test y Perfil consume `POST /intentos` y `GET /intentos`. Faltan las rutas en el servidor de Cuentas (ver el apartado [Intentos](#intentos-un-solo-formato)) | Test, Repaso y Perfil |
 | **Test de repaso** | Saca preguntas de `getQuestions(lessonId)` de las lecciones elegidas, también las variantes de las clave, empezando por las que el alumno falló. Sin IA | Repaso |
 | **Tutor** | Un objeto `tutor` con `deleteHistory(studentId)` → `'deleted'` o `'empty'` (idempotente) | Perfil (borrado) |
 | **Identidad** (opcional) | `identity.getIdentity(studentId)` → `{ studentId, displayName, joinedAt? }` | Perfil (cabecera) |

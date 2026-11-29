@@ -1,5 +1,5 @@
 import { CoursesError } from '../cursos/index.js';
-import { course, findLesson, findModuleOfLesson, findSegment, findShort, getShortSegment, getShorts } from '../data/catalog.js';
+import { course, findLesson, findModuleOfLesson, findSegment, findShort, getShortSegment, getShorts, getTestSlots } from '../data/catalog.js';
 
 export { CoursesError };
 export { secondsToMMSS } from '../data/catalog.js';
@@ -86,7 +86,7 @@ export function createLessonService(courses) {
           positionSeconds: section.segments[0].start,
         })),
         shorts: availability(shorts.length),
-        test: availability(lesson.questions.length),
+        test: availability(getTestSlots(lesson.id).length),
       };
     },
 
@@ -115,7 +115,7 @@ export function createLessonService(courses) {
     async openTest(studentId, ids, entry) {
       if (entry !== 'before_video' && entry !== 'after_video') throw new LessonError('INVALID_TEST_ENTRY');
       const { lesson } = await readLesson(studentId, ids);
-      return testAction(ids, lesson.questions.length, entry);
+      return testAction(ids, getTestSlots(lesson.id).length, entry);
     },
 
     /**
@@ -144,7 +144,7 @@ export function createLessonService(courses) {
       const progress = await courses.saveLessonPosition(studentId, courseId, lessonId, {
         mode: 'video', positionSeconds: lesson.video.duration,
       });
-      const test = testAction(ids, lesson.questions.length, 'after_video');
+      const test = testAction(ids, getTestSlots(lesson.id).length, 'after_video');
       return { progress, test, canConfirm: !test.available };
     },
 
@@ -152,7 +152,7 @@ export function createLessonService(courses) {
     async confirmAndContinue(studentId, ids, confirmation) {
       const { courseId, lessonId } = ids;
       const { lesson, target, status } = await readLesson(studentId, ids);
-      const hasTest = lesson.questions.length > 0;
+      const hasTest = getTestSlots(lesson.id).length > 0;
       const videoFinished = target.mode === 'video' && target.positionSeconds === lesson.video.duration;
       const confirmed = hasTest ? confirmation === 'test_passed'
         : confirmation === 'video_finished' && (videoFinished || status === 'completed');

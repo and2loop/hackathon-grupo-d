@@ -111,3 +111,17 @@
      Resolución: los verificadores y el agente corrigieron unas 40, y el validador avisa si vuelve a pasar.
   4. `pipeline export` solo escribe en la rama `Catalogo`.
      Resolución: se exporta en `Catalogo` y se fusiona en `Test-de-la-lección`, como pide `AGENTS.md`.
+
+## Test · Servicio de la lección · 29/11/2026
+
+- Sebastián, con GPT-6 en Codex Desktop, incorporó el test de ocho preguntas y su integración con Lección y Perfil para la Issue #5.
+- El servicio baraja las opciones, permite volver al intento tras repasar un tramo y usa el resultado guardado en `/intentos` para confirmar la lección. [Contrato de Test](src/test/README.md)
+- Pasaron 46 pruebas de Node. El banco real y un transporte en memoria permitieron comprobar un suspenso con cinco aciertos, un aprobado con seis y los aciertos en Perfil.
+- El test en la app consume 0 € de inferencia por alumno y mes.
+
+### Problemas
+
+1. Lección mostraba las 30 preguntas del banco de la `1.2`.
+   **Resolución:** contar las ocho claves del test con `getTestSlots`.
+2. La rama `Cuentas` aún carece de la API.
+   **Resolución:** verificar el contrato con un transporte de prueba. Quedan pendientes el servidor real, los recuentos de fallos y la comprobación en Expo Go.

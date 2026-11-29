@@ -42,7 +42,7 @@ Con un alumno de prueba nuevo, devuelve `00:42 de 13:09`. La primera ficha conti
 | `loadLesson(studentId, selection)` | Ficha con `course`, `module` y `lesson`, todos con `id` y `title`. Incluye `lesson.status`, `video`, `positionSeconds`, el `target` resuelto y `sections` en orden editorial. Cada apartado da `id`, `title` y `positionSeconds` de su primer tramo. `shorts` y `test` contienen `{ available, count }`. |
 | `savePosition(studentId, target)` | Resumen actualizado de Cursos. Envía los IDs y el punto real de reproducción. Se guardan el segundo de vídeo y el clip de Shorts por separado. |
 | `videoFromShort(studentId, ids, shortId, { fullSegment: true })` | Destino de vídeo en el inicio del tramo completo. Omite la opción para «Ver en el vídeo» desde el inicio exacto del clip. |
-| `openTest(studentId, ids, entry)` | `{ available, count, target }`. Con preguntas, el destino contiene `{ courseId, lessonId, screen: 'test', entry }`. Usa `'before_video'` en «¿Ya sabes esto?» y `'after_video'` al final. |
+| `openTest(studentId, ids, entry)` | `{ available, count, target }`. `count` indica cuántas preguntas saldrán en el test: ocho en las lecciones con test. El destino contiene `{ courseId, lessonId, screen: 'test', entry }`. Usa `'before_video'` en «¿Ya sabes esto?» y `'after_video'` al final. |
 | `reviewQuestion(studentId, ids, segmentId)` | Destino explícito de vídeo desde el inicio del tramo explicativo, con `segmentTitle`. |
 | `finishVideo(studentId, ids)` | Guarda la duración exacta y devuelve `{ progress, test, canConfirm }`. `test` tiene el mismo formato que `openTest` y lleva la entrada `after_video` si hay preguntas. |
 | `confirmAndContinue(studentId, ids, confirmation)` | Resumen actualizado de Cursos, `nextLessonId` y `nextTarget`. Con banco vacío, llama con `'video_finished'` tras el final guardado y el toque de confirmación. Con preguntas, llama con `'test_passed'` cuando Test comunique el aprobado. |
@@ -66,21 +66,16 @@ Los tiempos están en segundos absolutos desde el inicio del vídeo. Se aceptan 
 4. Al recibir el evento de fin del vídeo completo, espera a `finishVideo`. Abre `test.target` si existe. Con `canConfirm: true`, muestra «Confirmar y continuar». Si se reabre un vídeo en el último segundo guardado, vuelve a ofrecer la acción correspondiente. Al acabar un clip, el feed de Shorts decide si pasa al siguiente clip.
 5. Tras la confirmación o el aprobado, espera a `confirmAndContinue`. Si hay `nextTarget`, pásalo a `loadLesson` para recuperar el vídeo de la siguiente pendiente. Puede estar en otro módulo o antes en el temario. Si `nextLessonId` y `nextTarget` son `null`, muestra «Curso terminado». La confirmación repetida cuenta una sola vez. Repasar una completada conserva su estado y la continuación pendiente de Inicio.
 
-Cuando `openTest` devuelve `{ available: false, count: 0, target: null }`, muestra «Test no disponible» y desactiva «¿Ya sabes esto?». Con un banco disponible, Test gestiona preguntas, respuestas y puntuación. Al fallar, Test conserva su destino para poder volver y entrega el `segmentId` de la pregunta. Guarda el salto cuando empiece a reproducirse. La navegación de repaso deja la lección pendiente de confirmación.
+Cuando `openTest` devuelve `{ available: false, count: 0, target: null }`, muestra «Test no disponible» y desactiva «¿Ya sabes esto?». Con un banco disponible, Test gestiona preguntas, respuestas y puntuación. Al fallar, conserva la sesión del test y abre el destino que devuelve su operación `reviewQuestion`. Guarda el salto cuando empiece a reproducirse. La navegación de repaso deja la lección pendiente de confirmación. [Contrato de Test](../test/README.md)
 
 ```js
-export async function reviewAfterError(studentId, testTarget, question) {
-  const review = await lesson.reviewQuestion(studentId, testTarget, question.segmentId);
-  return {
-    label: `Ver ${secondsToMMSS(review.positionSeconds)}`,
-    title: review.segmentTitle,
-    destination: review,
-    backToTest: testTarget,
-  };
+export async function reviewAfterError(studentId, session, questionId) {
+  const destination = await lessonTest.reviewQuestion(studentId, session, questionId);
+  return lesson.loadLesson(studentId, destination);
 }
 ```
 
-Para «Ver MM:SS», carga `destination` con `loadLesson`. Al volver, reutiliza `backToTest` y el intento que conserva Test. El tramo puede existir aunque el catálogo carezca de un clip asociado.
+Al volver del vídeo, pasa la misma `session` a `lessonTest.getAttempt`. El tramo puede existir aunque el catálogo carezca de un clip asociado.
 
 ## Errores y reintento
 
@@ -114,6 +109,6 @@ node --import ./tests/cursos/catalog-loader.mjs --test tests/cursos/cursos.test.
 
 1. **0:00–2:00 · Reanudar.** En Expo Go, inicia Java en «Explorar cursos» con un alumno nuevo. Deja que la primera lección llegue a `00:42`, vuelve a Inicio tras el guardado y toca «Continuar» con una mano. Debe reabrirse `1.1`, «Presentación del curso», en `00:42` de `13:09`. Repite el acceso desde «Mis cursos».
 2. **2:00–3:00 · Alternar modos.** Abre Shorts y muestra cómo «Ver en el vídeo» salta a `02:08` desde el clip de `1.1`. El tramo completo comienza en `02:00`.
-3. **3:00–5:00 · Fallar y repasar.** Entra con «¿Ya sabes esto?», falla una pregunta y pulsa «Ver MM:SS». Comprueba el título y segundo exacto del tramo, vuelve a Test, aprueba y abre la siguiente lección. **Pendiente de integración con el banco real.** Las 15 lecciones tienen hoy `questions: []`. La suite cubre el flujo con un banco aislado, incluido un tramo sin short. Cuando Test entregue el banco, anota aquí el ID y el enunciado de la pregunta elegida, el ID del tramo y el segundo esperado.
+3. **3:00–5:00 · Fallar y repasar.** En la `1.2`, abre «¿Ya sabes esto?», falla una pregunta y pulsa «Ver MM:SS». Comprueba el tramo, vuelve al mismo intento y termina el test. Si apruebas, abre la siguiente lección. Por ejemplo, la pregunta `1.2-q4` abre el tramo `1.2.1-c` en `02:46`, aunque ese tramo no tenga un short asociado.
 
 La prueba con teléfono queda a cargo de la integración de interfaz. Registrad modelo de teléfono, sistema, versión de Expo Go y condiciones de 4G. Medid desde el toque en «Continuar» hasta la ficha usable y desde el toque en el control de reproducción hasta que empiece el vídeo en el marcador. Repetid con la app ya cargada en modo avión para comprobar que la ficha y el salto se resuelven localmente.
