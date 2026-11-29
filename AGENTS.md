@@ -115,7 +115,6 @@ node --import ./tests/cursos/catalog-loader.mjs --test tests/*/*.test.mjs
 Hasta ahora cada uno escribía a su manera; desde aquí, así:
 
 - **Commit:** `Área: verbo en infinitivo y qué`, en español. Ejemplos: `Lección: implementar la ficha y su contrato`, `Catalogo: añadir el banco de preguntas`, `Docs: …`.
-  Si lo hizo un agente, añade su línea `Co-Authored-By`.
 - **Título del PR:** `Área · resumen` (por ejemplo, `Test · Banco de preguntas y servicio del test`). Cuerpo con tres apartados:
   - `## Qué cambia`: lista corta;
   - `## Cómo se ha comprobado`: comandos y resultados;

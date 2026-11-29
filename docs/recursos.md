@@ -118,11 +118,12 @@ Lo que los servicios de arriba ya esperan de las piezas que faltan. Si construye
 | --- | --- | --- |
 | **Banco de preguntas** | `questions` de cada lección en `manifest.json`: `{ id: "1.2-q1", prompt, options, correct, segmentId, explanation }`, con 15–20 por lección y el `segmentId` existente | Lección (`test.count`), Test, Repaso |
 | **Test de la lección** | Al aprobar, llamar a `lesson.confirmAndContinue(studentId, ids, 'test_passed')`. Si falla, `lesson.reviewQuestion(…, question.segmentId)` | Lección |
-| **Test (resultados)** | Un objeto `assessments` con `listAttempts(studentId)` → `[{ id, studentId, status: 'finalized', correctAnswers, evaluatedAnswers }]` | Perfil (% de aciertos) |
+| **Test (resultados)** | Un objeto `assessments` con `listAttempts(studentId)` → `[{ id, studentId, status: 'finalized', correctAnswers, evaluatedAnswers }]`. En la app se monta sobre `GET /intentos` | Perfil (% de aciertos) |
+| **Intentos de test** | Al terminar un test, `POST /intentos` con el intento completo. Las preguntas no se guardan: solo sus ids, porque viven en el catálogo | Test, Repaso (historial y "primero las que fallé") y Perfil |
 | **Tutor** | Un objeto `tutor` con `deleteHistory(studentId)` → `'deleted'` o `'empty'` (idempotente) | Perfil (borrado) |
 | **Identidad** (opcional) | `identity.getIdentity(studentId)` → `{ studentId, displayName, joinedAt? }` | Perfil (cabecera) |
 | **Almacenes HTTP** (rama `Cuentas`) | `createHttpProgressStore(enviar)` y `createHttpProfileStore(enviar)` con la misma forma que los de AsyncStorage (`read`, `update` y, en el perfil, `remove`). `update` lee de la API, aplica la función de cambio en el móvil y envía el resultado. Una escritura por clave a la vez, como el de AsyncStorage | Cursos y Perfil, sin cambiar nada más |
-| **Analítica** (`src/analitica`) | `analytics.track({ tipo, lessonId, segmentId?, questionId? })`, sin `studentId`. Tipos: `fallo`, `repaso`, `leccion_saltada` y, si da tiempo, `tramo_visto`, `tramo_saltado` y `short_visto` | Test (`fallo`); la interfaz tras `lesson.reviewQuestion` (`repaso`) y tras `confirmAndContinue(…, 'test_passed')` con el test hecho antes del vídeo (`leccion_saltada`) |
+| **Analítica** (`src/analitica`) | `analytics.track({ tipo, lessonId, segmentId?, questionId? })`, sin `studentId`. Tipos: `repaso`, `leccion_saltada` y, si da tiempo, `tramo_visto`, `tramo_saltado` y `short_visto` | La interfaz tras `lesson.reviewQuestion` (`repaso`) y tras `confirmAndContinue(…, 'test_passed')` con el test hecho antes del vídeo (`leccion_saltada`). Los `fallo` no pasan por aquí: los suma la API al recibir cada intento, para no contarlos dos veces |
 
 ## API (pendiente) · `api/`
 
@@ -134,6 +135,8 @@ Servidor Node pequeño con SQLite (`node:sqlite`). Es la única pieza con red y 
 | `POST /login` | `{ usuario, contraseña }` | `{ token, studentId, nombre }` |
 | `GET` / `PUT /progreso/:courseId` | El token en la cabecera `Authorization`; en `PUT`, el `CourseProgress` completo | El `CourseProgress` del alumno del token (`null` si no hay) |
 | `GET` / `PUT` / `DELETE /perfil` | Igual, con `ProfileSettings` | Los ajustes del alumno del token |
+| `POST /intentos` | `{ lessonId, tipo: 'leccion'\|'repaso', entrada?: 'before_video'\|'after_video', respuestas: [{ questionId, elegida, correcta }] }` | `{ id, aciertos, total, fecha }`. La API cuenta los aciertos con `correcta`, guarda el intento del alumno del token y suma un evento `fallo` anónimo por cada respuesta mal |
+| `GET /intentos` | `?lessonId=` opcional | Los intentos del alumno del token, del más reciente al más antiguo, con sus respuestas |
 | `POST /tutor` | `{ lessonId, mensajes }` (los 4 últimos, sin datos del alumno) | `{ respuesta, tramos }`, con los `segmentId` citados para pintar "Ver MM:SS" |
 | `POST /eventos` | `[{ tipo, lessonId, segmentId?, questionId? }]` | `{ guardados }`. La API añade el día y suma en SQLite: `(dia, lessonId, segmentId, tipo, cuenta)` |
 | `GET /estadisticas` | `?desde=AAAA-MM-DD` opcional | Tramos más fallados (con título y minuto, sacados del catálogo) y lecciones más saltadas. No devuelve totales por debajo de 5 |
