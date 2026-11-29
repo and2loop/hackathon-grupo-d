@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { findQuestion, findSegment, getTestSlots } from '../src/data/catalog.js';
 import { enTransaccion } from './base-de-datos.js';
 import { ApiError } from './errores.js';
+import { prepararSumaDeRecuentos } from './estadisticas.js';
 
 /** @typedef {import('../src/test/attempts.js').Attempt} Attempt */
 
@@ -64,10 +65,7 @@ export function createAttemptsService(db) {
     INSERT INTO intentos (id, student_id, kind, lessonId, entry, createdAt, correctAnswers, evaluatedAnswers, answers)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
-  const sumarFallo = db.prepare(`
-    INSERT INTO recuentos (dia, lessonId, segmentId, tipo, cuenta) VALUES (?, ?, ?, 'fallo', 1)
-    ON CONFLICT (dia, lessonId, segmentId, tipo) DO UPDATE SET cuenta = cuenta + 1
-  `);
+  const sumarFallo = prepararSumaDeRecuentos(db);
   const columnas = 'id, student_id AS studentId, kind, lessonId, entry, createdAt, correctAnswers, evaluatedAnswers, answers';
   const historial = db.prepare(`
     SELECT ${columnas} FROM intentos WHERE student_id = ? ORDER BY createdAt DESC, orden DESC
@@ -85,7 +83,7 @@ export function createAttemptsService(db) {
         insertarIntento.run(id, studentId, kind, lessonId, entry, createdAt,
           correctAnswers, evaluatedAnswers, JSON.stringify(answers));
         const dia = createdAt.slice(0, 10);
-        for (const fallo of fallos) sumarFallo.run(dia, fallo.lessonId, fallo.segmentId);
+        for (const fallo of fallos) sumarFallo.run(dia, fallo.lessonId, fallo.segmentId, 'fallo');
       });
       return intento;
     },

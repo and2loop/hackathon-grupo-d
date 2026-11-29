@@ -11,7 +11,8 @@
 | `src/leccion` | Pantalla Lección: ficha, vídeo, shorts, entrada al test y avanzar | [src/leccion/README.md](../src/leccion/README.md) | `tests/leccion` |
 | `src/test` | Test de la lección, corrección y guardado del intento | [src/test/README.md](../src/test/README.md) | `tests/test` |
 | `src/perfil` | Pantalla Perfil: métricas, privacidad y borrado, avisos y nombre | [src/perfil/README.md](../src/perfil/README.md) | `tests/perfil` |
-| `api/` | Registro, acceso, progreso, ajustes, intentos, recuentos de fallos y cuentas de demo en SQLite | [api/README.md](../api/README.md) | `tests/cuentas` |
+| `src/analitica` | Cola anónima persistente, envío en lote y reintentos | [src/analitica/README.md](../src/analitica/README.md) | `tests/analitica` |
+| `api/` | Cuentas, progreso, intentos y estadísticas de tutores en SQLite | [api/README.md](../api/README.md) | `tests/cuentas` y `tests/analitica` |
 
 ## Montar los servicios
 
@@ -70,7 +71,7 @@ Generado por el pipeline del catálogo: **no se edita a mano**.
 | `getResumeTarget(studentId, courseId, 'video'\|'shorts')` | Dónde seguir: `{ courseId, lessonId, mode, positionSeconds }` o `{ …, segmentId }` |
 | `getLessonTarget(studentId, courseId, lessonId, playback)` | `{ target, status }` de una lección concreta (solo lectura) |
 | `saveLessonPosition(studentId, courseId, lessonId, checkpoint)` | Guarda el marcador: `{ mode: 'video', positionSeconds }` o `{ mode: 'shorts', segmentId: short.id }` |
-| `completeLesson(studentId, courseId, lessonId)` | Resumen + `nextLessonId` (`null` al terminar el curso) |
+| `completeLesson(studentId, courseId, lessonId, onCompleted?)` | Resumen + `nextLessonId` (`null` al terminar el curso). Llama a `onCompleted` después de guardar la primera finalización |
 
 - **Almacenes:** `createAsyncStorageProgressStore(AsyncStorage)` y `createHttpProgressStore(enviar)`. Para las pruebas locales, `tests/cursos/file-storage.mjs`.
 - **Errores (`CoursesError.code`):** `INVALID_STUDENT`, `COURSE_NOT_FOUND`, `LESSON_NOT_FOUND`, `INVALID_MODE`, `INVALID_POSITION`, `INVALID_SEGMENT`, `NOT_ENROLLED`, `STORAGE_ERROR`.
@@ -83,7 +84,7 @@ Generado por el pipeline del catálogo: **no se edita a mano**.
 | `startCourse(studentId, courseId)` | Inscribe y devuelve el destino de vídeo |
 | `continueCourse(studentId, courseId)` | El destino de vídeo actual (lo mismo que `courses.getResumeTarget(…, 'video')`) |
 
-## Lección · `createLessonService(courses)`
+## Lección · `createLessonService(courses, { analytics }?)`
 
 Los `ids` son `{ courseId, lessonId }`.
 
@@ -95,7 +96,7 @@ Los `ids` son `{ courseId, lessonId }`.
 | `openTest(studentId, ids, 'before_video'\|'after_video')` | `{ available, count, target }`; `target.screen = 'test'` |
 | `reviewQuestion(studentId, ids, segmentId)` | Destino de vídeo al inicio del tramo de una pregunta fallada, con `segmentTitle` |
 | `finishVideo(studentId, ids)` | `{ progress, test, canConfirm }` |
-| `confirmAndContinue(studentId, ids, 'video_finished'\|'test_passed')` | Marca la lección como hecha y devuelve `nextLessonId` y `nextTarget` |
+| `confirmAndContinue(studentId, ids, 'video_finished'\|'test_passed')` | Marca la lección como hecha y devuelve `nextLessonId` y `nextTarget`. Al recibir `entry: 'before_video'` puede registrar un salto |
 
 También reexporta `secondsToMMSS` y `CoursesError`.
 **Errores (`LessonError.code`):** los de Cursos más `REVIEW_SEGMENT_NOT_FOUND`, `INVALID_TEST_ENTRY` e `INVALID_CONFIRMATION`.
@@ -139,7 +140,15 @@ Lo que los servicios de arriba ya esperan de las piezas que faltan. Si construye
 | **Test de repaso** | Saca preguntas de `getQuestions(lessonId)` de las lecciones elegidas, también las variantes de las clave, empezando por las que el alumno falló. Sin IA | Repaso |
 | **Tutor** | Un objeto `tutor` con `deleteHistory(studentId)` → `'deleted'` o `'empty'` (idempotente) | Perfil (borrado) |
 | **Identidad** (opcional) | `identity.getIdentity(studentId)` → `{ studentId, displayName, joinedAt? }`. Con Cuentas se usa `nombre` de la sesión como `displayName` | Perfil (cabecera) |
-| **Analítica** (`src/analitica`) | `analytics.track({ tipo, lessonId, segmentId?, questionId? })`, sin `studentId`. Tipos: `repaso`, `leccion_saltada` y, si da tiempo, `tramo_visto`, `tramo_saltado` y `short_visto` | La interfaz tras `lesson.reviewQuestion` (`repaso`) y tras `confirmAndContinue(…, 'test_passed')` con el test hecho antes del vídeo (`leccion_saltada`). Los `fallo` no pasan por aquí: los suma la API al recibir cada intento, para no contarlos dos veces |
+
+## Analítica · `createAnalyticsService({ storage, enviar, crearIdDeLote })`
+
+| Método | Devuelve |
+| --- | --- |
+| `track({ tipo, lessonId, segmentId?, questionId? })` | Promesa que se cumple al encolar un evento validado, sin `studentId` |
+| `flush()` | `{ guardados }` tras enviar los pendientes en lotes. Se puede llamar al recuperar la conexión |
+
+Conecta la cola a Lección para que `reviewQuestion` y `confirmAndContinue` encolen los repasos y saltos. La interfaz puede registrar `tramo_visto`, `tramo_saltado` y `short_visto`. La API suma cada fallo al corregir el intento. [Contrato y transporte anónimo](../src/analitica/README.md)
 
 ## API · `api/`
 
@@ -147,7 +156,7 @@ Servidor Node con SQLite. El servidor identifica al alumno por el token de sesi�
 
 | Función | Devuelve |
 | --- | --- |
-| `abrirBaseDeDatos(ruta)` | Conexión SQLite con el esquema de Cuentas |
+| `abrirBaseDeDatos(ruta)` | Conexión SQLite con el esquema de Cuentas y Estadísticas |
 | `abrirBaseDeDatosApi()` | Conexión al fichero de `API_DATABASE` o a `api/datos/academia.sqlite` |
 | `enTransaccion(db, ejecutar)` | Resultado de una operación síncrona en una transacción SQLite |
 | `createApiServer(db)` | Servidor HTTP de la API |
@@ -155,6 +164,8 @@ Servidor Node con SQLite. El servidor identifica al alumno por el token de sesi�
 | `createStudentStorage(db)` | Lectura y escritura de progreso y ajustes, y borrado de ajustes |
 | `createAttemptsService(db)` | `saveAttempt(studentId, datos)` corrige, guarda y suma los fallos. `listAttempts(studentId, lessonId?)` lee el historial de ese alumno |
 | `prepararCuentasDemo(db, credenciales)` | Crea los estados iniciales de las dos cuentas y conserva el avance cuando se repite. Se usa desde `node api/preparar-demo.mjs` |
+| `createStatisticsService(db)` | `guardarEventos(lote, idDeLote?)` valida y suma en SQLite. `consultar(desde?)` devuelve los dos rankings |
+| `prepararEstadisticasDemo(db, hoy?)` | Carga una sola vez los recuentos de 1.200 alumnos simulados. Se usa desde `node api/preparar-estadisticas-demo.mjs` |
 | `etiqueta(datos)` | Versión de un registro para la cabecera HTTP `ETag` |
 | `createHttpRecords(enviar)` | Operaciones comunes de los almacenes HTTP con escrituras en cola por alumno y ruta |
 
@@ -169,14 +180,15 @@ Servidor Node con SQLite. El servidor identifica al alumno por el token de sesi�
 | `POST /intentos` | `{ kind, lessonId, entry, answers: [{ questionId, chosen }] }` | El intento finalizado tras corregirlo y sumar sus fallos |
 | `GET /intentos` | `?lessonId=` opcional | Los intentos del alumno del token, del más reciente al más antiguo |
 
-### Rutas pendientes
+### Rutas de Estadísticas
 
 | Ruta | Recibe | Devuelve |
 | --- | --- | --- |
-| `POST /tutor` | `{ lessonId, mensajes }` (los 4 últimos, sin datos del alumno) | `{ respuesta, tramos }`, con los `segmentId` citados para pintar "Ver MM:SS" |
-| `POST /eventos` | `[{ tipo, lessonId, segmentId?, questionId? }]` | `{ guardados }`. La API añade el día y suma en SQLite: `(dia, lessonId, segmentId, tipo, cuenta)` |
-| `GET /estadisticas` | `?desde=AAAA-MM-DD` opcional | Tramos más fallados (con título y minuto, sacados del catálogo) y lecciones más saltadas. No devuelve totales por debajo de 5 |
-| `GET /panel` | — | Página web del panel de tutores, que lee `/estadisticas` |
+| `POST /eventos` | Hasta 50 eventos anónimos y UUID opcional de lote | `{ guardados }`. La API añade el día UTC y suma en SQLite |
+| `GET /estadisticas` | `?desde=AAAA-MM-DD` opcional y acceso local | Tramos más fallados con título y minuto, lecciones más saltadas y marca de simulación. Solo incluye grupos con al menos 5 eventos |
+| `GET /panel` | Acceso local | Página web de tutores. Consulta `/estadisticas` cada dos segundos |
+
+La ruta pendiente `POST /tutor` recibirá `{ lessonId, mensajes }` (los 4 últimos, sin datos del alumno) y devolverá `{ respuesta, tramos }`, con los `segmentId` citados para pintar «Ver MM:SS».
 
 ### Intentos: un solo formato
 

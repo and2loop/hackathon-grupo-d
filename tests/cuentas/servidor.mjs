@@ -22,13 +22,15 @@ export async function conServidor(t) {
   });
 
   // El servidor recibe el mismo evento que en HTTP. No se abre un puerto.
-  function request(method, url, { token, body, rawBody, headers = {} } = {}) {
+  function request(method, url, { token, body, rawBody, headers = {}, remoteAddress = '127.0.0.1' } = {}) {
     const chunks = rawBody !== undefined ? [Buffer.from(rawBody)]
       : body === undefined ? [] : [Buffer.from(JSON.stringify(body))];
     const request = Object.assign(Readable.from(chunks), {
       method,
       url,
+      socket: { remoteAddress },
       headers: {
+        host: '127.0.0.1',
         ...Object.fromEntries(Object.entries(headers).map(([name, value]) => [name.toLowerCase(), value])),
         ...(token ? { authorization: `Bearer ${token}` } : {}),
       },
@@ -45,7 +47,8 @@ export async function conServidor(t) {
         },
         end(data) {
           try {
-            resolve({ status, body: JSON.parse(data), etag: responseHeaders.etag, headers: responseHeaders });
+            const esJson = responseHeaders['content-type']?.startsWith('application/json');
+            resolve({ status, body: esJson ? JSON.parse(data) : data, etag: responseHeaders.etag, headers: responseHeaders });
           } catch (error) {
             reject(error);
           }

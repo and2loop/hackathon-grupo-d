@@ -27,6 +27,9 @@ Envía los cuerpos con `Content-Type: application/json`. Las rutas de progreso, 
 | `DELETE /perfil` | — | `200` y `true` si borró ajustes, o `false` si ya estaban vacíos |
 | `POST /intentos` | `{ kind, lessonId, entry, answers: [{ questionId, chosen }] }` | `201` y el [intento corregido y finalizado](../docs/recursos.md#intentos-un-solo-formato) |
 | `GET /intentos` | Filtro opcional `?lessonId=1.2` | `200` y la lista directa del alumno, o `[]`. Ordena por fecha descendente y, si coincide, devuelve primero el último guardado |
+| `POST /eventos` | Lote anónimo de hasta 50 eventos `[{ tipo, lessonId, segmentId?, questionId? }]`. Admite `Idempotency-Key` con un UUID v4 por lote. | `200` y `{ guardados }` con el tamaño del lote confirmado |
+| `GET /estadisticas` | Fecha inicial opcional `?desde=AAAA-MM-DD` en UTC. Acceso local. | `200` y `{ alumnosSimulados, tramosMasFallados, leccionesMasSaltadas }` |
+| `GET /panel` | Acceso local | `200` y la página de los tutores |
 
 `GET` y `PUT` de progreso y perfil devuelven `ETag`. Para actualizar a partir de un registro leído, envía su `ETag` en `If-Match`. Si otro cliente lo modificó durante la operación, la API devuelve `412` y el almacén HTTP vuelve a leer y aplicar el cambio, hasta tres escrituras. La función de cambio debe ser síncrona y carecer de efectos externos. El servidor también acepta un `PUT` directo sin `If-Match` para sustituir el registro completo.
 
@@ -47,8 +50,11 @@ La API devuelve `{ code, message }`.
 | `INVALID_PROGRESS` (400), `INVALID_PROFILE` (400) | El registro no cumple el formato de su ruta. |
 | `INVALID_ATTEMPT` (400) | El tipo, la lección, la entrada o las claves del test son incoherentes. También se aplica a un test de lección sin sus ocho respuestas. |
 | `INVALID_ATTEMPT_ANSWER` (400) | Una pregunta falta, se repite o tiene una opción inválida. También se aplica a un repaso sin respuestas. |
+| `INVALID_EVENTS` (400) | El cuerpo, un evento o el UUID del lote incumple el contrato de analítica. |
+| `INVALID_DATE` (400) | La fecha inicial falta en un filtro enviado o es inválida. |
 | `INVALID_CREDENTIALS` (401) | El usuario o la contraseña son incorrectos. |
 | `UNAUTHORIZED` (401) | Falta un token vigente. |
+| `PANEL_LOCAL_ONLY` (403) | La consulta de estadísticas o del panel llega desde fuera del ordenador de la API. |
 | `NOT_FOUND` (404), `COURSE_NOT_FOUND` (404) | Ruta o curso desconocido. |
 | `METHOD_NOT_ALLOWED` (405) | El método no está disponible para esa ruta. |
 | `USER_EXISTS` (409) | Ya existe una cuenta con ese usuario. |
@@ -111,6 +117,22 @@ export function montarServicios(baseUrl, sesion) {
 ```
 
 El almacén HTTP de Perfil devuelve `{ localDisplayName: null, notificationsEnabled: false }` cuando la API devuelve `null`. Usa `nombre` del registro o acceso como `displayName` de la sesión. El aviso de Privacidad describe el almacenamiento y los destinatarios de los proveedores conectados.
+
+## Estadísticas y panel de tutores
+
+`POST /eventos` recibe `repaso`, `leccion_saltada`, `tramo_visto`, `tramo_saltado` y `short_visto` sin token. Rechaza el lote completo si hay un evento inválido. La API pone el día UTC. Si llega una pregunta de repaso, la usa para resolver el tramo y descarta su id. La cabecera de reintento permite reconocer un lote ya guardado con un recibo que solo contiene su UUID aleatorio y su tamaño. [Cola de la app](../src/analitica/README.md)
+
+Cada fila de `leccionesMasSaltadas` contiene `lessonId`, `lessonTitle`, `cuenta` y `simulado`. Las filas de `tramosMasFallados` incluyen también `segmentId`, `segmentTitle`, `startSeconds`, `minuto` y `videoUrl`. Ambas listas salen ordenadas por frecuencia. Se suman los días del periodo y se omiten los grupos cuyo total queda por debajo de cinco. El indicador `alumnosSimulados` es `1200` cuando algún resultado visible incluye la simulación y `null` en el resto de consultas.
+
+Para preparar el panel, usa la misma base SQLite de las cuentas de demo. El primer comando carga una muestra de 1.200 alumnos simulados y se puede repetir sin duplicarla.
+
+```sh
+export API_DATABASE=/tmp/480-academy-demo.sqlite
+node api/preparar-estadisticas-demo.mjs
+API_HOST=0.0.0.0 node api/start.mjs
+```
+
+Abre [el panel local](http://127.0.0.1:3000/panel) en el ordenador donde corre la API. El móvil puede usar la IP local del equipo para enviar intentos. En la lección `3.2`, falla solo la primera pregunta y termina el test. El contador de «Qué es una estructura de control» (`00:21`) sube en la siguiente consulta del panel, que se hace cada dos segundos. Las filas que incluyen recuentos simulados llevan una marca visible.
 
 ## Datos, privacidad y coste
 
