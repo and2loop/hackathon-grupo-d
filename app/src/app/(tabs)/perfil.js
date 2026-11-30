@@ -1,11 +1,111 @@
+import { useRouter } from 'expo-router';
+import { StyleSheet, Text, View } from 'react-native';
+import { Boton } from '../../componentes/Boton.js';
+import { Cargando, ErrorConReintento } from '../../componentes/Estados.js';
+import { Fila, Grupo } from '../../componentes/Lista.js';
 import { Pantalla } from '../../componentes/Pantalla.js';
-import { Pendiente } from '../../componentes/Estados.js';
+import { Avatar, Cifra, Nota } from '../../componentes/perfil/Piezas.js';
+import { useCargaAlEnfocar } from '../../componentes/perfil/useCargaAlEnfocar.js';
+import { useSesion } from '../../sesion.js';
+import { colores, letra } from '../../tema.js';
 
-/** Perfil. Pantalla pendiente: la hace su hilo de User-interface. */
+/** Subpantalla de cada sección. Certificados no está: 480 no los emite. */
+const RUTAS = {
+  privacy: '/ajustes/privacidad',
+  notifications: '/ajustes/notificaciones',
+  account: '/ajustes/cuenta',
+};
+
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto',
+  'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+/** «Desde septiembre de 2026» a partir de `AAAA-MM-DD`, sin pasar por la hora local. */
+function antiguedad(joinedAt) {
+  if (!joinedAt) return null;
+  const [anio, mes] = joinedAt.split('-').map(Number);
+  return `En 480 desde ${MESES[mes - 1]} de ${anio}`;
+}
+
+/** Texto bajo las cifras cuando el % de aciertos aún no tiene dato. */
+function avisoAciertos(accuracy) {
+  if (accuracy.percentage !== null) {
+    return `Has acertado ${accuracy.correctAnswers} de ${accuracy.evaluatedAnswers} preguntas en los tests.`;
+  }
+  if (accuracy.status === 'empty') return 'Haz el test de una lección para ver tu % de aciertos.';
+  return accuracy.message;
+}
+
+/** Perfil · layout 1 «Resumen»: quién eres, cuánto llevas y qué datos usa la app. */
 export default function Perfil() {
+  const { servicios, studentId } = useSesion();
+  const router = useRouter();
+  const { datos, error, cargando, recargar } = useCargaAlEnfocar(async () => {
+    const [perfil, avisos] = await Promise.all([
+      servicios.profile.getProfile(studentId),
+      servicios.profile.getNotifications(studentId).catch(() => null),
+    ]);
+    return { perfil, avisos };
+  }, [studentId]);
+
+  if (!datos && cargando) return <Pantalla titulo="Perfil"><Cargando /></Pantalla>;
+  if (!datos) return <Pantalla titulo="Perfil"><ErrorConReintento error={error} onReintentar={recargar} /></Pantalla>;
+
+  const { identity, summary, sections } = datos.perfil;
+  const { accuracy } = summary;
+  const porcentaje = accuracy.percentage === null ? '—' : `${accuracy.percentage} %`;
+  const secciones = sections.filter((seccion) => seccion.id in RUTAS && seccion.available);
+  const desde = antiguedad(identity.joinedAt);
+
   return (
     <Pantalla titulo="Perfil">
-      <Pendiente nombre="Perfil" />
+      <View style={estilos.cabecera}>
+        <Avatar iniciales={identity.initials} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={estilos.nombre} numberOfLines={2}>{identity.displayName}</Text>
+          {desde ? <Text style={estilos.suave}>{desde}</Text> : null}
+        </View>
+      </View>
+
+      {error ? (
+        <View style={{ gap: 8 }}>
+          <Nota tono="error">{error.message ?? 'No se ha podido actualizar el perfil.'}</Nota>
+          <Boton titulo="Reintentar" variante="secundario" onPress={recargar} />
+        </View>
+      ) : null}
+
+      <View style={estilos.cifras}>
+        <Cifra valor={summary.courses} etiqueta={summary.courses === 1 ? 'curso' : 'cursos'} />
+        <Cifra valor={summary.completedLessons} etiqueta={summary.completedLessons === 1 ? 'lección' : 'lecciones'} />
+        <Cifra
+          valor={porcentaje}
+          etiqueta="aciertos"
+          accesible={accuracy.percentage === null ? 'Aciertos: aún sin dato' : `${accuracy.percentage} por ciento de aciertos`}
+        />
+      </View>
+      <Nota tono={accuracy.status === 'error' ? 'error' : 'suave'}>{avisoAciertos(accuracy)}</Nota>
+      {accuracy.status === 'error' ? <Boton titulo="Reintentar" variante="secundario" onPress={recargar} /> : null}
+
+      <Grupo>
+        {secciones.map((seccion, i) => (
+          <Fila
+            key={seccion.id}
+            titulo={seccion.title}
+            detalle={seccion.id === 'privacy' ? 'Qué se guarda, quién lo recibe y cómo borrarlo' : seccion.subtitle}
+            derecha={seccion.id === 'notifications' && datos.avisos
+              ? (datos.avisos.enabled ? 'Activados' : 'Desactivados')
+              : undefined}
+            onPress={() => router.push(RUTAS[seccion.id])}
+            ultima={i === secciones.length - 1}
+          />
+        ))}
+      </Grupo>
     </Pantalla>
   );
 }
+
+const estilos = StyleSheet.create({
+  cabecera: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 4 },
+  nombre: { ...letra.titulo, color: colores.texto },
+  suave: { ...letra.pequena, color: colores.textoSuave },
+  cifras: { flexDirection: 'row', gap: 10 },
+});
