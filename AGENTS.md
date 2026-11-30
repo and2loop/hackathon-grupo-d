@@ -41,14 +41,19 @@ docs/
   mockups/           HTML de las pantallas y qué pide cada una
   img/               fotos de la sesión 1 (flujo, arquitectura, acuerdos)
 agents/              instrucciones y fichas de cada agente de IA usado
-api/                 (pendiente) servidor Node con SQLite: cuentas, progreso, tutor digital, eventos, estadísticas y panel
+api/                 servidor Node con SQLite: cuentas, progreso, intentos, tutor digital, eventos, estadísticas, resumen y panel
 src/
   data/              catálogo generado: manifest.json, transcripts/, catalog.js  (NO editar a mano)
+  almacenamiento/    almacenes HTTP que hablan con nuestra API
   cursos/            inscripción, progreso y reanudación (la base de todo)
   inicio/            pantalla Inicio
   leccion/           pantalla Lección
+  test/              test de la lección (8 preguntas) e intentos
+  shorts/            feed de shorts
+  repaso/            test de repaso (los fallos primero)
+  tutor/             tutor digital: chat guardado en el móvil
   perfil/            pantalla Perfil y privacidad
-  analitica/         (pendiente) cola de eventos anónimos que se envían a la API
+  analitica/         cola de eventos anónimos que se envían a la API
 tests/<módulo>/      pruebas de Node, una carpeta por módulo
 ```
 
@@ -152,21 +157,22 @@ Hasta ahora cada uno escribía a su manera; desde aquí, así:
   4. datos, privacidad y coste;
   5. cómo comprobarlo.
 
-## Estado a 29/11 y qué falta
+## Estado a 30/11 y qué falta
 
-| Pieza | Estado | Rama |
+Toda la lógica está en `main`, con 93 pruebas en la suite general y 15 en la del tutor. **Lo que falta es la app Expo:** sin ella no hay demo en el móvil.
+
+| Pieza | Estado | PR |
 | --- | --- | --- |
-| Catálogo (15 vídeos, 185 tramos, 51 shorts) | Hecho | en `main` |
-| Cursos, Inicio, Lección, Perfil (servicios y 39 pruebas) | Hecho | en `main` |
-| Cuentas y progreso: `api/` con SQLite, registro y login, almacenes HTTP, cuentas de demo | Falta: va antes que el resto de la API | `Cuentas` |
-| Banco de preguntas: 14 lecciones, test fijo de 8 claves × 3 variantes + Repaso ([ficha](agents/banco-preguntas.md)) | Hecho (PR) | `Test-de-la-lección` |
-| Servicio del test | Falta | `Test-de-la-lección` |
-| Shorts (feed) | Servicio, pruebas y contrato hechos; falta la pantalla | `Shorts` |
-| Repaso: tests (sacados del banco, primero los fallos) | Hecho (PR); falta la pantalla | `Repaso-tests` |
-| Repaso: tutor digital (`POST /tutor` con modelo de demo inyectable, historial en el móvil, límite diario y borrado desde Perfil; 14 pruebas) | Hecho (PR) | `Repaso-tutor` |
-| Estadísticas: `src/analitica`, `POST /eventos`, `GET /estadisticas`, panel de tutores y SQLite | Falta | `Estadisticas` |
-| Resumen semanal: `GET /resumen` con los 3 tramos más fallados y texto de IA en el panel (modelo por definir) | Hecho (PR, sobre `Estadisticas`) | `Resumen-semanal` |
-| Interfaz Expo (8 pantallas + barra inferior) | Falta; se hace la última | `User-interface` |
+| Catálogo (15 vídeos, 185 tramos, 51 shorts) y banco de preguntas (14 lecciones, test fijo de 8 claves × 3 variantes; [ficha](agents/banco-preguntas.md)) | Hecho | #8, #9, #24 |
+| Cursos, Inicio, Lección y Perfil | Hecho | #10, #13, #14 |
+| Cuentas y progreso: `api/` con SQLite, registro y login, almacenes HTTP, intentos y cuentas de demo | Hecho | #26 |
+| Test de la lección (servicio, intentos y recorrido con SQLite) | Hecho; falta la pantalla | #24, #28 |
+| Shorts (feed) | Hecho; falta la pantalla | #27 |
+| Repaso: tests (sacados del banco, primero los fallos) | Hecho; falta la pantalla | #31 |
+| Repaso: tutor digital (`POST /tutor`, modelo de demo extractivo, límite diario y borrado desde Perfil) | Hecho; falta la pantalla. Modelo real por definir | #30 |
+| Estadísticas: `src/analitica`, `POST /eventos`, `GET /estadisticas` y panel de tutores | Hecho | #29 |
+| Resumen semanal: `GET /resumen` con los 3 tramos más fallados en el panel | Hecho. Modelo real por definir | #32 |
+| **Interfaz Expo (8 pantallas + barra inferior)** | **Falta** | `User-interface` |
 | Presentación (2–3 diapositivas) | Se hace en la sesión 2 | — |
 
 Cada pieza nueva tiene que encajar con lo que ya hay. Lo que esperan los servicios existentes está en [docs/recursos.md](docs/recursos.md#puntos-de-conexión-pendientes).
