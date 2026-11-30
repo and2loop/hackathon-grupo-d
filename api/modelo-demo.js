@@ -14,10 +14,10 @@ const vacias = new Set([
   'el', 'la', 'los', 'las', 'un', 'una', 'unos', 'unas', 'lo', 'de', 'del', 'al', 'y', 'o', 'u',
   'que', 'cual', 'cuales', 'como', 'cuando', 'donde', 'cuanto', 'cuantos', 'quien', 'quienes',
   'por', 'para', 'con', 'sin', 'sobre', 'entre', 'hasta', 'desde', 'en', 'a', 'es', 'son', 'ser',
-  'esta', 'estan', 'se', 'su', 'sus', 'mi', 'tu', 'tus', 'tengo', 'puedo', 'puede', 'hay', 'este',
+  'esta', 'estan', 'se', 'su', 'sus', 'mi', 'tu', 'tus', 'tengo', 'puedo', 'puede', 'puedes', 'hay', 'este',
   'esto', 'ese', 'esa', 'eso', 'me', 'te', 'nos', 'les', 'le', 'ya', 'no', 'si', 'pero', 'mas',
-  'muy', 'tan', 'todo', 'todos', 'cada', 'otro', 'otra', 'hola', 'gracias', 'favor', 'tutor',
-  'ayuda', 'duda', 'dudas', 'pregunta', 'pregunto', 'explica', 'explicar', 'entiendo', 'sirve',
+  'muy', 'tan', 'todo', 'todos', 'cada', 'otro', 'otra', 'vez', 'mejor', 'claro', 'hola', 'gracias', 'favor', 'tutor',
+  'ayuda', 'duda', 'dudas', 'pregunta', 'pregunto', 'explica', 'explicar', 'repetir', 'repetirlo', 'entiendo', 'sirve',
   'video', 'clase', 'leccion', 'curso', 'tema', 'minuto', 'ver',
 ]);
 
@@ -63,12 +63,13 @@ function recuento(lista) {
  * @returns {Salida}
  */
 export function crearModeloDemo() {
-  return function modeloDemo({ tramos, question, messages }) {
-    // Solo la última pregunta del alumno y su última intervención: ni el nombre ni el id.
-    const anteriores = messages.filter((mensaje) => mensaje.role === 'user').slice(-1);
-    const consulta = [...palabras(question), ...anteriores.flatMap((mensaje) => palabras(mensaje.text))];
-    const pregunta = recuento(consulta);
-
+  /**
+   * Puntúa los tramos con una lista de palabras y devuelve el mejor candidato.
+   * @param {Tramo[]} tramos
+   * @param {string[]} lista
+   */
+  function buscarTramo(tramos, lista) {
+    const pregunta = recuento(lista);
     let mejor = null;
     let mejorPuntuacion = 0;
     let anclado = false;
@@ -89,10 +90,25 @@ export function crearModeloDemo() {
         anclado = tocado;
       }
     }
+    return { mejor, mejorPuntuacion, anclado };
+  }
+
+  return function modeloDemo({ tramos, question, messages }) {
+    const actuales = palabras(question);
+    let resultado = buscarTramo(tramos, actuales);
+
+    // Solo recurrimos a la última pregunta del alumno si la actual es un seguimiento corto
+    // sin palabras propias del temario (p. ej. «¿puedes repetirlo?»). Así una pregunta nueva
+    // fuera de tema («¿Quién ganó el mundial?») no hereda el tramo del turno anterior.
+    if ((!resultado.mejor || resultado.mejorPuntuacion < 2 || !resultado.anclado) && actuales.length <= 1) {
+      const anteriores = messages.filter((mensaje) => mensaje.role === 'user').slice(-1);
+      const conContexto = [...actuales, ...anteriores.flatMap((mensaje) => palabras(mensaje.text))];
+      if (conContexto.length > actuales.length) resultado = buscarTramo(tramos, conContexto);
+    }
 
     // Solo si la pregunta toca el título o el resumen de algún tramo: una palabra suelta de la
     // transcripción no basta, y así las preguntas fuera de tema no citan ningún tramo.
-    if (!mejor || mejorPuntuacion < 2 || !anclado) {
+    if (!resultado.mejor || resultado.mejorPuntuacion < 2 || !resultado.anclado) {
       return {
         text: 'No encuentro esa duda en el temario de esta lección. Solo respondo sobre lo que se ' +
           'explica en el vídeo: prueba con otra pregunta o mira el tramo completo.',
@@ -101,8 +117,8 @@ export function crearModeloDemo() {
     }
 
     return {
-      text: `${mejor.title}: ${mejor.explanation}`,
-      segmentIds: [mejor.segmentId],
+      text: `${resultado.mejor.title}: ${resultado.mejor.explanation}`,
+      segmentIds: [resultado.mejor.segmentId],
     };
   };
 }
