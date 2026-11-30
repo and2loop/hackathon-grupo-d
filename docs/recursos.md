@@ -13,6 +13,7 @@
 | `src/perfil` | Pantalla Perfil: métricas, privacidad y borrado, avisos y nombre | [src/perfil/README.md](../src/perfil/README.md) | `tests/perfil` |
 | `src/tutor` | Tutor digital: historial en el móvil, pregunta a la API y borrado desde Perfil | [src/tutor/README.md](../src/tutor/README.md) | `tests/tutor` |
 | `src/analitica` | Cola anónima persistente, envío en lote y reintentos | [src/analitica/README.md](../src/analitica/README.md) | `tests/analitica` |
+| `src/repaso` | Test de repaso: genera preguntas del banco (los fallos primero) y guarda el intento | [src/repaso/README.md](../src/repaso/README.md) | `tests/repaso` |
 | `api/` | Cuentas, progreso, intentos, tutor digital, estadísticas y resumen semanal de tutores en SQLite | [api/README.md](../api/README.md) | `tests/cuentas`, `tests/analitica`, `tests/resumen` y `tests/tutor` |
 
 ## Montar los servicios
@@ -116,6 +117,19 @@ También reexporta `secondsToMMSS` y `CoursesError`.
 
 `createHttpAttempts(enviar)` usa el transporte autenticado de Cursos y Perfil. Lee `{ status, body, etag }` y devuelve el intento de `POST /intentos` o la lista de `GET /intentos` cuando el estado es 2xx. En caso de error, conserva el código y el mensaje que devuelve la API. Pasa la misma instancia a Test como `attempts` y a Perfil como `assessments`. [Contrato de Test](../src/test/README.md)
 
+## Repaso · `createRepasoService({ attempts, random })`
+
+| Método | Devuelve |
+| --- | --- |
+| `listLessons(studentId)` | Lecciones con banco, en orden de temario: `{ lessonId, title, moduleId, moduleTitle, total }[]` |
+| `startReview(studentId, { courseId, lessonIds, count })` | Test con `{ kind: 'review', lessonIds, questions: [{ id, prompt, options }] }`: primero los fallos (más reciente primero), luego las no vistas y al final las vistas |
+| `answerReview(studentId, session, questionId, optionIndex)` | Corrección con explicación y «Ver MM:SS» si falla (`null` si acierta) |
+| `reviewQuestion(studentId, session, questionId)` | Destino de vídeo del fallo: `{ lessonId, mode: 'video', positionSeconds, segmentTitle }` |
+| `submitReview(studentId, session)` | Intento guardado (`kind: 'review'`, `lessonId: null`) y `{ correct, total, percentage }`; solo envía una vez |
+| `history(studentId)` | Repasos anteriores con nota y `failed: [{ questionId, prompt, lessonId, segmentId, reviewLabel }]` |
+
+Usa el mismo `attempts` que Test y Perfil (`createHttpAttempts`). `count` entre 1 y `MAXIMO_PREGUNTAS` (30); sin IA (0 €) y sin tocar el progreso. Si `GET /intentos` falla, el generador sigue sin prioridad de fallos. [Contrato de Repaso](../src/repaso/README.md)
+
 ## Perfil · `createProfileService({ courses, profileStore, identity?, assessments?, certificates?, tutor? })`
 
 | Método | Devuelve |
@@ -152,7 +166,7 @@ Lo que los servicios de arriba ya esperan de las piezas que faltan. Si construye
 | --- | --- | --- |
 | **Banco de preguntas** (hecho) | `questions` de cada lección en `manifest.json`: `{ id: "1.2-q1", prompt, options, correct, segmentId, explanation, testSlot }`. Son 24–30 por lección, en 14 lecciones; la 1.1 no tiene banco. Test fijo: 8 claves (`testSlot` 1–8) con 3 variantes cada una, que comparten tramo. El resto (`testSlot: null`) es para Repaso. Detalle en [src/data/README.md](../src/data/README.md) | Lección, Test, Repaso |
 | **Test de la lección** | La interfaz conecta el [servicio de Test](../src/test/README.md) al destino de Lección y conserva la sesión al abrir el tramo de un fallo | Lección e interfaz |
-| **Test de repaso** | Saca preguntas de `getQuestions(lessonId)` de las lecciones elegidas, también las variantes de las clave, empezando por las que el alumno falló. Sin IA | Repaso |
+| **Test de repaso** (servicio hecho) | [Servicio de Repaso](../src/repaso/README.md): lecciones con banco, generador con los fallos primero y guardado con `kind: 'review'` | La interfaz del generador (`User-interface`) |
 | **Tutor digital** (hecho) | Un objeto `tutor` con `deleteHistory(studentId)` → `'deleted'` o `'empty'` (idempotente). Ya lo da `src/tutor` | Perfil (borrado) y la interfaz (chat del Repaso) |
 | **Identidad** (opcional) | `identity.getIdentity(studentId)` → `{ studentId, displayName, joinedAt? }`. Con Cuentas se usa `nombre` de la sesión como `displayName` | Perfil (cabecera) |
 

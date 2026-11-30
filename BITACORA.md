@@ -195,6 +195,7 @@ La interfaz Expo aún no estaba en el repositorio. **Resolución.** Se verificó
 2. `createApiServer(db)` no admitía opciones y las pruebas compartidas creaban el servidor sin poder inyectar el modelo. **Resolución.** `conServidor(t, opciones)` se las pasa al servidor y `reopen()` las conserva. Las pruebas existentes siguen igual.
 3. En la prueba de la caché, repetir el mismo recuento chocaba con la clave única de la tabla. **Resolución.** El ayudante de pruebas suma 1 cuando la fila ya existe, como haría un evento nuevo.
 4. No estaba decidido cada cuánto se pedía el resumen, y cada consulta puede costar inferencia. **Resolución.** Se pide una vez al cargar y al cambiar de periodo, no en el sondeo de dos segundos.
+
 ## Tutor digital · 30/11/2026
 
 - Pedro, con la ayuda de un agente de IA (MiMo en OpenCode), implementó el tutor digital de la [Issue #7](https://github.com/and2loop/hackathon-grupo-d/issues/7) en la rama `Repaso-tutor`. [Plan](agents/tutor-instrucciones.md) · [Contrato](src/tutor/README.md)
@@ -213,3 +214,19 @@ La interfaz Expo aún no estaba en el repositorio. **Resolución.** Se verificó
    **Resolución:** solo el primer grupo lleva prefijo; la prueba cubre «612 345 678».
 4. La rama remota `Repaso-tutor` estaba por detrás de `main`.
    **Resolución:** se creó la rama local desde `origin/Cuentas` ya fusionado en `main` (PR #26), que es lo que pide la issue.
+
+## Repaso-tests · 30/11/2026
+
+- Pedro, con MiMo en OpenCode, implementó el generador de tests de repaso de la Issue #18 siguiendo el plan de [instrucciones](agents/repaso-tests-instrucciones.md). [Contrato de Repaso](src/repaso/README.md) · [PR #31](https://github.com/and2loop/hackathon-grupo-d/pull/31)
+- `createRepasoService({ attempts, random })` ofrece el listado de lecciones con banco, el generador (primero los fallos, del más reciente al más antiguo), la corrección con «Ver MM:SS», el destino del vídeo, el guardado con `kind: 'review'` y el historial con nota. Usa el mismo transporte de intentos que Test y Perfil; sin IA en tiempo real (0 €) y sin tocar el progreso.
+- Pasaron 70 pruebas de Node con la red aislada: las 60 de `main` más las 10 nuevas de `tests/repaso`, que incluyen una contra la API real de Cuentas.
+- Pendiente: la pantalla del generador en `User-interface`.
+
+### Problemas
+
+1. `history` devolvía todas las respuestas como falladas al filtrar mal el array.
+   **Resolución:** filtrar con `correct === false` antes de montar `failed`; una prueba de integración lo dejó en evidencia.
+2. En `lessonIds` se coló el `.filter` dentro de `new Set(...)`, que no tiene `filter`.
+   **Resolución:** cerrar el `Set` primero y filtrar después el array de ids.
+3. El helper de respuestas usaba un `studentId` fijo y la prueba contra la API real fallaba con la sesión del registro.
+   **Resolución:** el helper recibe el alumno como parámetro opcional.
