@@ -14,6 +14,7 @@ La demo enseña **el ciclo anclado al segundo exacto del vídeo** ([SPEC §10](.
 Hazla 15 minutos antes de la demo.
 
 - [ ] **Red.** El portátil y el móvil, en la misma wifi. Si la wifi de la universidad no deja que se vean (pasa a menudo en eduroam), conecta el portátil a los **datos compartidos del móvil**.
+- [ ] **Cortafuegos.** Los puertos TCP **8081** (Metro) y **3000** (API) abiertos en el portátil. Si falta el `3000`, la app carga en Expo Go pero no puede entrar. Pasos para Fedora, Windows y NixOS en [app/README.md](../app/README.md#cortafuegos-y-puertos-8081-y-3000-según-tu-sistema).
 - [ ] **Expo Go** instalado y actualizado en el móvil. La app usa el SDK 58: un Expo Go antiguo no la abre.
 - [ ] **Base de la demo limpia.** Si se ha ensayado, la cuenta con avance ya aprobó la 3.2 y no volverá a salir en «Continuar». Para dejarla como al principio:
   ```bash
