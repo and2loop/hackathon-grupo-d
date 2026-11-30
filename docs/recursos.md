@@ -11,8 +11,10 @@
 | `src/leccion` | Pantalla Lección: ficha, vídeo, shorts, entrada al test y avanzar | [src/leccion/README.md](../src/leccion/README.md) | `tests/leccion` |
 | `src/test` | Test de la lección, corrección y guardado del intento | [src/test/README.md](../src/test/README.md) | `tests/test` |
 | `src/perfil` | Pantalla Perfil: métricas, privacidad y borrado, avisos y nombre | [src/perfil/README.md](../src/perfil/README.md) | `tests/perfil` |
+| `src/tutor` | Tutor digital: historial en el móvil, pregunta a la API y borrado desde Perfil | [src/tutor/README.md](../src/tutor/README.md) | `tests/tutor` |
+| `src/analitica` | Cola anónima persistente, envío en lote y reintentos | [src/analitica/README.md](../src/analitica/README.md) | `tests/analitica` |
 | `src/repaso` | Test de repaso: genera preguntas del banco (los fallos primero) y guarda el intento | [src/repaso/README.md](../src/repaso/README.md) | `tests/repaso` |
-| `api/` | Registro, acceso, progreso, ajustes, intentos, recuentos de fallos y cuentas de demo en SQLite | [api/README.md](../api/README.md) | `tests/cuentas` |
+| `api/` | Cuentas, progreso, intentos, tutor digital, estadísticas y resumen semanal de tutores en SQLite | [api/README.md](../api/README.md) | `tests/cuentas`, `tests/analitica`, `tests/resumen` y `tests/tutor` |
 
 ## Montar los servicios
 
@@ -32,6 +34,8 @@ export const profile = createProfileService({ courses, profileStore: createAsync
 ```
 
 El único curso es `java-desde-0` (4 módulos, 15 lecciones).
+
+El tutor se añade con el mismo transporte autenticado: `createTutorService({ store: createAsyncStorageConversationStore(AsyncStorage), send })` y entra en Perfil como `tutor`. [Contrato del tutor](../src/tutor/README.md)
 
 El ejemplo usa almacenamiento local. Para compartir el progreso entre dispositivos, monta los almacenes HTTP con el mismo transporte autenticado y usa el `studentId` de la sesión. [Montaje con la API](../api/README.md#conectar-los-almacenes-a-la-sesión)
 
@@ -71,7 +75,7 @@ Generado por el pipeline del catálogo: **no se edita a mano**.
 | `getResumeTarget(studentId, courseId, 'video'\|'shorts')` | Dónde seguir: `{ courseId, lessonId, mode, positionSeconds }` o `{ …, segmentId }` |
 | `getLessonTarget(studentId, courseId, lessonId, playback)` | `{ target, status }` de una lección concreta (solo lectura) |
 | `saveLessonPosition(studentId, courseId, lessonId, checkpoint)` | Guarda el marcador: `{ mode: 'video', positionSeconds }` o `{ mode: 'shorts', segmentId: short.id }` |
-| `completeLesson(studentId, courseId, lessonId)` | Resumen + `nextLessonId` (`null` al terminar el curso) |
+| `completeLesson(studentId, courseId, lessonId, onCompleted?)` | Resumen + `nextLessonId` (`null` al terminar el curso). Llama a `onCompleted` después de guardar la primera finalización |
 
 - **Almacenes:** `createAsyncStorageProgressStore(AsyncStorage)` y `createHttpProgressStore(enviar)`. Para las pruebas locales, `tests/cursos/file-storage.mjs`.
 - **Errores (`CoursesError.code`):** `INVALID_STUDENT`, `COURSE_NOT_FOUND`, `LESSON_NOT_FOUND`, `INVALID_MODE`, `INVALID_POSITION`, `INVALID_SEGMENT`, `NOT_ENROLLED`, `STORAGE_ERROR`.
@@ -84,7 +88,7 @@ Generado por el pipeline del catálogo: **no se edita a mano**.
 | `startCourse(studentId, courseId)` | Inscribe y devuelve el destino de vídeo |
 | `continueCourse(studentId, courseId)` | El destino de vídeo actual (lo mismo que `courses.getResumeTarget(…, 'video')`) |
 
-## Lección · `createLessonService(courses)`
+## Lección · `createLessonService(courses, { analytics }?)`
 
 Los `ids` son `{ courseId, lessonId }`.
 
@@ -96,7 +100,7 @@ Los `ids` son `{ courseId, lessonId }`.
 | `openTest(studentId, ids, 'before_video'\|'after_video')` | `{ available, count, target }`; `target.screen = 'test'` |
 | `reviewQuestion(studentId, ids, segmentId)` | Destino de vídeo al inicio del tramo de una pregunta fallada, con `segmentTitle` |
 | `finishVideo(studentId, ids)` | `{ progress, test, canConfirm }` |
-| `confirmAndContinue(studentId, ids, 'video_finished'\|'test_passed')` | Marca la lección como hecha y devuelve `nextLessonId` y `nextTarget` |
+| `confirmAndContinue(studentId, ids, 'video_finished'\|'test_passed')` | Marca la lección como hecha y devuelve `nextLessonId` y `nextTarget`. Al recibir `entry: 'before_video'` puede registrar un salto |
 
 También reexporta `secondsToMMSS` y `CoursesError`.
 **Errores (`LessonError.code`):** los de Cursos más `REVIEW_SEGMENT_NOT_FOUND`, `INVALID_TEST_ENTRY` e `INVALID_CONFIRMATION`.
@@ -142,6 +146,18 @@ Usa el mismo `attempts` que Test y Perfil (`createHttpAttempts`). `count` entre 
 - **Certificados:** 480 no emite certificados (ronda de preguntas). La interfaz no muestra la entrada `certificates` de `sections` y no se le pasa proveedor.
 - **Errores:** `ProfileError` (detalle en su README).
 
+## Tutor · `createTutorService({ store, send })`
+
+| Método | Devuelve |
+| --- | --- |
+| `history(studentId)` | La conversación completa: `{ role: 'user'\|'assistant', text, citations? }[]` |
+| `ask(studentId, { lessonId, question })` | `{ answer, citations, usage, messages }`; `citations` son los tramos citados (`{ segmentId, seconds, label: 'Ver 03:12' }`) y `usage` lleva `remaining` para pintar las preguntas que quedan hoy. Guarda el intercambio en el móvil |
+| `deleteHistory(studentId)` | `'deleted'` o `'empty'`; es lo que espera Perfil |
+
+- **Almacén:** `createAsyncStorageConversationStore(AsyncStorage)` guarda la conversación **en el móvil**; la API solo cuenta mensajes por alumno y día. La pregunta va con los últimos 4 mensajes (`MAXIMO_MENSAJES`), sin nombre ni `studentId`.
+- **Errores:** `TutorError` con `QUESTION_EMPTY`, `QUESTION_TOO_LONG`, `INVALID_TUTOR_CONTEXT`, `LESSON_NOT_FOUND`, `TUTOR_LIMIT` (20 al día), `MODEL_NOT_DEFINED`, `TUTOR_HTTP_ERROR` y `STORAGE_ERROR`.
+- El modelo vive en la API (`POST /tutor`); para la demo es extractivo y no cuesta nada. Detalle en su README.
+
 ## Puntos de conexión pendientes
 
 Lo que los servicios de arriba ya esperan de las piezas que faltan. Si construyes una, cumple esto y no tendrás que tocar los demás.
@@ -151,9 +167,17 @@ Lo que los servicios de arriba ya esperan de las piezas que faltan. Si construye
 | **Banco de preguntas** (hecho) | `questions` de cada lección en `manifest.json`: `{ id: "1.2-q1", prompt, options, correct, segmentId, explanation, testSlot }`. Son 24–30 por lección, en 14 lecciones; la 1.1 no tiene banco. Test fijo: 8 claves (`testSlot` 1–8) con 3 variantes cada una, que comparten tramo. El resto (`testSlot: null`) es para Repaso. Detalle en [src/data/README.md](../src/data/README.md) | Lección, Test, Repaso |
 | **Test de la lección** | La interfaz conecta el [servicio de Test](../src/test/README.md) al destino de Lección y conserva la sesión al abrir el tramo de un fallo | Lección e interfaz |
 | **Test de repaso** (servicio hecho) | [Servicio de Repaso](../src/repaso/README.md): lecciones con banco, generador con los fallos primero y guardado con `kind: 'review'` | La interfaz del generador (`User-interface`) |
-| **Tutor** | Un objeto `tutor` con `deleteHistory(studentId)` → `'deleted'` o `'empty'` (idempotente) | Perfil (borrado) |
+| **Tutor digital** (hecho) | Un objeto `tutor` con `deleteHistory(studentId)` → `'deleted'` o `'empty'` (idempotente). Ya lo da `src/tutor` | Perfil (borrado) y la interfaz (chat del Repaso) |
 | **Identidad** (opcional) | `identity.getIdentity(studentId)` → `{ studentId, displayName, joinedAt? }`. Con Cuentas se usa `nombre` de la sesión como `displayName` | Perfil (cabecera) |
-| **Analítica** (`src/analitica`) | `analytics.track({ tipo, lessonId, segmentId?, questionId? })`, sin `studentId`. Tipos: `repaso`, `leccion_saltada` y, si da tiempo, `tramo_visto`, `tramo_saltado` y `short_visto` | La interfaz tras `lesson.reviewQuestion` (`repaso`) y tras `confirmAndContinue(…, 'test_passed')` con el test hecho antes del vídeo (`leccion_saltada`). Los `fallo` no pasan por aquí: los suma la API al recibir cada intento, para no contarlos dos veces |
+
+## Analítica · `createAnalyticsService({ storage, enviar, crearIdDeLote })`
+
+| Método | Devuelve |
+| --- | --- |
+| `track({ tipo, lessonId, segmentId?, questionId? })` | Promesa que se cumple al encolar un evento validado, sin `studentId` |
+| `flush()` | `{ guardados }` tras enviar los pendientes en lotes. Se puede llamar al recuperar la conexión |
+
+Conecta la cola a Lección para que `reviewQuestion` y `confirmAndContinue` encolen los repasos y saltos. La interfaz puede registrar `tramo_visto`, `tramo_saltado` y `short_visto`. La API suma cada fallo al corregir el intento. [Contrato y transporte anónimo](../src/analitica/README.md)
 
 ## API · `api/`
 
@@ -161,18 +185,23 @@ Servidor Node con SQLite. El servidor identifica al alumno por el token de sesi�
 
 | Función | Devuelve |
 | --- | --- |
-| `abrirBaseDeDatos(ruta)` | Conexión SQLite con el esquema de Cuentas |
+| `abrirBaseDeDatos(ruta)` | Conexión SQLite con el esquema de Cuentas y Estadísticas |
 | `abrirBaseDeDatosApi()` | Conexión al fichero de `API_DATABASE` o a `api/datos/academia.sqlite` |
 | `enTransaccion(db, ejecutar)` | Resultado de una operación síncrona en una transacción SQLite |
-| `createApiServer(db)` | Servidor HTTP de la API |
+| `createApiServer(db, { modelo, modeloResumen }?)` | Servidor HTTP de la API. `modelo` es el del tutor digital y `modeloResumen` el del resumen semanal; sin ellos usa los de demo, y con `null` la ruta se queda sin modelo |
+| `createTutorService(db, modelo)` | `ask(studentId, datos)` valida, borra datos personales, limita 20 mensajes por alumno y día y llama al modelo |
+| `crearModeloDemo()` | Modelo extractivo del tutor: responde con el título y el resumen del tramo que encaja y cita su `segmentId`. 0 € y sin claves |
 | `createAccountsService(db)` | Operaciones internas `register`, `login` y `authenticate`. La demo comparte `createAccount` y `verifyCredentials`, que operan sin abrir sesión |
 | `createStudentStorage(db)` | Lectura y escritura de progreso y ajustes, y borrado de ajustes |
 | `createAttemptsService(db)` | `saveAttempt(studentId, datos)` corrige, guarda y suma los fallos. `listAttempts(studentId, lessonId?)` lee el historial de ese alumno |
 | `prepararCuentasDemo(db, credenciales)` | Crea los estados iniciales de las dos cuentas y conserva el avance cuando se repite. Se usa desde `node api/preparar-demo.mjs` |
+| `createStatisticsService(db)` | `guardarEventos(lote, idDeLote?)` valida y suma en SQLite. `consultar(desde?)` devuelve los dos rankings |
+| `prepararEstadisticasDemo(db, hoy?)` | Carga una sola vez los recuentos de 1.200 alumnos simulados. Se usa desde `node api/preparar-estadisticas-demo.mjs` |
+| `createSummaryService({ statistics, modelo })` | `generar(desde?)` → `{ periodo, tramos, texto }`. Toma los 3 tramos más fallados, añade el resumen del tramo y se lo pasa al modelo. Solo recuentos y datos del catálogo |
 | `etiqueta(datos)` | Versión de un registro para la cabecera HTTP `ETag` |
 | `createHttpRecords(enviar)` | Operaciones comunes de los almacenes HTTP con escrituras en cola por alumno y ruta |
 
-### Rutas de Cuentas
+### Rutas de la API
 
 | Ruta | Recibe | Devuelve |
 | --- | --- | --- |
@@ -182,15 +211,16 @@ Servidor Node con SQLite. El servidor identifica al alumno por el token de sesi�
 | `GET` / `PUT` / `DELETE /perfil` | En `PUT`, `ProfileSettings` | Los ajustes o `null` en lectura. En borrado, indica con un booleano si había ajustes |
 | `POST /intentos` | `{ kind, lessonId, entry, answers: [{ questionId, chosen }] }` | El intento finalizado tras corregirlo y sumar sus fallos |
 | `GET /intentos` | `?lessonId=` opcional | Los intentos del alumno del token, del más reciente al más antiguo |
+| `POST /tutor` | `{ question, lessonId, messages? }` (los 4 últimos, sin datos del alumno) | `{ answer, citations, usage }`, con los `segmentId` citados para pintar "Ver MM:SS" |
 
-### Rutas pendientes
+### Rutas de Estadísticas
 
 | Ruta | Recibe | Devuelve |
 | --- | --- | --- |
-| `POST /tutor` | `{ lessonId, mensajes }` (los 4 últimos, sin datos del alumno) | `{ respuesta, tramos }`, con los `segmentId` citados para pintar "Ver MM:SS" |
-| `POST /eventos` | `[{ tipo, lessonId, segmentId?, questionId? }]` | `{ guardados }`. La API añade el día y suma en SQLite: `(dia, lessonId, segmentId, tipo, cuenta)` |
-| `GET /estadisticas` | `?desde=AAAA-MM-DD` opcional | Tramos más fallados (con título y minuto, sacados del catálogo) y lecciones más saltadas. No devuelve totales por debajo de 5 |
-| `GET /panel` | — | Página web del panel de tutores, que lee `/estadisticas` |
+| `POST /eventos` | Hasta 50 eventos anónimos y UUID opcional de lote | `{ guardados }`. La API añade el día UTC y suma en SQLite |
+| `GET /estadisticas` | `?desde=AAAA-MM-DD` opcional y acceso local | Tramos más fallados con título y minuto, lecciones más saltadas y marca de simulación. Solo incluye grupos con al menos 5 eventos |
+| `GET /resumen` | `?desde=AAAA-MM-DD` opcional y acceso local | `{ periodo, tramos, texto }`: los 3 tramos más fallados y el texto del modelo. Sin `desde`, los últimos 7 días. Con modelo de demo cuesta 0 € |
+| `GET /panel` | Acceso local | Página web de tutores. Consulta `/estadisticas` cada dos segundos |
 
 ### Intentos: un solo formato
 
@@ -216,4 +246,4 @@ Un **intento** es un test que ha hecho un alumno. Lo guarda la API (SQLite) y lo
 - **Repaso** saca de `answers` las preguntas con `correct: false` ("primero las que fallé") y el historial.
 - **La API** guarda referencias a las preguntas. El enunciado y las opciones se recuperan del catálogo con `findQuestion(id)`. El intento privado y los incrementos de la tabla `recuentos` se guardan en una transacción. Cada fila del recuento tiene día UTC, lección, tramo, tipo y cuenta.
 
-Las pruebas de Cursos usan un cargador (`tests/cursos/catalog-loader.mjs`) que **prohíbe cargar transcripciones**. El tutor sí las necesita: usad vuestro propio cargador. El banco de preguntas no: va en `manifest.json`.
+Las pruebas de Cursos usan un cargador (`tests/cursos/catalog-loader.mjs`) que **prohíbe cargar transcripciones**. El tutor sí las necesita y ya tiene el suyo (`tests/tutor/catalog-loader.mjs`), que además da a `require` el significado que tiene en Metro para cargar los JSON de las transcripciones. El banco de preguntas no las necesita: va en `manifest.json`.

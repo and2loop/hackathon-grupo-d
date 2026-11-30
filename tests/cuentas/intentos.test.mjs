@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { findQuestion, getQuestions, getTestSlots } from '../../src/data/catalog.js';
+import { findQuestion, findSegment, getQuestions, getTestSlots, secondsToMMSS } from '../../src/data/catalog.js';
 import { createTestService } from '../../src/test/index.js';
 import { conServidor, crearCliente } from './servidor.mjs';
 
@@ -85,6 +85,48 @@ test('Test envía índices del catálogo, suma dos fallos con 6/8 y con 5/8 cons
     assert.deepEqual(avance.completedLessonIds, aprobado ? ['1.1', '1.2'] : ['1.1']);
     assert.equal((await cliente.home.continueCourse(studentId, courseId)).lessonId, aprobado ? '2.1' : '1.2');
   }
+});
+
+test('tras el vídeo se puede revisar el tramo, retomar el test y consultar la nota en Perfil', async (t) => {
+  const { request, db } = await conServidor(t);
+  const cuenta = await registrar(request);
+  const { studentId } = cuenta;
+  const cliente = crearCliente(request, cuenta);
+  await cliente.courses.enrollCourse(studentId, courseId);
+  const fin = await cliente.lesson.finishVideo(studentId, ids);
+  assert.equal(fin.canConfirm, false);
+  assert.deepEqual(fin.test, { available: true, count: 8, target: { ...ids, screen: 'test', entry: 'after_video' } });
+
+  const test = createTestService({ lesson: cliente.lesson, attempts: cliente.attempts, random: () => 0 });
+  const session = await test.startAttempt(studentId, fin.test.target, fin.test.target.entry);
+  const [primera, ...resto] = session.questions;
+  const { question } = findQuestion(primera.id);
+  const { segment } = findSegment(question.segmentId);
+  const elegida = respuesta(question, false);
+  const feedback = await test.answerQuestion(studentId, session, primera.id,
+    primera.options.indexOf(question.options[elegida.chosen]));
+  assert.equal(feedback.reviewLabel, `Ver ${secondsToMMSS(segment.start)}`);
+  const destino = await test.reviewQuestion(studentId, session, primera.id);
+  const ficha = await cliente.lesson.loadLesson(studentId, destino);
+  assert.equal(ficha.positionSeconds, segment.start);
+  assert.deepEqual(await test.getAttempt(studentId, session), { ...session, answers: [feedback] });
+  assert.deepEqual(await cliente.attempts.listAttempts(studentId), []);
+
+  for (const tarjeta of resto) {
+    const { question } = findQuestion(tarjeta.id);
+    await test.answerQuestion(studentId, session, tarjeta.id, tarjeta.options.indexOf(question.options[question.correct]));
+  }
+  const { attempt, passed, progress } = await test.submitAttempt(studentId, session);
+  assert.equal(attempt.entry, 'after_video');
+  assert.deepEqual(attempt.answers[0], { ...elegida, correct: false });
+  assert.equal(attempt.correctAnswers, 7);
+  assert.equal(passed, true);
+  assert.equal(progress.nextTarget.lessonId, '2.1');
+  assert.deepEqual(await cliente.attempts.listAttempts(studentId), [attempt]);
+  assert.equal((await cliente.profile.getProfile(studentId)).summary.accuracy.percentage, 88);
+  assert.deepEqual(recuentos(db), [{
+    dia: attempt.createdAt.slice(0, 10), lessonId, segmentId: segment.id, tipo: 'fallo', cuenta: 1,
+  }]);
 });
 
 test('la API rechaza entregas inválidas sin escribir y asigna la identidad y la nota en el servidor', async (t) => {

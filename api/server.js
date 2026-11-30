@@ -3,12 +3,18 @@ import { course } from '../src/data/catalog.js';
 import { createStudentStorage, etiqueta } from './almacenamiento.js';
 import { createAccountsService } from './cuentas.js';
 import { createAttemptsService } from './intentos.js';
+import { crearModeloDemo } from './modelo-demo.js';
+import { createTutorService } from './tutor.js';
+import { createStatisticsService } from './estadisticas.js';
+import { crearModeloResumenDemo } from './modelo-resumen-demo.js';
+import { createSummaryService } from './resumen.js';
+import { obtenerRecursoPanel, verificarAccesoLocal } from './panel.js';
 import { ApiError } from './errores.js';
 
 const limiteJson = 64 * 1024;
 
-/** @param {import('node:http').IncomingMessage} request */
-async function leerJson(request) {
+/** @param {import('node:http').IncomingMessage} request @param {'objeto'|'lote'} [formato] */
+async function leerJson(request, formato = 'objeto') {
   const bloques = [];
   let bytes = 0;
   for await (const bloque of request.iterator({ destroyOnReturn: false })) {
@@ -21,9 +27,11 @@ async function leerJson(request) {
   try {
     datos = JSON.parse(Buffer.concat(bloques).toString('utf8'));
   } catch {
+    throw new ApiError(formato === 'lote' ? 'INVALID_EVENTS' : 'INVALID_BODY');
+  }
+  if (formato === 'objeto' && (!datos || typeof datos !== 'object' || Array.isArray(datos))) {
     throw new ApiError('INVALID_BODY');
   }
-  if (!datos || typeof datos !== 'object' || Array.isArray(datos)) throw new ApiError('INVALID_BODY');
   return datos;
 }
 
@@ -48,11 +56,24 @@ function metodoNoAdmitido(response, allow) {
   throw new ApiError('METHOD_NOT_ALLOWED');
 }
 
-/** @param {import('node:sqlite').DatabaseSync} db */
-export function createApiServer(db) {
+/**
+ * @param {import('node:sqlite').DatabaseSync} db
+ * @param {{modelo?: import('./tutor.js').ModeloTutor|null,
+ *   modeloResumen?: import('./resumen.js').ModeloResumen|null}} [opciones] Los modelos del tutor
+ *   digital (`modelo`) y del resumen semanal (`modeloResumen`). Por defecto, los de demo
+ *   (extractivos, 0 €). Pasa `null` para dejar su ruta sin modelo (`503 MODEL_NOT_DEFINED`) o el
+ *   modelo real de IA local cuando exista.
+ */
+export function createApiServer(db, { modelo, modeloResumen } = {}) {
   const accounts = createAccountsService(db);
   const storage = createStudentStorage(db);
   const attempts = createAttemptsService(db);
+  const statistics = createStatisticsService(db);
+  const summary = createSummaryService({
+    statistics,
+    modelo: modeloResumen === undefined ? crearModeloResumenDemo() : modeloResumen,
+  });
+  const tutor = createTutorService(db, modelo === undefined ? crearModeloDemo() : modelo);
 
   /**
    * @param {import('node:http').IncomingMessage} request
@@ -61,6 +82,37 @@ export function createApiServer(db) {
   async function atender(request, response) {
     const { pathname, searchParams } = new URL(request.url, 'http://localhost');
     const { method, headers } = request;
+
+    if (pathname === '/eventos') {
+      if (method !== 'POST') return metodoNoAdmitido(response, 'POST');
+      const datos = await leerJson(request, 'lote');
+      return responder(response, 200, statistics.guardarEventos(datos, headers['idempotency-key']));
+    }
+
+    if (pathname === '/estadisticas') {
+      verificarAccesoLocal(request);
+      if (method !== 'GET') return metodoNoAdmitido(response, 'GET');
+      return responder(response, 200, statistics.consultar(searchParams.get('desde')));
+    }
+
+    if (pathname === '/resumen') {
+      verificarAccesoLocal(request);
+      if (method !== 'GET') return metodoNoAdmitido(response, 'GET');
+      return responder(response, 200, await summary.generar(searchParams.get('desde')));
+    }
+
+    const recursoPanel = obtenerRecursoPanel(pathname);
+    if (recursoPanel) {
+      verificarAccesoLocal(request);
+      if (method !== 'GET') return metodoNoAdmitido(response, 'GET');
+      response.writeHead(200, {
+        'Content-Type': recursoPanel.tipo,
+        'Cache-Control': 'no-store',
+        'Content-Security-Policy': "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+        'X-Content-Type-Options': 'nosniff',
+      });
+      return response.end(recursoPanel.contenido);
+    }
 
     if (pathname === '/registro' || pathname === '/login') {
       if (method !== 'POST') return metodoNoAdmitido(response, 'POST');
@@ -102,6 +154,13 @@ export function createApiServer(db) {
         return responder(response, 201, attempts.saveAttempt(studentId, datos));
       }
       return metodoNoAdmitido(response, 'GET, POST');
+    }
+
+    if (pathname === '/tutor') {
+      const studentId = accounts.authenticate(headers.authorization);
+      if (method !== 'POST') return metodoNoAdmitido(response, 'POST');
+      const datos = await leerJson(request);
+      return responder(response, 200, await tutor.ask(studentId, datos));
     }
 
     throw new ApiError('NOT_FOUND');
