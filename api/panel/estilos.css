@@ -48,6 +48,10 @@ details { border-top: 1px solid var(--borde); margin-top: .75rem; }
 summary { color: #155c3c; cursor: pointer; font-weight: 650; padding: .65rem 0; }
 footer { margin: 1rem 0; font-size: .875rem; }
 
+.resumen { margin-top: 1rem; }
+.resumen-periodo { color: #164c32; font-weight: 650; margin-bottom: .5rem; }
+.resumen-texto { white-space: pre-wrap; line-height: 1.6; }
+
 @media (max-width: 44rem) {
   .rankings { grid-template-columns: 1fr; }
   #estado { width: 100%; margin-left: 0; }

@@ -1,6 +1,9 @@
 const desde = document.querySelector('#desde');
 const estado = document.querySelector('#estado');
 const simulacion = document.querySelector('#simulacion');
+const resumenPeriodo = document.querySelector('#resumen-periodo');
+const resumenTexto = document.querySelector('#resumen-texto');
+const resumenVacio = document.querySelector('#resumen-vacio');
 const formato = new Intl.NumberFormat('es-ES', { useGrouping: 'always' });
 const primerasFilas = 5;
 const rankings = [
@@ -14,6 +17,8 @@ const rankings = [
 }));
 let consulta;
 let ultimaRespuesta;
+let consultaResumen;
+let ultimoResumen;
 
 function crearFila(fila, etiqueta) {
   const elemento = document.createElement('li');
@@ -56,6 +61,65 @@ function mostrarEstado(mensaje) {
   if (estado.textContent !== mensaje) estado.textContent = mensaje;
 }
 
+/** @param {string} iso Fecha AAAA-MM-DD en UTC */
+function fechaLegible(iso) {
+  return new Date(`${iso}T00:00:00.000Z`).toLocaleDateString('es-ES');
+}
+
+function pintarResumen(datos) {
+  const hayTexto = typeof datos.texto === 'string' && datos.tramos.length > 0;
+  resumenVacio.hidden = hayTexto;
+  resumenPeriodo.hidden = !hayTexto;
+  resumenTexto.hidden = !hayTexto;
+  if (!hayTexto) {
+    resumenPeriodo.textContent = '';
+    resumenTexto.textContent = '';
+    return;
+  }
+  resumenPeriodo.textContent = `Periodo del ${fechaLegible(datos.periodo.desde)} al ${fechaLegible(datos.periodo.hasta)}`;
+  resumenTexto.textContent = datos.texto;
+}
+
+function borrarResumen() {
+  consultaResumen?.abort();
+  consultaResumen = undefined;
+  ultimoResumen = undefined;
+  resumenPeriodo.hidden = true;
+  resumenTexto.hidden = true;
+  resumenVacio.hidden = true;
+  resumenPeriodo.textContent = '';
+  resumenTexto.textContent = '';
+}
+
+// El resumen usa IA: se pide al cargar y al cambiar de periodo, no en el sondeo de dos segundos.
+async function actualizarResumen() {
+  if (consultaResumen) return;
+  const controlador = new AbortController();
+  consultaResumen = controlador;
+  try {
+    const parametros = new URLSearchParams();
+    if (desde.value) parametros.set('desde', desde.value);
+    const respuesta = await fetch(`/resumen?${parametros}`, { signal: controlador.signal });
+    if (!respuesta.ok) throw new Error('Consulta fallida');
+    const texto = await respuesta.text();
+    if (controlador.signal.aborted) return;
+    if (texto !== ultimoResumen) {
+      pintarResumen(JSON.parse(texto));
+      ultimoResumen = texto;
+    }
+  } catch {
+    if (consultaResumen === controlador) {
+      ultimoResumen = undefined;
+      resumenPeriodo.hidden = true;
+      resumenVacio.hidden = true;
+      resumenTexto.hidden = false;
+      resumenTexto.textContent = 'No se pudo generar el resumen. Cambia el periodo para volver a intentarlo.';
+    }
+  } finally {
+    if (consultaResumen === controlador) consultaResumen = undefined;
+  }
+}
+
 async function actualizar() {
   if (consulta) return;
   const controlador = new AbortController();
@@ -86,6 +150,7 @@ function cambiarPeriodo() {
   consulta = undefined;
   ultimaRespuesta = undefined;
   simulacion.hidden = true;
+  borrarResumen();
   for (const ranking of rankings) {
     ranking.lista.replaceChildren();
     ranking.mas.hidden = true;
@@ -93,6 +158,7 @@ function cambiarPeriodo() {
   }
   mostrarEstado('Cargando recuentos…');
   void actualizar();
+  void actualizarResumen();
 }
 
 document.querySelector('#filtros').addEventListener('submit', (evento) => evento.preventDefault());
@@ -102,4 +168,5 @@ document.querySelector('#todo').addEventListener('click', () => {
   cambiarPeriodo();
 });
 void actualizar();
+void actualizarResumen();
 setInterval(actualizar, 2000);

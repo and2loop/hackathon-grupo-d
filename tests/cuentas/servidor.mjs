@@ -11,11 +11,11 @@ import { createLessonService } from '../../src/leccion/index.js';
 import { createHttpProfileStore, createProfileService } from '../../src/perfil/index.js';
 import { createHttpAttempts } from '../../src/test/attempts.js';
 
-export async function conServidor(t) {
+export async function conServidor(t, opciones = {}) {
   const directorio = await mkdtemp(join(tmpdir(), '480-cuentas-'));
   const ruta = join(directorio, 'academia.sqlite');
   let db = abrirBaseDeDatos(ruta);
-  let server = createApiServer(db);
+  let server = createApiServer(db, opciones);
   t.after(async () => {
     db.close();
     await rm(directorio, { recursive: true, force: true });
@@ -64,7 +64,7 @@ export async function conServidor(t) {
     reopen() {
       db.close();
       db = abrirBaseDeDatos(ruta);
-      server = createApiServer(db);
+      server = createApiServer(db, opciones);
     },
   };
 }
