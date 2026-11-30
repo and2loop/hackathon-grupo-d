@@ -10,6 +10,9 @@ import { crearModeloResumenDemo } from './modelo-resumen-demo.js';
 import { createSummaryService } from './resumen.js';
 import { obtenerRecursoPanel, verificarAccesoLocal } from './panel.js';
 import { ApiError } from './errores.js';
+import { createCertificatesService } from './certificados.js';
+import { createCompanyCertificatesService } from './certificados-empresa.js';
+import { createCertificateRoutes, esRutaCertificadosAlumno } from './rutas-certificados.js';
 
 const limiteJson = 64 * 1024;
 
@@ -31,7 +34,7 @@ const rutasDeLaApp = new Set(['/eventos', '/registro', '/login', '/perfil', '/in
 
 /** @param {string} ruta */
 function esRutaDeLaApp(ruta) {
-  return rutasDeLaApp.has(ruta) || /^\/progreso\/[^/]+$/.test(ruta);
+  return rutasDeLaApp.has(ruta) || esRutaCertificadosAlumno(ruta) || /^\/progreso\/[^/]+$/.test(ruta);
 }
 
 /** @param {import('node:http').IncomingMessage} request @param {'objeto'|'lote'} [formato] */
@@ -89,6 +92,11 @@ export function createApiServer(db, { modelo, modeloResumen } = {}) {
   const accounts = createAccountsService(db);
   const storage = createStudentStorage(db);
   const attempts = createAttemptsService(db);
+  const certificates = createCertificatesService(db, { storage });
+  const company = createCompanyCertificatesService(db);
+  const atenderCertificados = createCertificateRoutes({
+    accounts, certificates, company, leerJson, responder, metodoNoAdmitido,
+  });
   const statistics = createStatisticsService(db);
   const summary = createSummaryService({
     statistics,
@@ -113,6 +121,8 @@ export function createApiServer(db, { modelo, modeloResumen } = {}) {
         return response.end();
       }
     }
+
+    if (await atenderCertificados(pathname, request, response)) return;
 
     if (pathname === '/eventos') {
       if (method !== 'POST') return metodoNoAdmitido(response, 'POST');
@@ -205,7 +215,8 @@ export function createApiServer(db, { modelo, modeloResumen } = {}) {
       request.resume();
       const fallo = error instanceof ApiError ? error : new ApiError('INTERNAL_ERROR');
       if (fallo.code === 'UNAUTHORIZED') response.setHeader('WWW-Authenticate', 'Bearer');
-      responder(response, fallo.status, { code: fallo.code, message: fallo.message });
+      if (fallo.code === 'COMPANY_RATE_LIMIT') response.setHeader('Retry-After', '60');
+      responder(response, fallo.status, { code: fallo.code, message: fallo.message, ...fallo.details });
     }
   });
 }

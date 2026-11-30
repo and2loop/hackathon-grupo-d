@@ -27,7 +27,7 @@ Pasa el mismo `studentId` opaco de la sesión a todas las operaciones. En la dem
 1. Al abrir «Perfil» desde la barra inferior, llama a `profile.getProfile(studentId)`. Vuelve a llamar al recuperar el foco tras Lección o tras guardar un ajuste. Espera a que termine el guardado antes de refrescar. Si cambia la sesión mientras hay una consulta en curso, descarta la respuesta anterior.
 2. Usa `identity.displayName`, `identity.initials` y, si está presente, `identity.joinedAt` en la cabecera. `joinedAt` es una fecha de calendario `AAAA-MM-DD`. Para «Desde septiembre», usa el mes de esa fecha sin convertirla a una hora local. Cuando falta la fecha, omite la antigüedad.
 3. Muestra `summary.courses`, `summary.completedLessons` y `summary.accuracy.percentage` directamente. Para `percentage: null`, muestra «—» y el mensaje correspondiente. Para `percentage: 0`, muestra «0 %». Los cursos terminados cuentan junto a los activos. Los segundos de vídeo y los clips quedan en sus marcadores hasta la confirmación de Lección.
-4. Presenta `sections` en el orden recibido. Usa el `id` de cada entrada para abrir el detalle. En Certificados, `available: false` indica que falta emisor. Mantén la entrada accesible para mostrar su mensaje de detalle.
+4. Presenta `sections` en el orden recibido. Usa el `id` de cada entrada para abrir el detalle. La interfaz muestra «Certificados» cuando se inyecta el proveedor. El detalle de esa sección distingue la lista vacía, el servicio no disponible y el error de consulta.
 
 ## Consultas y acciones
 
@@ -121,7 +121,7 @@ Inyéctalos junto a `courses` y `profileStore` cuando sus servicios estén dispo
 | --- | --- |
 | `identity` | `getIdentity(studentId)` resuelve `{ studentId, displayName, joinedAt? }` con el nombre autorizado y la fecha de alta si se conoce. Un resultado `null` indica que la identidad de sesión no se pudo resolver. |
 | `assessments` | `listAttempts(studentId)` devuelve filas `{ id, studentId, status, correctAnswers, evaluatedAnswers }`. Si hay dos fuentes, el adaptador agrega las listas y asigna el mismo ID estable a las copias de un mismo intento. Perfil usa la primera copia propia con `status: 'finalized'`, suma sus conteos y redondea `100 × correctas / evaluadas`. Los conteos deben ser enteros no negativos, con correctas menores o iguales a evaluadas. |
-| `certificates` | `listIssuedCertificates(studentId)` devuelve certificados ya emitidos como `{ id, studentId, title, issuedAt? }`. Completar Java actualiza las métricas de Cursos. La lista de certificados depende del emisor. |
+| `certificates` | `listIssuedCertificates(studentId)` devuelve certificados ya emitidos como `{ id, studentId, title, issuedAt? }`. En la app se monta [el adaptador de certificados](../certificados/README.md). La lista pública de Perfil conserva solo ID, título y fecha. |
 | `tutor` | Admite `deleteHistory(studentId)` cuando hay historial y un borrado disponible. Debe ser idempotente y resolver `'deleted'` tras borrar o `'empty'` si ya estaba vacío. Si el método falta, Privacidad informa de que el borrado no está disponible. |
 
 Con una cuenta de la API, monta `createHttpProfileStore(enviar)` y comparte con Test el mismo `createHttpAttempts(enviar)` como proveedor `assessments`. Usa el `nombre` de la sesión como `displayName` en `identity`. Los almacenes pueden declarar su propiedad opcional `privacy`, con la misma forma que los proveedores. Cursos traslada la información de su almacén a Perfil. [Montaje con sesión HTTP](../../api/README.md#conectar-los-almacenes-a-la-sesión)

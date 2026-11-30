@@ -47,3 +47,9 @@
   **Alternativas:** cortar los vídeos en clips mp4 con un editor; generar contenido nuevo con IA (resúmenes, vídeos sintéticos); o dejar el vídeo entero con un examen al final, como ahora.
 
   **Por qué esta:** es lo que permite el ciclo de la idea original (cada fallo lleva al segundo exacto que lo explica). No crea contenido que pueda equivocarse, no necesita almacenar ni procesar vídeo y se paga una vez por vídeo, no por alumno. Además, la IA trabaja sobre el contenido del curso y no sobre el alumno: a la IA solo le llegan las preguntas al tutor digital, sin identificar al alumno, y recuentos anónimos por tramo. Y como todo apunta a tramos, esos recuentos dicen a los tutores exactamente qué trozo de vídeo falla.
+
+## 4. Certificados y verificación por la empresa
+
+  La ampliación de 480 usa un registro de certificados en la SQLite de la API. La emisión registra la edición del curso y se basa en las confirmaciones y los aprobados guardados en el servidor. Un código aleatorio permite encontrar la ficha vigente o revocada desde el verificador web, con la sesión de Cuentas y permisos comprobados en cada consulta.
+
+  480 gestiona las altas, bajas, validación de identidades y correcciones con una herramienta interna. La empresa verifica solo mientras mantenga activo el vínculo con el empleado. El registro de certificados queda fuera de los recuentos anónimos y del tutor digital. El coste adicional de inferencia es de 0 € por alumno y mes. [Contrato y despliegue](../api/README.md#certificados-de-curso-y-verificación-empresarial)

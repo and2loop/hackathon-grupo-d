@@ -11,11 +11,12 @@
 | `src/leccion` | Pantalla Lección: ficha, vídeo, shorts, entrada al test y avanzar | [src/leccion/README.md](../src/leccion/README.md) | `tests/leccion` |
 | `src/shorts` | Pantalla Shorts: feed que se pasa deslizando, «ver en el vídeo» y «preguntar al tutor» | [src/shorts/README.md](../src/shorts/README.md) | `tests/shorts` |
 | `src/test` | Test de la lección, corrección y guardado del intento | [src/test/README.md](../src/test/README.md) | `tests/test` |
+| `src/certificados` | Lista, emisión y detalle de la credencial del alumno | [src/certificados/README.md](../src/certificados/README.md) | `tests/certificados` |
 | `src/perfil` | Pantalla Perfil: métricas, privacidad y borrado, avisos y nombre | [src/perfil/README.md](../src/perfil/README.md) | `tests/perfil` |
 | `src/tutor` | Tutor digital: historial en el móvil, pregunta a la API y borrado desde Perfil | [src/tutor/README.md](../src/tutor/README.md) | `tests/tutor` |
 | `src/analitica` | Cola anónima persistente, envío en lote y reintentos | [src/analitica/README.md](../src/analitica/README.md) | `tests/analitica` |
 | `src/repaso` | Test de repaso: genera preguntas del banco (los fallos primero) y guarda el intento | [src/repaso/README.md](../src/repaso/README.md) | `tests/repaso` |
-| `api/` | Cuentas, progreso, intentos, tutor digital, estadísticas y resumen semanal de tutores en SQLite | [api/README.md](../api/README.md) | `tests/cuentas`, `tests/analitica`, `tests/resumen` y `tests/tutor` |
+| `api/` | Cuentas, progreso, intentos, certificados, tutor digital, estadísticas y resumen semanal de tutores en SQLite | [api/README.md](../api/README.md) | `tests/cuentas`, `tests/analitica`, `tests/resumen` y `tests/tutor` |
 | `app/` | App móvil Expo (React Native + Expo Router): 8 pantallas, sesión, servicios y componentes comunes | [app/README.md](../app/README.md) | `npx expo export --platform android` |
 
 ## Montar los servicios
@@ -162,8 +163,21 @@ Usa el mismo `attempts` que Test y Perfil (`createHttpAttempts`). `count` entre 
 | `setDisplayName(studentId, name)` / `resetDisplayName(studentId)` | Cambia o restablece el nombre visible local |
 
 - **Almacenes:** `createAsyncStorageProfileStore(AsyncStorage)` y `createHttpProfileStore(enviar)`. Perfil lee la propiedad opcional `privacy` de su almacén y de Cursos. `src/almacenamiento/privacy.js` contiene las descripciones compartidas `asyncStoragePrivacy` y `academyApiPrivacy`.
-- **Certificados:** 480 no emite certificados (ronda de preguntas). La interfaz no muestra la entrada `certificates` de `sections` y no se le pasa proveedor.
+- **Certificados:** inyecta `createHttpCertificates(send)` en Perfil para mostrar la sección. `profile.getCertificates(studentId)` devuelve la lista con ID, título y día de emisión. El detalle propio se abre desde esa lista.
 - **Errores:** `ProfileError` (detalle en su README).
+
+## Certificados · `createHttpCertificates(send)`
+
+| Método | Devuelve |
+| --- | --- |
+| `listIssuedCertificates(studentId)` | Lista de certificados para Perfil. |
+| `getCertificate(studentId, id)` | Ficha privada con nombre acreditado, edición, estado y código. |
+| `obtainCertificate(studentId, courseId)` | Ficha emitida o existente, o las lecciones pendientes de acreditar. |
+
+- `createCertificatesService(db, { storage })` aplica la regla del catálogo, emite, lista y consulta credenciales. `revoke(id)` y `replace(id, nombre)` se usan desde la herramienta de 480.
+- `createCompanyRegistry(db)` registra empresas, administra vínculos y permite al emisor buscar certificados por cuenta. `createCompanyCertificatesService(db).verify(studentId, codigo)` devuelve solo la ficha para cotejo.
+- `migrarCertificados(db)` crea el registro al abrir la base. `createCertificateRoutes` integra las rutas del alumno y de empresa con la sesión de Cuentas. `accounts.login(datos, comprobarAcceso?)` comprueba el permiso empresarial antes de crear la sesión.
+- [Contrato del adaptador](../src/certificados/README.md) · [Rutas y operación interna](../api/README.md#certificados-de-curso-y-verificación-empresarial)
 
 ## Tutor · `createTutorService({ store, send })`
 

@@ -42,6 +42,12 @@ const SENCILLO = {
     que: 'Qué opción elegiste en cada pregunta y si acertaste.',
     paraQue: 'Para calcular tu % de aciertos y preparar tu repaso con lo que fallaste.',
   },
+  certificates: {
+    icono: 'trophy',
+    titulo: 'Tus certificados',
+    que: 'Tu nombre acreditado, el curso, el emisor, la fecha de emisión, el estado y el código.',
+    paraQue: 'Para acreditar que has terminado un curso. Con el código, el administrador ve el emisor, tu nombre acreditado, el curso, la fecha y el estado.',
+  },
   tutor: {
     icono: 'chat',
     titulo: 'Tu chat con el tutor digital',
@@ -67,7 +73,7 @@ const DESCRIPCION_ALCANCE = {
   profile: 'Borra lo que has elegido en Perfil, como los avisos. Vuelven a quedar desactivados.',
   tutor: 'Borra la conversación con el tutor digital guardada en este móvil.',
 };
-const SE_CONSERVA = 'No se borran tu cuenta, tu progreso ni tus respuestas en los tests.';
+const SE_CONSERVA = 'Se conservan tu cuenta, tu progreso, tus respuestas en los tests y tus certificados.';
 
 const ETIQUETA_RESULTADO = {
   deleted: { texto: 'Borrado', tono: 'verde', icono: 'check' },
@@ -189,7 +195,7 @@ export default function Privacidad() {
         const texto = SENCILLO[fila.id];
         const borrarTexto = fila.id === 'profile' || fila.id === 'tutor'
           ? (sePuedeBorrar(fila.id) ? 'Sí, más abajo.' : fila.deletion)
-          : 'Desde la app, no.';
+          : fila.id === 'certificates' ? fila.deletion : 'Desde la app, no.';
         return (
           <FichaDato
             key={fila.id}

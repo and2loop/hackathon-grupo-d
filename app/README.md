@@ -142,3 +142,7 @@ export default function Leccion() {
 - `npx expo export --platform android --output-dir /tmp/export` tiene que empaquetar sin errores.
 - `npx expo start --web` abre la app en el navegador. Sirve para capturas, pero el vídeo de YouTube se ve mejor en el móvil.
 - La prueba buena es en el móvil con Expo Go. Para el «hecho», sigue [CONTRIBUTING.md](../CONTRIBUTING.md).
+
+## Certificados
+
+Abre **Perfil → Certificados**. Los cursos terminados permiten solicitar una credencial y muestran las lecciones pendientes de acreditar si faltan pruebas. El detalle permite compartir el código con un administrador autorizado de la empresa. El curso terminado también ofrece acceso desde su temario. [Recorrido en Expo Go y verificador](../api/README.md#despliegue-y-recorrido)

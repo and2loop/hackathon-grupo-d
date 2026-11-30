@@ -245,7 +245,8 @@ export function createProfileService({ courses, profileStore, identity, assessme
         return items.length > 0
           ? { status: 'available', items, message: null }
           : { status: 'empty', items, message: noCertificates };
-      } catch {
+      } catch (error) {
+        if (error?.code === 'CERTIFICATES_UNAVAILABLE') return { status: 'unavailable', items: [], message: error.message };
         return { status: 'error', items: [], code: 'CERTIFICATES_ERROR', message: errorMessages.CERTIFICATES_ERROR };
       }
     },
