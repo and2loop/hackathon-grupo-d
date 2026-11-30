@@ -1,17 +1,14 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { colores, letra, medidas, sombras } from '../../tema.js';
 import { Icono } from '../Icono.js';
+import { Aparecer, Pulsable } from '../movimiento.js';
+import { BarraProgreso as Barra } from '../Piezas.js';
 
 const LETRAS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
-/** Barra fina de avance del test. @param {{hechas: number, total: number}} props */
+/** Barra fina de avance del test (crece con animación). @param {{hechas: number, total: number}} props */
 export function BarraProgreso({ hechas, total }) {
-  const ancho = total > 0 ? `${Math.round((hechas / total) * 100)}%` : '0%';
-  return (
-    <View style={estilos.barra} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: total, now: hechas }}>
-      <View style={[estilos.relleno, { width: ancho }]} />
-    </View>
-  );
+  return <Barra valor={total > 0 ? hechas / total : 0} alto={6} />;
 }
 
 /**
@@ -22,8 +19,9 @@ export function BarraProgreso({ hechas, total }) {
  *   onElegir: (indice: number) => void, ocupado?: boolean}} props
  */
 export function TarjetaPregunta({ numero, total, pregunta, correccion, onElegir, ocupado = false }) {
+  // Cada pregunta nueva entra con un desplazamiento corto desde la derecha.
   return (
-    <View style={[estilos.tarjeta, sombras.tarjeta]}>
+    <Aparecer clave={pregunta.id} desde="derecha" style={[estilos.tarjeta, sombras.tarjeta]}>
       <Text style={estilos.numero}>Pregunta {numero} de {total}</Text>
       <Text style={estilos.enunciado} accessibilityRole="header">{pregunta.prompt}</Text>
       <View style={{ gap: 10 }}>
@@ -31,19 +29,16 @@ export function TarjetaPregunta({ numero, total, pregunta, correccion, onElegir,
           const esCorrecta = correccion && i === correccion.correctOptionIndex;
           const esFallo = correccion && !correccion.correct && i === correccion.optionIndex;
           return (
-            <Pressable
+            <Pulsable
               key={i}
               accessibilityRole="button"
               accessibilityLabel={`Opción ${LETRAS[i]}: ${opcion}${esCorrecta ? '. Correcta' : ''}${esFallo ? '. Tu respuesta, incorrecta' : ''}`}
               accessibilityState={{ disabled: Boolean(correccion) || ocupado, selected: correccion?.optionIndex === i }}
               disabled={Boolean(correccion) || ocupado}
               onPress={() => onElegir(i)}
-              style={({ pressed }) => [
-                estilos.opcion,
-                esCorrecta && estilos.correcta,
-                esFallo && estilos.fallo,
-                pressed && !correccion && { opacity: 0.78, transform: [{ scale: 0.99 }] },
-              ]}
+              haptica={false}
+              escala={0.98}
+              style={[estilos.opcion, esCorrecta && estilos.correcta, esFallo && estilos.fallo]}
             >
               <View style={[estilos.letraCaja, esCorrecta && estilos.letraCajaCorrecta, esFallo && estilos.letraCajaFallo]}>
                 {esCorrecta ? (
@@ -57,17 +52,15 @@ export function TarjetaPregunta({ numero, total, pregunta, correccion, onElegir,
               <Text style={[estilos.textoOpcion, esCorrecta && { color: colores.sobrePrimario, fontWeight: '700' }]}>
                 {opcion}
               </Text>
-            </Pressable>
+            </Pulsable>
           );
         })}
       </View>
-    </View>
+    </Aparecer>
   );
 }
 
 const estilos = StyleSheet.create({
-  barra: { height: 6, borderRadius: 3, backgroundColor: colores.linea, overflow: 'hidden' },
-  relleno: { height: 6, borderRadius: 3, backgroundColor: colores.primario },
   tarjeta: { backgroundColor: colores.superficie, borderRadius: medidas.radio, padding: 18, gap: 10 },
   numero: { ...letra.pequena, fontWeight: '600', color: colores.textoSuave },
   enunciado: { fontSize: 20, fontWeight: '700', color: colores.texto, lineHeight: 25, marginBottom: 4, letterSpacing: -0.2 },

@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { vibrar } from '../haptica.js';
 import { colores, letra, medidas, sombras } from '../tema.js';
 import { Icono } from './Icono.js';
 
@@ -86,7 +87,7 @@ export function Fila({
   return (
     <Pressable
       accessibilityRole="button"
-      onPress={onPress}
+      onPress={() => { vibrar('toque'); onPress(); }}
       style={({ pressed }) => pressed && { backgroundColor: 'rgba(17,17,20,0.04)' }}
     >
       {contenido}

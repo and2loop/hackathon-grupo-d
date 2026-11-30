@@ -1,9 +1,12 @@
-import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Boton } from '../../componentes/Boton.js';
 import { Cargando, ErrorConReintento } from '../../componentes/Estados.js';
 import { Baldosa, Fila, Grupo } from '../../componentes/Lista.js';
+import { Icono } from '../../componentes/Icono.js';
+import { animarLayout, NATIVO } from '../../componentes/movimiento.js';
 import { Etiqueta } from '../../componentes/Piezas.js';
+import { vibrar } from '../../haptica.js';
 import { Confirmacion, Nota } from '../../componentes/perfil/Piezas.js';
 import { Subpantalla } from '../../componentes/perfil/Subpantalla.js';
 import { useCarga } from '../../componentes/useCarga.js';
@@ -85,24 +88,53 @@ function quien(recipients) {
   return recipients.map((r) => r.replace(/^API de 480 Academy/, 'El servidor de 480 Academy')).join('\n');
 }
 
+/**
+ * Ficha plegable de un dato: título y una línea con qué se guarda; al tocarla, el detalle
+ * (para qué, dónde, quién lo recibe y si se puede borrar). Toda la información sigue ahí,
+ * pero la pantalla ya no es un muro de texto.
+ */
 function FichaDato({ icono, titulo, que, paraQue, dondeTexto, quienTexto, borrar }) {
+  const [abierta, setAbierta] = useState(false);
+  const giro = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(giro, { toValue: abierta ? 1 : 0, duration: 220, useNativeDriver: NATIVO }).start();
+  }, [abierta, giro]);
+  const rotate = giro.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] });
+
   return (
-    <View style={[estilos.ficha, sombras.tarjeta]}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ expanded: abierta }}
+      accessibilityLabel={`${titulo}. ${abierta ? 'Ocultar' : 'Ver'} detalles`}
+      onPress={() => {
+        vibrar('seleccion');
+        animarLayout();
+        setAbierta((a) => !a);
+      }}
+      style={({ pressed }) => [estilos.ficha, sombras.tarjeta, pressed && { backgroundColor: '#FBFBFD' }]}
+    >
       <View style={estilos.fichaCabecera}>
         <Baldosa icono={icono} tono="suave" tamano={34} />
-        <Text style={estilos.fichaTitulo}>{titulo}</Text>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={estilos.fichaTitulo}>{titulo}</Text>
+          <Text style={estilos.resumen} numberOfLines={abierta ? undefined : 1}>{que}</Text>
+        </View>
+        <Animated.View style={{ transform: [{ rotate }] }}>
+          <Icono nombre="chevDown" tamano={18} color={colores.textoTenue} grosor={2.2} />
+        </Animated.View>
       </View>
-      <Text style={estilos.cuerpo}>{que}</Text>
-      <View style={estilos.metadatos}>
-        {[['Para qué', paraQue], ['Dónde se guarda', dondeTexto], ['Quién lo recibe', quienTexto], ['¿Lo puedo borrar?', borrar]]
-          .map(([etiqueta, valor]) => (
-            <View key={etiqueta} style={{ gap: 1 }}>
-              <Text style={estilos.etiqueta}>{etiqueta}</Text>
-              <Text style={estilos.valor}>{valor}</Text>
-            </View>
-          ))}
-      </View>
-    </View>
+      {abierta ? (
+        <View style={estilos.metadatos}>
+          {[['Para qué', paraQue], ['Dónde se guarda', dondeTexto], ['Quién lo recibe', quienTexto], ['¿Lo puedo borrar?', borrar]]
+            .map(([etiqueta, valor]) => (
+              <View key={etiqueta} style={{ gap: 1 }}>
+                <Text style={estilos.etiqueta}>{etiqueta}</Text>
+                <Text style={estilos.valor}>{valor}</Text>
+              </View>
+            ))}
+        </View>
+      ) : null}
+    </Pressable>
   );
 }
 
@@ -150,7 +182,7 @@ export default function Privacidad() {
   return (
     <Subpantalla titulo="Mis datos">
       <Text style={estilos.intro}>
-        Aquí ves qué datos guarda la app sobre ti, para qué sirven y quién los recibe. Algunos los puedes borrar al final.
+        Qué datos guarda la app sobre ti. Toca cada uno para ver para qué sirve y quién lo recibe. Algunos los puedes borrar al final.
       </Text>
 
       {filas.map((fila) => {
@@ -271,13 +303,15 @@ const estilos = StyleSheet.create({
   ficha: {
     backgroundColor: colores.superficie,
     borderRadius: medidas.radio,
-    padding: 16,
-    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 12,
   },
-  fichaCabecera: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  fichaTitulo: { flex: 1, fontSize: 17, fontWeight: '700', color: colores.texto },
+  fichaCabecera: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  fichaTitulo: { fontSize: 16, lineHeight: 21, fontWeight: '700', color: colores.texto },
+  resumen: { fontSize: 14, lineHeight: 19, color: colores.textoSuave },
   cuerpo: { ...letra.cuerpo, color: colores.texto, lineHeight: 21 },
-  metadatos: { gap: 8, paddingTop: 6, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colores.linea },
+  metadatos: { gap: 8, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colores.linea },
   etiqueta: { fontSize: 11, fontWeight: '700', color: colores.textoTenue, textTransform: 'uppercase', letterSpacing: 0.4 },
   valor: { fontSize: 14, color: colores.textoSuave, lineHeight: 20 },
   bloque: { padding: 16, gap: 10 },

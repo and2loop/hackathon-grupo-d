@@ -71,8 +71,8 @@ export default function Inicio() {
 
   if (!datos) {
     return (
-      <Pantalla titulo={saludo}>
-        {cargando ? <Cargando /> : <ErrorConReintento error={error} onReintentar={recargar} />}
+      <Pantalla titulo={saludo} onRefrescar={recargar} cargando={cargando}>
+        {cargando ? <Cargando forma="inicio" /> : <ErrorConReintento error={error} onReintentar={recargar} />}
       </Pantalla>
     );
   }
@@ -139,6 +139,8 @@ export default function Inicio() {
     <Pantalla
       titulo={saludo}
       subtitulo={!continuation && destacado ? 'Empieza tu primer curso en un toque.' : undefined}
+      onRefrescar={recargar}
+      cargando={cargando}
     >
       {principal}
       {errorAccion ? (

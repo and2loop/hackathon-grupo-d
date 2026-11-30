@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LIMITE_MENSAJES_DIA, LIMITE_PREGUNTA } from '../../../../src/tutor/index.js';
 import { COURSE_ID, course, findLesson, secondsToMMSS } from '../../catalogo.js';
@@ -8,15 +8,59 @@ import { irALeccion } from '../../navegacion.js';
 import { useSesion } from '../../sesion.js';
 import { colores, letra, medidas, sombras } from '../../tema.js';
 import { Cargando, ErrorConReintento } from '../Estados.js';
+import { vibrar } from '../../haptica.js';
 import { Icono } from '../Icono.js';
 import { useEspacioIsla, useTecladoAbierto } from '../Isla.js';
+import { Aparecer, NATIVO, Pulsable } from '../movimiento.js';
 import { useCarga } from '../useCarga.js';
 import { tramoDe } from '../repaso/util.js';
 
-/** Aviso de privacidad (SPEC §6). Texto elegido por Andrés. */
-const AVISO = 'El tutor digital no sabe quién eres.';
-
 const PRIMERA_LECCION = course.modules[0].lessons[0].id;
+
+/**
+ * Hasta 3 preguntas de ejemplo para el chat vacío, sacadas de los apartados de la lección.
+ * Se saltan los ejemplos y ejercicios: preguntar por un concepto da mejores respuestas.
+ * @param {string|null} lessonId
+ * @returns {string[]}
+ */
+export function sugerencias(lessonId) {
+  const leccion = lessonId ? findLesson(lessonId) : null;
+  if (!leccion) return [];
+  const apartados = leccion.sections
+    .map((apartado) => apartado.title)
+    .filter((titulo) => !/^(ejemplo|ejercicio)/i.test(titulo));
+  return apartados.slice(0, 3).map((titulo) => `Explícame «${titulo}»`);
+}
+
+/** Tres puntos que laten mientras el tutor busca la respuesta. */
+function PuntosEscribiendo() {
+  const valores = useRef([0, 1, 2].map(() => new Animated.Value(0.3))).current;
+  useEffect(() => {
+    const animaciones = valores.map((valor, i) => Animated.loop(
+      Animated.sequence([
+        Animated.delay(i * 160),
+        Animated.timing(valor, { toValue: 1, duration: 320, easing: Easing.out(Easing.quad), useNativeDriver: NATIVO }),
+        Animated.timing(valor, { toValue: 0.3, duration: 320, easing: Easing.in(Easing.quad), useNativeDriver: NATIVO }),
+        Animated.delay((2 - i) * 160),
+      ]),
+    ));
+    animaciones.forEach((a) => a.start());
+    return () => animaciones.forEach((a) => a.stop());
+  }, [valores]);
+  return (
+    <View style={estilos.puntos} accessible accessibilityLabel="El tutor está buscando la respuesta">
+      {valores.map((valor, i) => (
+        <Animated.View
+          key={i}
+          style={[estilos.punto, {
+            opacity: valor,
+            transform: [{ translateY: valor.interpolate({ inputRange: [0.3, 1], outputRange: [0, -3] }) }],
+          }]}
+        />
+      ))}
+    </View>
+  );
+}
 
 /** Iniciales del nombre visible, para el círculo de «Tú». */
 function iniciales(nombre) {
@@ -81,7 +125,7 @@ export function Chat({ lessonId: lessonIdPedido, segmentId, activo = true }) {
   }, [activo, pendiente, inicio.datos, servicios, studentId]);
   useFocusEffect(releer);
 
-  if (inicio.cargando && !inicio.datos) return <Cargando texto="Abriendo el tutor…" />;
+  if (inicio.cargando && !inicio.datos) return <View style={{ paddingHorizontal: medidas.hueco }}><Cargando forma="chat" texto="Abriendo el tutor…" /></View>;
   if (inicio.error) return <ErrorConReintento error={inicio.error} onReintentar={inicio.recargar} />;
 
   const datosLeccion = leccion ? findLesson(leccion) : null;
@@ -93,9 +137,10 @@ export function Chat({ lessonId: lessonIdPedido, segmentId, activo = true }) {
   const puedeEnviar = largo > 0 && !demasiadoLarga && !pendiente && !sinCuota;
   const margenAbajo = teclado ? 8 : (isla > 0 ? isla + 10 : Math.max(insets.bottom, 12) + 8);
 
-  async function enviar() {
-    const pregunta = texto.trim();
-    if (!pregunta || pendiente || demasiadoLarga) return;
+  async function enviar(propuesta) {
+    const pregunta = (typeof propuesta === 'string' ? propuesta : texto).trim();
+    if (!pregunta || pendiente || pregunta.length > LIMITE_PREGUNTA || sinCuota) return;
+    vibrar('toque');
     setPendiente(pregunta);
     setTexto('');
     setError(null);
@@ -104,6 +149,7 @@ export function Chat({ lessonId: lessonIdPedido, segmentId, activo = true }) {
       setMensajes(respuesta.messages);
       setUso(respuesta.usage);
     } catch (fallo) {
+      vibrar('error');
       setError(fallo);
       setTexto(pregunta);
       if (fallo?.code === 'TUTOR_LIMIT') setUso({ used: LIMITE_MENSAJES_DIA, limit: LIMITE_MENSAJES_DIA, remaining: 0 });
@@ -123,11 +169,12 @@ export function Chat({ lessonId: lessonIdPedido, segmentId, activo = true }) {
 
   return (
     <View style={{ flex: 1 }}>
-      <Pressable
+      <Pulsable
         accessibilityRole="button"
         accessibilityLabel={`Lección del tutor: ${leccion} ${datosLeccion?.title ?? ''}. Cambiar`}
         onPress={() => setEligiendo(true)}
-        style={({ pressed }) => [estilos.contexto, sombras.tarjeta, pressed && { opacity: 0.8 }]}
+        escala={0.98}
+        style={[estilos.contexto, sombras.tarjeta]}
       >
         <View style={estilos.avatarTutor}><Text style={estilos.avatarTutorTexto}>T</Text></View>
         <View style={{ flex: 1, gap: 1 }}>
@@ -142,7 +189,7 @@ export function Chat({ lessonId: lessonIdPedido, segmentId, activo = true }) {
           <Text style={estilos.cambiar}>Cambiar</Text>
           <Icono nombre="chevDown" tamano={15} color={colores.primarioTexto} grosor={2.3} />
         </View>
-      </Pressable>
+      </Pulsable>
 
       <ScrollView
         ref={desplazable}
@@ -150,7 +197,10 @@ export function Chat({ lessonId: lessonIdPedido, segmentId, activo = true }) {
         contentContainerStyle={estilos.lista}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        onContentSizeChange={() => desplazable.current?.scrollToEnd({ animated: true })}
+        // Con conversación, baja al último mensaje; vacío, se queda arriba (las sugerencias se ven enteras).
+        onContentSizeChange={() => {
+          if (mensajes.length > 0 || pendiente) desplazable.current?.scrollToEnd({ animated: true });
+        }}
       >
         {mensajes.length === 0 && !pendiente ? (
           <View style={[estilos.vacio, sombras.tarjeta]}>
@@ -158,13 +208,32 @@ export function Chat({ lessonId: lessonIdPedido, segmentId, activo = true }) {
               <Icono nombre="chat" tamano={24} color={colores.primarioTexto} grosor={2} />
             </View>
             <Text style={estilos.vacioTitulo}>Pregunta lo que no te haya quedado claro</Text>
-            <Text style={estilos.vacioTexto}>
-              El tutor te contesta con el trozo exacto del vídeo que lo explica, para que puedas verlo al momento.
-            </Text>
+            <Text style={estilos.vacioTexto}>Te contesta con el trozo del vídeo que lo explica.</Text>
+            {sugerencias(leccion).length > 0 ? (
+              <View style={estilos.sugerencias}>
+                <Text style={estilos.sugerenciasTitulo}>Prueba con:</Text>
+                {sugerencias(leccion).map((propuesta) => (
+                  <Pulsable
+                    key={propuesta}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Preguntar: ${propuesta}`}
+                    onPress={() => enviar(propuesta)}
+                    haptica={false}
+                    disabled={sinCuota}
+                    escala={0.97}
+                    style={estilos.sugerencia}
+                  >
+                    <Icono nombre="spark" tamano={15} color={colores.primarioTexto} grosor={2.2} />
+                    <Text style={estilos.sugerenciaTexto} numberOfLines={2}>{propuesta}</Text>
+                  </Pulsable>
+                ))}
+              </View>
+            ) : null}
           </View>
         ) : null}
         {mensajes.map((mensaje, i) => (
-          <Mensaje
+          <MensajeAnimado
+            animar={i === mensajes.length - 1}
             key={i}
             mensaje={mensaje}
             inicialesAlumno={iniciales(sesion?.nombre)}
@@ -174,8 +243,8 @@ export function Chat({ lessonId: lessonIdPedido, segmentId, activo = true }) {
         ))}
         {pendiente ? (
           <>
-            <Mensaje mensaje={{ role: 'user', text: pendiente }} inicialesAlumno={iniciales(sesion?.nombre)} />
-            <Mensaje mensaje={{ role: 'assistant', text: 'Buscando en la lección…' }} escribiendo ultimo />
+            <MensajeAnimado animar mensaje={{ role: 'user', text: pendiente }} inicialesAlumno={iniciales(sesion?.nombre)} />
+            <MensajeAnimado animar mensaje={{ role: 'assistant', text: '' }} escribiendo ultimo />
           </>
         ) : null}
       </ScrollView>
@@ -183,13 +252,9 @@ export function Chat({ lessonId: lessonIdPedido, segmentId, activo = true }) {
       <View style={[estilos.pie, { paddingBottom: margenAbajo }]}>
         {error ? <Text style={estilos.error} accessibilityLiveRegion="polite">{mensajeDeError(error)}</Text> : null}
 
-        <View style={estilos.notaFila}>
-          <Icono nombre="shield" tamano={13} color={colores.primarioTexto} grosor={2.1} />
-          <Text style={estilos.nota}>
-            {AVISO}{' '}
-            {uso ? `Te quedan ${uso.remaining} hoy.` : `Hasta ${LIMITE_MENSAJES_DIA} al día.`}
-          </Text>
-        </View>
+        <Text style={estilos.nota}>
+          {uso ? `Te quedan ${uso.remaining} preguntas hoy.` : `Hasta ${LIMITE_MENSAJES_DIA} preguntas al día.`}
+        </Text>
 
         <View style={[estilos.barra, sombras.tarjeta]}>
           <TextInput
@@ -204,19 +269,18 @@ export function Chat({ lessonId: lessonIdPedido, segmentId, activo = true }) {
             maxLength={LIMITE_PREGUNTA + 50}
             accessibilityLabel="Tu pregunta al tutor"
           />
-          <Pressable
+          <Pulsable
             accessibilityRole="button"
             accessibilityLabel="Enviar"
             disabled={!puedeEnviar}
             onPress={enviar}
-            style={({ pressed }) => [
-              estilos.enviar,
-              !puedeEnviar && { opacity: 0.35 },
-              pressed && { opacity: 0.8, transform: [{ scale: 0.94 }] },
-            ]}
+            haptica={false}
+            escala={0.88}
+            hitSlop={4}
+            style={[estilos.enviar, !puedeEnviar && { opacity: 0.35 }]}
           >
             <Icono nombre="send" tamano={18} color={colores.sobrePrimario} grosor={2.1} />
-          </Pressable>
+          </Pulsable>
         </View>
         {largo > LIMITE_PREGUNTA - 100 ? (
           <Text style={[estilos.contador, demasiadoLarga && { color: colores.error }]}>
@@ -235,6 +299,12 @@ export function Chat({ lessonId: lessonIdPedido, segmentId, activo = true }) {
   );
 }
 
+/** Mensaje que entra con un fundido corto (solo los nuevos, no todo el historial). */
+function MensajeAnimado({ animar = false, ...props }) {
+  if (!animar) return <Mensaje {...props} />;
+  return <Aparecer><Mensaje {...props} /></Aparecer>;
+}
+
 /** Una fila de la conversación (mockup 7, layout 3 · Conversación): círculo, «Tutor» o «Tú», texto y citas. */
 function Mensaje({ mensaje, inicialesAlumno, onCita, escribiendo = false, ultimo = false }) {
   const esTutor = mensaje.role === 'assistant';
@@ -247,21 +317,20 @@ function Mensaje({ mensaje, inicialesAlumno, onCita, escribiendo = false, ultimo
       </View>
       <View style={{ flex: 1, gap: 4 }}>
         <Text style={estilos.autor}>{esTutor ? 'Tutor' : 'Tú'}</Text>
-        <Text style={[estilos.texto, escribiendo && { color: colores.textoSuave, fontStyle: 'italic' }]}>
-          {mensaje.text}
-        </Text>
+        {escribiendo ? <PuntosEscribiendo /> : <Text style={estilos.texto}>{mensaje.text}</Text>}
         {esTutor && mensaje.citations?.length ? (
           <View style={estilos.citas}>
             {mensaje.citations.map((cita) => (
-              <Pressable
+              <Pulsable
                 key={`${cita.segmentId}-${cita.seconds}`}
                 accessibilityRole="button"
                 onPress={() => onCita?.(cita)}
-                style={({ pressed }) => [estilos.cita, sombras.tarjeta, pressed && { opacity: 0.75 }]}
+                escala={0.95}
+                style={[estilos.cita, sombras.tarjeta]}
               >
                 <Icono nombre="play" tamano={13} color={colores.primarioTexto} />
                 <Text style={estilos.citaTexto}>{cita.label} en el vídeo</Text>
-              </Pressable>
+              </Pulsable>
             ))}
           </View>
         ) : null}
@@ -397,8 +466,22 @@ const estilos = StyleSheet.create({
   citaTexto: { fontSize: 13, fontWeight: '700', color: colores.texto, fontVariant: ['tabular-nums'] },
   pie: { paddingHorizontal: medidas.hueco, paddingTop: 4, gap: 6 },
   error: { ...letra.pequena, fontWeight: '600', color: colores.error, textAlign: 'center' },
-  notaFila: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  nota: { fontSize: 12, color: colores.textoSuave, textAlign: 'center' },
+  nota: { fontSize: 12, lineHeight: 16, color: colores.textoSuave, textAlign: 'center' },
+  puntos: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 22 },
+  punto: { width: 8, height: 8, borderRadius: 4, backgroundColor: colores.textoTenue },
+  sugerencias: { alignSelf: 'stretch', gap: 8, marginTop: 8 },
+  sugerenciasTitulo: { fontSize: 12, lineHeight: 16, fontWeight: '700', color: colores.textoTenue, textTransform: 'uppercase', letterSpacing: 0.4 },
+  sugerencia: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 46,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 14,
+    backgroundColor: colores.primarioSuave,
+  },
+  sugerenciaTexto: { flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '600', color: colores.texto },
   barra: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -1,8 +1,11 @@
 import { Redirect, Stack, useSegments } from 'expo-router';
+import * as ScreenOrientation from 'expo-screen-orientation';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { Platform } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Cabecera } from '../componentes/Cabecera.js';
-import { Cargando } from '../componentes/Estados.js';
+import { Girando } from '../componentes/Estados.js';
 import { SesionProvider, useSesion } from '../sesion.js';
 import { colores } from '../tema.js';
 
@@ -22,7 +25,7 @@ function CabeceraPila({ navigation, back, options }) {
 function Rutas() {
   const { cargando, sesion } = useSesion();
   const segmentos = useSegments();
-  if (cargando) return <Cargando />;
+  if (cargando) return <Girando />;
   const enEntrar = segmentos[0] === 'entrar';
   if (!sesion && !enEntrar) return <Redirect href="/entrar" />;
   if (sesion && enEntrar) return <Redirect href="/" />;
@@ -46,6 +49,12 @@ function Rutas() {
 }
 
 export default function RootLayout() {
+  // La app va en vertical; solo el vídeo en pantalla completa gira a horizontal (VideoYouTube.js).
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
+  }, []);
+
   return (
     <SafeAreaProvider>
       <SesionProvider>

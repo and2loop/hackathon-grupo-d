@@ -1,9 +1,58 @@
+import * as ScreenOrientation from 'expo-screen-orientation';
+import { StatusBar } from 'expo-status-bar';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import YoutubePlayer from 'react-native-youtube-iframe';
 import { colores } from '../tema.js';
-import { BarraVideo } from './BarraVideo.js';
+import { ALTO_BARRA, BarraVideo } from './BarraVideo.js';
 import { Icono } from './Icono.js';
+import { useVolumen } from './volumen.js';
+
+/** Gira la pantalla sin romper nada si el móvil no lo permite. */
+function girar(orientacion) {
+  ScreenOrientation.lockAsync(orientacion).catch(() => {});
+}
+
+/**
+ * Pantalla completa en horizontal: un segundo reproductor en un `Modal` que empieza donde iba el
+ * de la lección. Al salir, devuelve el segundo exacto y lo ya visto, y la pantalla vuelve a vertical.
+ */
+function PantallaCompleta({ props, inicio, maximo, onSalir }) {
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const video = useRef(null);
+
+  useEffect(() => {
+    girar(ScreenOrientation.OrientationLock.LANDSCAPE);
+    return () => girar(ScreenOrientation.OrientationLock.PORTRAIT_UP);
+  }, []);
+
+  async function salir() {
+    const segundos = await video.current?.tiempo?.().catch?.(() => null);
+    onSalir(typeof segundos === 'number' ? segundos : inicio, video.current?.maximo?.() ?? maximo);
+  }
+
+  const ancho = width - insets.left - insets.right;
+  const alto = height - ALTO_BARRA;
+  return (
+    <Modal visible animationType="fade" supportedOrientations={['landscape', 'portrait']} onRequestClose={salir} statusBarTranslucent>
+      <StatusBar hidden />
+      <View style={[estilos.completa, { paddingLeft: insets.left, paddingRight: insets.right }]}>
+        <VideoYouTube
+          {...props}
+          ref={video}
+          inicio={inicio}
+          maximoInicial={maximo}
+          alto={alto}
+          ancho={ancho}
+          completa
+          onPantallaCompleta={salir}
+        />
+      </View>
+    </Modal>
+  );
+}
 
 /**
  * Reproductor de YouTube que empieza en un segundo concreto (y, si se pide, para en otro).
@@ -19,23 +68,36 @@ import { Icono } from './Icono.js';
  * - `onFin()`: al terminar el vídeo (o al llegar a `fin`)
  * - `onEstado(estado)`: 'playing', 'paused', 'ended', 'buffering'…
  * - `alto?`: por defecto, 16:9 del ancho de la pantalla
+ * - `pantallaCompleta?`: muestra el botón ⤢ (Lección). En Shorts no hace falta.
+ *
+ * El volumen es común a todos los vídeos (`useVolumen`).
  *
  * Con `ref`: `ref.current.irA(segundos)` y `await ref.current.tiempo()`.
  */
-export const VideoYouTube = forwardRef(function VideoYouTube(
-  { youtubeId, inicio = 0, fin, duracion, reproducir = false, onAlternar, onTiempo, onFin, onEstado, alto },
-  ref,
-) {
+export const VideoYouTube = forwardRef(function VideoYouTube(propsVideo, ref) {
+  const {
+    youtubeId, inicio: inicioPedido = 0, fin, duracion, reproducir = false, onAlternar, onTiempo, onFin, onEstado, alto,
+    pantallaCompleta = false,
+    // Solo los usa el reproductor de pantalla completa.
+    completa = false, ancho, maximoInicial, onPantallaCompleta,
+  } = propsVideo;
   const reproductor = useRef(null);
   const { width } = useWindowDimensions();
   const altura = alto ?? Math.round((width * 9) / 16);
+  const [{ volumen, silencio }, cambiarVolumen] = useVolumen();
+  /** Al volver de pantalla completa, el reproductor se vuelve a montar en el segundo al que se llegó. */
+  const [vuelta, setVuelta] = useState(null);
+  const [enCompleta, setEnCompleta] = useState(false);
+  const inicio = vuelta?.segundos ?? inicioPedido;
 
   const esClip = fin !== undefined;
   const rangoInicio = esClip ? inicio : 0;
   const [duracionReal, setDuracionReal] = useState(duracion ?? (esClip ? fin : 0));
   const [reproduciendo, setReproduciendo] = useState(false);
   const [actual, setActual] = useState(inicio);
-  const [maximo, setMaximo] = useState(inicio);
+  const [maximo, setMaximo] = useState(Math.max(inicio, maximoInicial ?? 0));
+  const maximoRef = useRef(maximo);
+  maximoRef.current = maximo;
 
   const finEnviado = useRef(false);
   const ultimoGuardado = useRef(0);
@@ -46,10 +108,12 @@ export const VideoYouTube = forwardRef(function VideoYouTube(
   useEffect(() => {
     finEnviado.current = false;
     ultimoGuardado.current = 0;
-    setActual(inicio);
-    setMaximo(inicio);
+    setVuelta(null);
+    setActual(inicioPedido);
+    setMaximo(Math.max(inicioPedido, maximoInicial ?? 0));
     setDuracionReal(duracion ?? (esClip ? fin : 0));
-  }, [youtubeId, inicio, fin, duracion, esClip]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [youtubeId, inicioPedido, fin, duracion, esClip]);
 
   const buscarA = useCallback((segundos, actualizarTope = false) => {
     const destino = Math.max(rangoInicio, segundos);
@@ -62,7 +126,16 @@ export const VideoYouTube = forwardRef(function VideoYouTube(
   useImperativeHandle(ref, () => ({
     irA: (segundos) => buscarA(segundos, true),
     tiempo: async () => (await reproductor.current?.getCurrentTime()) ?? actualRef.current,
+    maximo: () => maximoRef.current,
   }), [buscarA]);
+
+  /** Vuelve de pantalla completa: sigue en el segundo al que se llegó, con lo ya visto. */
+  const alSalirDeCompleta = useCallback((segundos, maximoVisto) => {
+    setEnCompleta(false);
+    setActual(segundos);
+    setMaximo((m) => Math.max(m, maximoVisto ?? 0, segundos));
+    setVuelta((previa) => ({ segundos, n: (previa?.n ?? 0) + 1 }));
+  }, []);
 
   // Sondeo suave (500 ms) para nuestra barra y detección fiable de `fin`; `onTiempo` sigue cada 5 s.
   useEffect(() => {
@@ -110,13 +183,24 @@ export const VideoYouTube = forwardRef(function VideoYouTube(
 
   return (
     <View style={estilos.contenedor}>
-      <View style={[estilos.marco, { height: altura }]}>
+      <View style={[estilos.marco, { height: altura }, ancho ? { width: ancho } : null]}>
+        {enCompleta ? (
+          // Mientras se ve en pantalla completa, este reproductor se desmonta: así no suenan dos.
+          <View style={[StyleSheet.absoluteFill, estilos.avisoCompleta]}>
+            <Icono nombre="expand" tamano={22} color="rgba(255,255,255,0.7)" />
+            <Text style={estilos.avisoCompletaTexto}>Viendo en pantalla completa</Text>
+          </View>
+        ) : (
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           <YoutubePlayer
+            key={vuelta?.n ?? 0}
             ref={reproductor}
             height={altura}
+            width={ancho}
             videoId={youtubeId}
             play={reproducir}
+            volume={volumen}
+            mute={silencio}
             forceAndroidAutoplay
             onReady={alListo}
             onChangeState={alCambiar}
@@ -131,6 +215,7 @@ export const VideoYouTube = forwardRef(function VideoYouTube(
             }}
           />
         </View>
+        )}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={activoVisual ? 'Pausar vídeo' : 'Reproducir vídeo'}
@@ -156,13 +241,31 @@ export const VideoYouTube = forwardRef(function VideoYouTube(
         permitirRetroceder
         onAlternar={onAlternar}
         onBuscar={(s) => buscarA(s, false)}
+        fina={esClip}
+        volumen={volumen}
+        silencio={silencio}
+        onVolumen={cambiarVolumen}
+        completa={completa}
+        onPantallaCompleta={completa ? onPantallaCompleta : pantallaCompleta ? () => { setReproduciendo(false); setEnCompleta(true); } : undefined}
       />
+
+      {enCompleta ? (
+        <PantallaCompleta
+          props={propsVideo}
+          inicio={actualRef.current}
+          maximo={maximo}
+          onSalir={alSalirDeCompleta}
+        />
+      ) : null}
     </View>
   );
 });
 
 const estilos = StyleSheet.create({
   contenedor: { backgroundColor: colores.oscuro, overflow: 'hidden' },
+  completa: { flex: 1, backgroundColor: '#000', justifyContent: 'center' },
+  avisoCompleta: { alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#000' },
+  avisoCompletaTexto: { color: 'rgba(255,255,255,0.7)', fontSize: 14, fontWeight: '600' },
   marco: { backgroundColor: colores.oscuro, overflow: 'hidden', position: 'relative' },
   pausaVelo: {
     ...StyleSheet.absoluteFillObject,

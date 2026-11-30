@@ -297,3 +297,36 @@ La interfaz Expo aún no estaba en el repositorio. **Resolución.** Se verificó
    **Resolución:** `Icono.js` usa `aria-hidden` en web y `AnilloAvance.js` rota `<Svg>` con `style={{ transform: [{ rotate: '-90deg' }] }}`.
 3. **Botón de play central en el vídeo de Lección con bajo contraste.**
    **Resolución:** círculo blanco con icono oscuro y sombra suave (`.vp` del mockup) en `VideoYouTube.js` y `VideoYouTube.web.js`.
+
+## Interfaz · Pulido del «feeling» y fallos del mockup · 30/11/2026
+
+- Andrés eligió los puntos de una auditoría de «buen feeling» y simplicidad y añadió fallos que veía en su móvil. Lo hizo Claude Opus 5.5 en T3 Code, en la rama `UI-pulido-feeling`. Plan en [agents/ui-pulido-instrucciones.md](agents/ui-pulido-instrucciones.md).
+- **Respuesta al tocar:** vibración suave (`expo-haptics`) y botones y tarjetas que se hunden con un muelle. Píldoras que se deslizan en los segmentados, barras y anillos animados, historial y fichas que se despliegan con animación, transición entre preguntas, pequeña celebración al aprobar y puntos animados en el tutor.
+- **Carga y gestos:** siluetas de carga con la forma de cada pantalla y arrastrar para actualizar en Inicio, Cursos, Temario y Perfil. Zonas táctiles de al menos 44 px.
+- **Fallos del mockup corregidos:**
+  - la campana ya no lleva el punto de «sin leer»;
+  - Lección cambia el acceso «Vídeo» repetido por Shorts · Test · Tutor y quita el reloj que no se movía;
+  - la corrección del test va debajo de la pregunta;
+  - con un curso, la tarjeta ocupa todo el ancho;
+  - verde más legible en barras y anillos;
+  - los dos tests usan las mismas piezas;
+  - Repaso tiene «Repasar mis fallos» en un toque;
+  - el tutor sugiere preguntas;
+  - Privacidad usa fichas plegables.
+- **Lo que pidió Andrés:**
+  - el lema de Entrar habla de formación en tecnología con certificado;
+  - los avisos de privacidad repetidos salen de Entrar y del tutor y se quedan solo en Perfil;
+  - el % se centra en el anillo;
+  - la barra de Shorts es más fina y no tiene punto;
+  - hay control de volumen y pantalla completa en horizontal;
+  - el teclado ya no tapa el chat en Android.
+- **Cómo se comprobó:** 96/96 pruebas en la suite general y 18/18 en la del tutor, `npx expo export --platform android` sin errores y revisión en el navegador a 390 × 844 contra una API temporal (Entrar, Inicio, Cursos, Lección, volumen, Repaso, test con fallo, tutor, Mis datos y Shorts). Falta probarlo en Expo Go: la vibración, el giro a horizontal y el teclado.
+
+### Problemas
+
+1. **En Android, el teclado tapaba el chat del tutor.** `KeyboardAvoidingView` solo estaba activo en iPhone y, con la pantalla de borde a borde de Android, la ventana ya no se encoge sola.
+   **Resolución:** `behavior="padding"` en Android e iPhone (en Repaso, en `/tutor` y en Entrar).
+2. **El % no salía centrado en el anillo en el móvil de Andrés.** Android añade relleno a la fuente y el tamaño de letra del sistema agrandaba el número.
+   **Resolución:** `includeFontPadding: false`, `allowFontScaling={false}` y un `lineHeight` fijo en `AnilloAvance`.
+3. **La cuenta atrás de Shorts se reiniciaba en cada pintado.** La lista crea `onSiguiente` en cada render.
+   **Resolución:** el velo final guarda la función en una `ref`.

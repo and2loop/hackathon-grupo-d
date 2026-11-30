@@ -26,5 +26,5 @@ export function Subpantalla({ titulo, children }) {
 const estilos = StyleSheet.create({
   fondo: { flex: 1, backgroundColor: colores.fondo },
   contenido: { paddingHorizontal: medidas.hueco, paddingTop: 4, gap: medidas.separacion },
-  titulo: { ...letra.tituloGrande, fontSize: 30, color: colores.texto, marginBottom: 2 },
+  titulo: { ...letra.tituloGrande, fontSize: 30, lineHeight: 36, color: colores.texto, marginBottom: 2 },
 });

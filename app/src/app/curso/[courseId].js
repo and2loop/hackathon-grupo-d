@@ -73,9 +73,9 @@ export default function Temario() {
 
   if (!datos) {
     return (
-      <Pantalla>
+      <Pantalla onRefrescar={recargar} cargando={cargando}>
         {cabecera}
-        {cargando ? <Cargando /> : <ErrorConReintento error={error} onReintentar={recargar} />}
+        {cargando ? <Cargando forma="cursos" /> : <ErrorConReintento error={error} onReintentar={recargar} />}
       </Pantalla>
     );
   }
@@ -95,7 +95,7 @@ export default function Temario() {
   const siguiente = destino ? findLesson(destino.lessonId) : null;
 
   return (
-    <Pantalla>
+    <Pantalla onRefrescar={recargar} cargando={cargando}>
       {cabecera}
       <Tarjeta estilo={estilos.resumen}>
         <AnilloAvance porcentaje={porcentajeDe(temario)} tamano={66} grosor={6} />

@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { colores, letra, medidas, sombras } from '../../tema.js';
 import { Boton } from '../Boton.js';
 import { Icono } from '../Icono.js';
+import { Pulsable } from '../movimiento.js';
 
 /**
  * Aviso de color arriba de la pantalla, con icono vectorial y botones opcionales.
@@ -16,7 +17,7 @@ export function Aviso({ tono = 'repaso', texto, children }) {
     >
       <View style={estilos.avisoFila}>
         <Icono
-          nombre={esError ? 'play' : 'checkCircle'}
+          nombre={esError ? 'alert' : 'checkCircle'}
           tamano={20}
           color={esError ? colores.error : colores.primarioTexto}
           grosor={2.1}
@@ -29,25 +30,21 @@ export function Aviso({ tono = 'repaso', texto, children }) {
 }
 
 /**
- * Uno de los tres accesos de Lección (mockup 3, layout «Acciones»):
- * icono vectorial en verde oscuro sobre fondo suave, título y dato.
+ * Uno de los tres accesos de Lección (mockup 3, layout «Acciones»): Shorts, Test y Tutor.
+ * Icono vectorial en verde oscuro sobre fondo suave, título y dato.
  * @param {{icono: string, titulo: string, dato: string, onPress?: () => void, etiqueta: string}} props
  */
 export function Acceso({ icono, titulo, dato, onPress, etiqueta }) {
   const inactivo = !onPress;
   return (
-    <Pressable
+    <Pulsable
       accessibilityRole="button"
       accessibilityLabel={etiqueta}
       accessibilityState={{ disabled: inactivo }}
       disabled={inactivo}
       onPress={onPress}
-      style={({ pressed }) => [
-        estilos.acceso,
-        sombras.tarjeta,
-        pressed && { opacity: 0.85, transform: [{ scale: 0.97 }] },
-        inactivo && { opacity: 0.45 },
-      ]}
+      escala={0.95}
+      style={[estilos.acceso, sombras.tarjeta, inactivo && { opacity: 0.45 }]}
     >
       <View style={[estilos.accesoCirculo, inactivo && { backgroundColor: colores.fondo }]}>
         <Icono
@@ -59,7 +56,7 @@ export function Acceso({ icono, titulo, dato, onPress, etiqueta }) {
       </View>
       <Text style={estilos.accesoTitulo} numberOfLines={1}>{titulo}</Text>
       <Text style={estilos.accesoDato} numberOfLines={1}>{dato}</Text>
-    </Pressable>
+    </Pulsable>
   );
 }
 

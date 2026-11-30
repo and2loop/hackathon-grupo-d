@@ -281,19 +281,22 @@ Interfaz móvil con Expo SDK 58 y Expo Router. [Guía y arranque](../app/README.
 | `navegacion.js` | `irALeccion`, `irATest`, `irAShorts`, `irATutor` y `abrirDestino` |
 | `catalogo.js` | Reexporta del catálogo lo que usan las pantallas (`COURSE_ID`, `course`, `findLesson`, `findSegment`, `findShort`, `secondsToMMSS`) |
 | `config.js` | Resuelve la URL de la API (`EXPO_PUBLIC_API_URL` o mismo equipo que Metro, puerto 3000) |
-| `tema.js` | Colores y medidas de la paleta «480 original» y estilo «Agrupado» |
+| `tema.js` | Colores, medidas y letras (con `lineHeight`) de la paleta «480 original» y estilo «Agrupado». `colores.progreso` es el verde 480 reforzado para barras y anillos sobre blanco |
+| `haptica.js` | `vibrar(tipo)`: vibración suave (`toque`, `seleccion`, `exito`, `error`, `aviso`) con `expo-haptics`; en web no hace nada |
 
 ### Componentes comunes (`app/src/componentes/`)
 
 | Fichero | Qué ofrece |
 | --- | --- |
-| `Pantalla.js` | Contenedor de pantalla con área segura, desplazamiento opcional y fondo común |
-| `Boton.js` | Botón táctil (mínimo 48 px) con variantes principal, secundaria y peligro |
+| `Pantalla.js` | Contenedor de pantalla con área segura, desplazamiento opcional y fondo común. `onRefrescar` + `cargando`: arrastrar para actualizar; `desplazableRef`: el `ScrollView` |
+| `Boton.js` | Botón táctil (mínimo 48 px) con variantes principal, secundaria y peligro. Se hunde con muelle y vibra |
+| `movimiento.js` | `Pulsable` (Pressable que se hunde con muelle y vibra), `Aparecer` (fundido corto al montarse), `animarLayout()`, `useNumeroAnimado`, `useProporcionAnimada` y `NATIVO` |
+| `volumen.js` | `useVolumen()`: volumen y silencio comunes a todos los vídeos mientras la app está abierta |
 | `Lista.js` | `Grupo` y `Fila` estilo iOS agrupado |
-| `Estados.js` | `Cargando` y `ErrorConReintento` |
+| `Estados.js` | `Cargando({ forma })`: silueta de carga de cada pantalla (`inicio`, `cursos`, `leccion`, `test`, `perfil`, `chat`, `tarjetas`); `Girando` (solo el arranque) y `ErrorConReintento` |
 | `useCarga.js` | Hook de carga asíncrona con estado, error y `recargar` |
-| `VideoYouTube.js` / `VideoYouTube.web.js` | Reproductor de YouTube por segundo de inicio y fin (`ref.irA`, `ref.tiempo`, `onTiempo`, `onFin`, `onEstado`, `onAlternar`, `duracion`). Oculta el slider de YouTube y monta `BarraVideo` abajo (importar sin extensión `.js`) |
-| `BarraVideo.js` | Barra propia de Play/Pausa, tiempo y progreso anti-adelanto (permite volver atrás, bloquea saltar adelante), compartida por móvil y web |
+| `VideoYouTube.js` / `VideoYouTube.web.js` | Reproductor de YouTube por segundo de inicio y fin (`ref.irA`, `ref.tiempo`, `onTiempo`, `onFin`, `onEstado`, `onAlternar`, `duracion`). Oculta el slider de YouTube y monta `BarraVideo` abajo (importar sin extensión `.js`). `pantallaCompleta`: botón ⤢; en el móvil abre el vídeo en horizontal (`expo-screen-orientation`) y en web usa la pantalla completa del navegador |
+| `BarraVideo.js` | Barra propia de Play/Pausa, tiempo y progreso anti-adelanto (permite volver atrás, bloquea saltar adelante), volumen y pantalla completa, compartida por móvil y web. `fina`: versión de Shorts |
 
 ### Pantallas y componentes propios
 
@@ -301,7 +304,7 @@ Interfaz móvil con Expo SDK 58 y Expo Router. [Guía y arranque](../app/README.
 | --- | --- | --- |
 | Acceso | `entrar.js`, `_layout.js`, `(tabs)/_layout.js` | — |
 | Inicio y Cursos | `(tabs)/index.js`, `(tabs)/cursos.js`, `curso/[courseId].js` | `inicio/TarjetaVideo.js`, `cursos/AnilloAvance.js`, `cursos/TarjetaCurso.js`, `cursos/useCargaAlVolver.js` |
-| Lección y Test | `leccion/[lessonId].js`, `test/[lessonId].js` | `leccion/Piezas.js`, `leccion/useMarcador.js`, `test/TarjetaPregunta.js` |
+| Lección y Test | `leccion/[lessonId].js`, `test/[lessonId].js` | `leccion/Piezas.js`, `leccion/useMarcador.js`, `test/TarjetaPregunta.js`, `test/Piezas.js` (`Correccion`, `NotaFinal`, `ListaFallos`, `BotonMinuto`, `vibrarCorreccion`: comunes al test de la lección y al de repaso) |
 | Shorts | `shorts.js` | `shorts/TarjetaShort.js`, `shorts/tipos.js` |
-| Repaso y Tutor | `(tabs)/repaso.js`, `tutor.js` | `repaso/Segmentado.js`, `repaso/Generador.js`, `repaso/TestDeRepaso.js`, `repaso/Historial.js`, `repaso/TestsDeRepaso.js`, `repaso/util.js`, `tutor/Chat.js` |
+| Repaso y Tutor | `(tabs)/repaso.js`, `tutor.js` | `repaso/Segmentado.js` (también en Entrar), `repaso/Generador.js`, `repaso/TestDeRepaso.js`, `repaso/Historial.js`, `repaso/TestsDeRepaso.js`, `repaso/util.js`, `tutor/Chat.js` |
 | Perfil y ajustes | `(tabs)/perfil.js`, `ajustes/privacidad.js`, `ajustes/notificaciones.js`, `ajustes/cuenta.js` | `perfil/Piezas.js`, `perfil/Subpantalla.js`, `perfil/useCargaAlEnfocar.js` |

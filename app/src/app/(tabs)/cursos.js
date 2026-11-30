@@ -8,6 +8,7 @@ import { Pantalla } from '../../componentes/Pantalla.js';
 import { Tarjeta } from '../../componentes/Piezas.js';
 import { CuadriculaCursos } from '../../componentes/cursos/TarjetaCurso.js';
 import { useCargaAlVolver } from '../../componentes/cursos/useCargaAlVolver.js';
+import { animarLayout } from '../../componentes/movimiento.js';
 import { useSesion } from '../../sesion.js';
 import { colores } from '../../tema.js';
 
@@ -25,8 +26,8 @@ export default function Cursos() {
 
   if (!datos) {
     return (
-      <Pantalla titulo="Mis cursos">
-        {cargando ? <Cargando /> : <ErrorConReintento error={error} onReintentar={recargar} />}
+      <Pantalla titulo="Mis cursos" onRefrescar={recargar} cargando={cargando}>
+        {cargando ? <Cargando forma="cursos" /> : <ErrorConReintento error={error} onReintentar={recargar} />}
       </Pantalla>
     );
   }
@@ -34,7 +35,7 @@ export default function Cursos() {
   const { active, completed } = datos;
 
   return (
-    <Pantalla titulo="Mis cursos">
+    <Pantalla titulo="Mis cursos" onRefrescar={recargar} cargando={cargando}>
       {active.length > 0 ? (
         <CuadriculaCursos cursos={active} onAbrir={abrir} />
       ) : (
@@ -54,15 +55,17 @@ export default function Cursos() {
         </Tarjeta>
       )}
 
-      <View style={estilos.terminados}>
-        <Boton
-          titulo={`${verTerminados ? 'Ocultar' : 'Ver'} cursos terminados (${completed.length})`}
-          icono="trophy"
-          variante="secundario"
-          desactivado={completed.length === 0}
-          onPress={() => setVerTerminados((visible) => !visible)}
-        />
-      </View>
+      {/* Sin cursos terminados no se enseña el botón: uno desactivado con «(0)» solo distrae. */}
+      {completed.length > 0 ? (
+        <View style={estilos.terminados}>
+          <Boton
+            titulo={`${verTerminados ? 'Ocultar' : 'Ver'} cursos terminados (${completed.length})`}
+            icono="trophy"
+            variante="secundario"
+            onPress={() => { animarLayout(); setVerTerminados((visible) => !visible); }}
+          />
+        </View>
+      ) : null}
       {verTerminados && completed.length > 0 ? (
         <CuadriculaCursos cursos={completed} onAbrir={abrir} />
       ) : null}

@@ -5,7 +5,7 @@ import { Boton } from '../../componentes/Boton.js';
 import { Cargando, ErrorConReintento } from '../../componentes/Estados.js';
 import { Acceso, Aviso, Tarjeta } from '../../componentes/leccion/Piezas.js';
 import { useMarcador } from '../../componentes/leccion/useMarcador.js';
-import { Baldosa, Fila, Grupo } from '../../componentes/Lista.js';
+import { Fila, Grupo } from '../../componentes/Lista.js';
 import { Pantalla } from '../../componentes/Pantalla.js';
 import { Etiqueta } from '../../componentes/Piezas.js';
 import { useCarga } from '../../componentes/useCarga.js';
@@ -27,7 +27,7 @@ function conLimite(promesa, porDefecto) {
 }
 
 /**
- * Lección (mockup 3, layout «Acciones»): vídeo anclado al segundo, accesos a Shorts y Test,
+ * Lección (mockup 3, layout «Acciones»): vídeo anclado al segundo, accesos a Shorts, Test y Tutor,
  * «¿Ya sabes esto?», apartados con su minuto y marcador. Contrato: src/leccion/README.md.
  */
 export default function Leccion() {
@@ -164,7 +164,7 @@ export default function Leccion() {
   }, [servicios, studentId, ids, router]);
 
   if (!servicios) return null;
-  if (cargando && !datos) return <Cargando texto="Abriendo la lección…" />;
+  if (cargando && !datos) return <Pantalla><Cargando forma="leccion" texto="Abriendo la lección…" /></Pantalla>;
   if (error && !datos) {
     return (
       <Pantalla>
@@ -213,6 +213,7 @@ export default function Leccion() {
           onFin={onFin}
           onEstado={onEstado}
           alto={Math.round((anchoVideo * 9) / 16)}
+          pantallaCompleta
         />
       </View>
 
@@ -225,9 +226,6 @@ export default function Leccion() {
             tono={tonoEstado}
             icono={lesson.status === 'completed' ? 'check' : lesson.status === 'in_progress' ? 'play' : 'clock'}
           />
-          <Text style={estilos.tiempoLeccion}>
-            {secondsToMMSS(datos.positionSeconds)} de {secondsToMMSS(datosVideo.durationSeconds)}
-          </Text>
         </View>
       </View>
 
@@ -265,17 +263,10 @@ export default function Leccion() {
 
       <View style={estilos.accesos}>
         <Acceso
-          icono="play"
-          titulo="Vídeo"
-          dato={secondsToMMSS(datosVideo.durationSeconds)}
-          etiqueta={`Vídeo, ${secondsToMMSS(datosVideo.durationSeconds)}. Reproducir`}
-          onPress={() => setReproducir(true)}
-        />
-        <Acceso
           icono="film"
           titulo="Shorts"
           dato={shorts.available ? `${shorts.count} ${shorts.count === 1 ? 'clip' : 'clips'}` : 'Sin clips'}
-          etiqueta={`Shorts, ${shorts.count} clips`}
+          etiqueta={`Shorts, ${shorts.count} ${shorts.count === 1 ? 'clip' : 'clips'}`}
           onPress={shorts.available ? () => abrir('shorts', () => irAShorts(router, { lessonId })) : undefined}
         />
         <Acceso
@@ -285,19 +276,24 @@ export default function Leccion() {
           etiqueta={test.available ? `Test, ${test.count} preguntas` : 'Test no disponible'}
           onPress={test.available ? () => abrirTest('after_video') : undefined}
         />
+        <Acceso
+          icono="chat"
+          titulo="Tutor"
+          dato="Pregunta dudas"
+          etiqueta="Tutor digital: pregunta tus dudas sobre esta lección"
+          onPress={() => abrir('tutor', () => irATutor(router, { lessonId }))}
+        />
       </View>
 
-      {lesson.status !== 'completed' && !fin && !segmentTitle ? (
+      {/* Sin test no tiene sentido ofrecer saltarla: la tarjeta no aparece. */}
+      {lesson.status !== 'completed' && !fin && !segmentTitle && test.available ? (
         <Tarjeta
           titulo="¿Ya sabes esto?"
-          texto={test.available
-            ? 'Haz el test antes de ver la lección. Si lo apruebas, la lección cuenta como hecha y te la saltas.'
-            : 'Test no disponible: esta lección no tiene preguntas.'}
+          texto="Haz el test antes de ver la lección. Si lo apruebas, la lección cuenta como hecha y te la saltas."
           boton="Hacer el test para saltarla"
           iconoBoton="forward"
           onPress={() => abrirTest('before_video')}
           variante="secundario"
-          desactivado={!test.available}
           cargando={accion.ocupado === 'before_video'}
         />
       ) : null}
@@ -314,15 +310,6 @@ export default function Leccion() {
         ))}
       </Grupo>
 
-      <Grupo titulo="¿Tienes dudas?">
-        <Fila
-          izquierda={<Baldosa icono="chat" tono="primario" tamano={40} />}
-          titulo="Preguntar al tutor"
-          detalle="El tutor digital responde con el contenido del curso."
-          onPress={() => abrir('tutor', () => irATutor(router, { lessonId }))}
-          ultima
-        />
-      </Grupo>
     </Pantalla>
   );
 }
@@ -333,7 +320,6 @@ const estilos = StyleSheet.create({
   titulo: { ...letra.titulo, color: colores.texto },
   detalle: { ...letra.cuerpo, color: colores.textoSuave },
   filaEstado: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 },
-  tiempoLeccion: { fontSize: 13, fontWeight: '600', color: colores.textoSuave, fontVariant: ['tabular-nums'] },
   accesos: { flexDirection: 'row', gap: 10, marginVertical: 2 },
   minuto: {
     width: 48,

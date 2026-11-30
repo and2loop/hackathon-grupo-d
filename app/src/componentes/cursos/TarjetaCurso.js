@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { colores, medidas, sombras } from '../../tema.js';
 import { Icono } from '../Icono.js';
+import { Pulsable } from '../movimiento.js';
 import { AnilloAvance } from './AnilloAvance.js';
 
 /** % de avance de un resumen de curso (`completedLessons` de `totalLessons`). */
@@ -9,11 +10,42 @@ export function porcentajeDe(resumen) {
 }
 
 /**
+ * Tarjeta de ancho completo para cuando solo hay un curso: anillo grande, título, avance y
+ * «Abrir temario». Así no queda media pantalla vacía.
+ */
+function TarjetaAncha({ curso, onAbrir }) {
+  const avance = porcentajeDe(curso);
+  return (
+    <Pulsable
+      accessibilityRole="button"
+      accessibilityLabel={`${curso.title}. ${curso.progressLabel}. Abrir el temario`}
+      onPress={() => onAbrir(curso.courseId)}
+      escala={0.98}
+      style={[estilos.ancha, sombras.tarjeta]}
+    >
+      <View style={estilos.anchaFila}>
+        <AnilloAvance porcentaje={avance} tamano={72} grosor={6} />
+        <View style={{ flex: 1, gap: 4 }}>
+          <Text style={estilos.anchaTitulo} numberOfLines={3}>{curso.title}</Text>
+          <Text style={estilos.detalle} numberOfLines={2}>{curso.progressLabel}</Text>
+        </View>
+      </View>
+      <View style={estilos.anchaPie}>
+        <Text style={estilos.anchaAccion}>Abrir temario</Text>
+        <Icono nombre="chev" tamano={16} color={colores.primarioTexto} grosor={2.4} />
+      </View>
+    </Pulsable>
+  );
+}
+
+/**
  * Cuadrícula de 2 columnas con una tarjeta por curso (mockup 2, layout 2 · Cuadrícula).
  * Agrupa en pares con `flex: 1` para que nunca haya descuadres ni espacios sobrantes.
+ * Con un solo curso, una tarjeta de ancho completo (el mockup dejaba la mitad derecha vacía).
  * @param {{cursos: Array<{courseId: string, title: string, progressLabel: string, completedLessons: number, totalLessons: number}>, onAbrir: (courseId: string) => void}} props
  */
 export function CuadriculaCursos({ cursos, onAbrir }) {
+  if (cursos.length === 1) return <TarjetaAncha curso={cursos[0]} onAbrir={onAbrir} />;
   const filas = [];
   for (let i = 0; i < cursos.length; i += 2) {
     filas.push(cursos.slice(i, i + 2));
@@ -26,16 +58,12 @@ export function CuadriculaCursos({ cursos, onAbrir }) {
           {fila.map((curso) => {
             const avance = porcentajeDe(curso);
             return (
-              <Pressable
+              <Pulsable
                 key={curso.courseId}
                 accessibilityRole="button"
                 accessibilityLabel={`${curso.title}. ${curso.progressLabel}. Abrir el temario`}
                 onPress={() => onAbrir(curso.courseId)}
-                style={({ pressed }) => [
-                  estilos.tarjeta,
-                  sombras.tarjeta,
-                  pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] },
-                ]}
+                style={[estilos.tarjeta, sombras.tarjeta]}
               >
                 <View style={estilos.arriba}>
                   <AnilloAvance porcentaje={avance} tamano={54} grosor={5} />
@@ -43,7 +71,7 @@ export function CuadriculaCursos({ cursos, onAbrir }) {
                 </View>
                 <Text style={estilos.titulo} numberOfLines={3}>{curso.title}</Text>
                 <Text style={estilos.detalle} numberOfLines={2}>{curso.progressLabel}</Text>
-              </Pressable>
+              </Pulsable>
             );
           })}
           {fila.length === 1 ? <View style={estilos.hueco} /> : null}
@@ -69,4 +97,17 @@ const estilos = StyleSheet.create({
   arriba: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 4 },
   titulo: { fontSize: 16, fontWeight: '700', color: colores.texto, lineHeight: 20 },
   detalle: { fontSize: 13, color: colores.textoSuave, lineHeight: 18 },
+  ancha: { backgroundColor: colores.superficie, borderRadius: medidas.radio, padding: 16, gap: 14 },
+  anchaFila: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  anchaTitulo: { fontSize: 19, fontWeight: '800', color: colores.texto, lineHeight: 24, letterSpacing: -0.3 },
+  anchaPie: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 44,
+    marginBottom: -6,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colores.linea,
+  },
+  anchaAccion: { fontSize: 15, fontWeight: '700', color: colores.primarioTexto },
 });

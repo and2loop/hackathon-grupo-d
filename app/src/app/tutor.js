@@ -15,7 +15,7 @@ export default function Tutor() {
     <SafeAreaView style={estilos.fondo} edges={['left', 'right']}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'web' ? undefined : 'padding'}
         keyboardVerticalOffset={insets.top + 56}
       >
         <View style={estilos.cabeza}>
@@ -32,5 +32,5 @@ export default function Tutor() {
 const estilos = StyleSheet.create({
   fondo: { flex: 1, backgroundColor: colores.fondo },
   cabeza: { paddingHorizontal: medidas.hueco, paddingBottom: 10 },
-  titulo: { ...letra.tituloGrande, fontSize: 28, color: colores.texto },
+  titulo: { ...letra.tituloGrande, fontSize: 28, lineHeight: 34, color: colores.texto },
 });

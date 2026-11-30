@@ -1,8 +1,9 @@
 import { createElement, forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { colores } from '../tema.js';
-import { BarraVideo } from './BarraVideo.js';
+import { ALTO_BARRA, BarraVideo } from './BarraVideo.js';
 import { Icono } from './Icono.js';
+import { useVolumen } from './volumen.js';
 
 /**
  * Versión de `VideoYouTube` para el navegador (`npx expo start --web`). Metro la elige sola en
@@ -44,12 +45,18 @@ function cargarApi() {
 }
 
 export const VideoYouTube = forwardRef(function VideoYouTube(
-  { youtubeId, inicio = 0, fin, duracion, reproducir = false, onAlternar, onTiempo, onFin, onEstado, alto },
+  { youtubeId, inicio = 0, fin, duracion, reproducir = false, onAlternar, onTiempo, onFin, onEstado, alto, pantallaCompleta = false },
   ref,
 ) {
-  const { width } = useWindowDimensions();
-  const altura = alto ?? Math.round((width * 9) / 16);
+  const { width, height } = useWindowDimensions();
+  const [completa, setCompleta] = useState(false);
+  // En pantalla completa, el vídeo ocupa todo menos la barra.
+  const altura = completa ? height - ALTO_BARRA : alto ?? Math.round((width * 9) / 16);
+  const raiz = useRef(null);
   const contenedor = useRef(null);
+  const [{ volumen, silencio }, cambiarVolumen] = useVolumen();
+  const volumenRef = useRef({ volumen, silencio });
+  volumenRef.current = { volumen, silencio };
   const reproductor = useRef(null);
   const listo = useRef(false);
   const intervalo = useRef(null);
@@ -122,6 +129,8 @@ export const VideoYouTube = forwardRef(function VideoYouTube(
           onReady: () => {
             if (cancelado) return;
             listo.current = true;
+            reproductor.current?.setVolume?.(volumenRef.current.volumen);
+            if (volumenRef.current.silencio) reproductor.current?.mute?.();
             const d = reproductor.current?.getDuration?.();
             if (!esClip && !duracion && typeof d === 'number' && d > 0) setDuracionReal(d);
             if (props.current.reproducir) reproductor.current.playVideo();
@@ -183,11 +192,43 @@ export const VideoYouTube = forwardRef(function VideoYouTube(
     if (!reproducir && estado === 1) reproductor.current.pauseVideo();
   }, [reproducir]);
 
+  // El volumen es común a todos los vídeos.
+  useEffect(() => {
+    if (!listo.current) return;
+    reproductor.current?.setVolume?.(volumen);
+    if (silencio) reproductor.current?.mute?.();
+    else reproductor.current?.unMute?.();
+  }, [volumen, silencio]);
+
+  // Pantalla completa del navegador sobre el reproductor y su barra; en el móvil, además, en horizontal.
+  useEffect(() => {
+    const alCambiar = () => {
+      const activa = document.fullscreenElement === raiz.current && raiz.current !== null;
+      setCompleta(activa);
+      if (!activa) window.screen?.orientation?.unlock?.();
+    };
+    document.addEventListener('fullscreenchange', alCambiar);
+    return () => document.removeEventListener('fullscreenchange', alCambiar);
+  }, []);
+
+  const alternarCompleta = useCallback(async () => {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else if (raiz.current?.requestFullscreen) {
+        await raiz.current.requestFullscreen();
+        await window.screen?.orientation?.lock?.('landscape').catch(() => {});
+      }
+    } catch {
+      // Sin permiso para pantalla completa: el vídeo sigue como estaba.
+    }
+  }, []);
+
   const rangoFin = esClip ? fin : Math.max(duracionReal, maximo, inicio + 1);
   const activoVisual = reproducir || reproduciendo;
 
   return (
-    <View style={estilos.contenedor}>
+    <View ref={raiz} style={[estilos.contenedor, completa && estilos.completa]}>
       <View style={[estilos.marco, { height: altura }]}>
         {createElement('div', {
           ref: contenedor,
@@ -218,6 +259,12 @@ export const VideoYouTube = forwardRef(function VideoYouTube(
         permitirRetroceder
         onAlternar={onAlternar}
         onBuscar={(s) => buscarA(s, false)}
+        fina={esClip}
+        volumen={volumen}
+        silencio={silencio}
+        onVolumen={cambiarVolumen}
+        completa={completa}
+        onPantallaCompleta={pantallaCompleta ? alternarCompleta : undefined}
       />
     </View>
   );
@@ -225,6 +272,7 @@ export const VideoYouTube = forwardRef(function VideoYouTube(
 
 const estilos = StyleSheet.create({
   contenedor: { backgroundColor: colores.oscuro, overflow: 'hidden' },
+  completa: { flex: 1, backgroundColor: '#000', justifyContent: 'center' },
   marco: { backgroundColor: colores.oscuro, overflow: 'hidden', position: 'relative' },
   pausaVelo: {
     ...StyleSheet.absoluteFillObject,
