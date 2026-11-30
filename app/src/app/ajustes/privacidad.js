@@ -21,7 +21,7 @@ const SENCILLO = {
   identity: {
     icono: 'user',
     titulo: 'Tu cuenta',
-    que: 'Tu usuario, tu contraseña cifrada y tu nombre. No pedimos tu email.',
+    que: 'Tu usuario, tu contraseña cifrada y tu nombre y apellidos.',
     paraQue: 'Para que puedas entrar y ver tu nombre en la app.',
   },
   profile: {
@@ -41,6 +41,12 @@ const SENCILLO = {
     titulo: 'Tus respuestas en los tests',
     que: 'Qué opción elegiste en cada pregunta y si acertaste.',
     paraQue: 'Para calcular tu % de aciertos y preparar tu repaso con lo que fallaste.',
+  },
+  certificates: {
+    icono: 'trophy',
+    titulo: 'Tus certificados',
+    que: 'Tu nombre y apellidos, el curso, el emisor, las fechas de finalización y emisión, el estado y el código con clave pública.',
+    paraQue: 'Para acreditar que has terminado un curso. Con el código que compartas, el administrador comprueba la firma y ve el emisor, tu nombre y apellidos, el curso, las fechas y el estado.',
   },
   tutor: {
     icono: 'chat',
@@ -67,7 +73,7 @@ const DESCRIPCION_ALCANCE = {
   profile: 'Borra lo que has elegido en Perfil, como los avisos. Vuelven a quedar desactivados.',
   tutor: 'Borra la conversación con el tutor digital guardada en este móvil.',
 };
-const SE_CONSERVA = 'No se borran tu cuenta, tu progreso ni tus respuestas en los tests.';
+const SE_CONSERVA = 'Se conservan tu cuenta, tu progreso, tus respuestas en los tests y tus certificados.';
 
 const ETIQUETA_RESULTADO = {
   deleted: { texto: 'Borrado', tono: 'verde', icono: 'check' },
@@ -189,7 +195,7 @@ export default function Privacidad() {
         const texto = SENCILLO[fila.id];
         const borrarTexto = fila.id === 'profile' || fila.id === 'tutor'
           ? (sePuedeBorrar(fila.id) ? 'Sí, más abajo.' : fila.deletion)
-          : 'Desde la app, no.';
+          : fila.id === 'certificates' ? fila.deletion : 'Desde la app, no.';
         return (
           <FichaDato
             key={fila.id}

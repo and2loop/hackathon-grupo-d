@@ -10,6 +10,9 @@ import { crearModeloResumenDemo } from './modelo-resumen-demo.js';
 import { createSummaryService } from './resumen.js';
 import { obtenerRecursoPanel, verificarAccesoLocal } from './panel.js';
 import { ApiError } from './errores.js';
+import { createCertificatesService } from './certificados.js';
+import { createCompanyCertificatesService } from './certificados-empresa.js';
+import { createCertificateRoutes, esRutaCertificadosAlumno } from './rutas-certificados.js';
 
 const limiteJson = 64 * 1024;
 
@@ -31,7 +34,7 @@ const rutasDeLaApp = new Set(['/eventos', '/registro', '/login', '/perfil', '/in
 
 /** @param {string} ruta */
 function esRutaDeLaApp(ruta) {
-  return rutasDeLaApp.has(ruta) || /^\/progreso\/[^/]+$/.test(ruta);
+  return rutasDeLaApp.has(ruta) || esRutaCertificadosAlumno(ruta) || /^\/progreso\/[^/]+$/.test(ruta);
 }
 
 /** @param {import('node:http').IncomingMessage} request @param {'objeto'|'lote'} [formato] */
@@ -80,15 +83,20 @@ function metodoNoAdmitido(response, allow) {
 /**
  * @param {import('node:sqlite').DatabaseSync} db
  * @param {{modelo?: import('./tutor.js').ModeloTutor|null,
- *   modeloResumen?: import('./resumen.js').ModeloResumen|null}} [opciones] Los modelos del tutor
+ *   modeloResumen?: import('./resumen.js').ModeloResumen|null, claveCertificados?: string}} [opciones] Los modelos del tutor
  *   digital (`modelo`) y del resumen semanal (`modeloResumen`). Por defecto, los de demo
  *   (extractivos, 0 €). Pasa `null` para dejar su ruta sin modelo (`503 MODEL_NOT_DEFINED`) o el
  *   modelo real de IA local cuando exista.
  */
-export function createApiServer(db, { modelo, modeloResumen } = {}) {
+export function createApiServer(db, { modelo, modeloResumen, claveCertificados } = {}) {
   const accounts = createAccountsService(db);
   const storage = createStudentStorage(db);
   const attempts = createAttemptsService(db);
+  const certificates = createCertificatesService(db, { storage, claveCifrado: claveCertificados });
+  const company = createCompanyCertificatesService(db);
+  const atenderCertificados = createCertificateRoutes({
+    accounts, certificates, company, leerJson, responder, metodoNoAdmitido,
+  });
   const statistics = createStatisticsService(db);
   const summary = createSummaryService({
     statistics,
@@ -113,6 +121,8 @@ export function createApiServer(db, { modelo, modeloResumen } = {}) {
         return response.end();
       }
     }
+
+    if (await atenderCertificados(pathname, request, response)) return;
 
     if (pathname === '/eventos') {
       if (method !== 'POST') return metodoNoAdmitido(response, 'POST');
@@ -161,7 +171,9 @@ export function createApiServer(db, { modelo, modeloResumen } = {}) {
       if (method === 'GET') return responderRegistro(response, storage.readProgress(studentId, courseId));
       if (method === 'PUT') {
         const datos = await leerJson(request);
-        return responderRegistro(response, storage.writeProgress(studentId, courseId, datos, headers['if-match']));
+        const progreso = certificates.trackCompletion(studentId, courseId, () =>
+          storage.writeProgress(studentId, courseId, datos, headers['if-match']));
+        return responderRegistro(response, progreso);
       }
       return metodoNoAdmitido(response, 'GET, PUT');
     }
@@ -182,7 +194,10 @@ export function createApiServer(db, { modelo, modeloResumen } = {}) {
       if (method === 'GET') return responder(response, 200, attempts.listAttempts(studentId, searchParams.get('lessonId')));
       if (method === 'POST') {
         const datos = await leerJson(request);
-        return responder(response, 201, attempts.saveAttempt(studentId, datos));
+        const intento = datos.kind === 'lesson'
+          ? certificates.trackCompletion(studentId, course.id, () => attempts.saveAttempt(studentId, datos))
+          : attempts.saveAttempt(studentId, datos);
+        return responder(response, 201, intento);
       }
       return metodoNoAdmitido(response, 'GET, POST');
     }
@@ -205,7 +220,8 @@ export function createApiServer(db, { modelo, modeloResumen } = {}) {
       request.resume();
       const fallo = error instanceof ApiError ? error : new ApiError('INTERNAL_ERROR');
       if (fallo.code === 'UNAUTHORIZED') response.setHeader('WWW-Authenticate', 'Bearer');
-      responder(response, fallo.status, { code: fallo.code, message: fallo.message });
+      if (fallo.code === 'COMPANY_RATE_LIMIT') response.setHeader('Retry-After', '60');
+      responder(response, fallo.status, { code: fallo.code, message: fallo.message, ...fallo.details });
     }
   });
 }

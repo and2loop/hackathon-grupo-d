@@ -16,6 +16,11 @@
 #   DEMO_AVANCE_USER, DEMO_AVANCE_PASSWORD, DEMO_NUEVA_USER, DEMO_NUEVA_PASSWORD
 #                  credenciales de las dos cuentas de demo. Si faltan, el script las pide
 #                  sin mostrarlas. Nunca las escribas en el repositorio.
+#   DEMO_CERT_USER, DEMO_CERT_PASSWORD, DEMO_ADMIN_USER, DEMO_ADMIN_PASSWORD
+#                  credenciales de la demo de certificados (alumno 14/15 y admin de empresa).
+#   CERTIFICADOS_CLAVE_CIFRADO
+#                  secreto de 32 bytes hex para cifrar las claves privadas Ed25519. Si falta,
+#                  se carga o genera fuera del repo en ~/.local/state/480-academy/certificados.key.
 
 set -euo pipefail
 
@@ -117,12 +122,62 @@ else
 fi
 unset DEMO_AVANCE_PASSWORD DEMO_NUEVA_PASSWORD
 
+# 3b. Demo de certificados (empresa, alumno 14/15 y administrador) -----------------------------
+
+cuentas_certificados_preparadas() {
+  node -e '
+    const { existsSync } = require("node:fs");
+    const ruta = process.env.API_DATABASE;
+    if (!existsSync(ruta)) { console.log(0); process.exit(0); }
+    const { DatabaseSync } = require("node:sqlite");
+    const db = new DatabaseSync(ruta, { readOnly: true });
+    try { console.log(db.prepare("SELECT COUNT(*) AS n FROM cuentas_demo_certificados").get().n); }
+    catch { console.log(0); }
+    finally { db.close(); }
+  ' 2>/dev/null
+}
+
+credenciales_cert_dadas=false
+[[ -n "${DEMO_CERT_USER:-}${DEMO_CERT_PASSWORD:-}${DEMO_ADMIN_USER:-}${DEMO_ADMIN_PASSWORD:-}" ]] && credenciales_cert_dadas=true
+
+if [[ "$(cuentas_certificados_preparadas)" == "2" ]] && ! $credenciales_cert_dadas; then
+  aviso "Certificados de demo: empresa, alumno (14/15) y admin ya estaban preparados."
+else
+  aviso "Certificados de demo (alumno a 1 lección de terminar + admin de empresa)"
+  pedir DEMO_CERT_USER "Usuario del alumno casi completo (14/15)"
+  pedir DEMO_CERT_PASSWORD "Contraseña del alumno casi completo" secreto
+  pedir DEMO_ADMIN_USER "Usuario del administrador de empresa"
+  pedir DEMO_ADMIN_PASSWORD "Contraseña del administrador de empresa" secreto
+  node api/preparar-certificados-demo.mjs || falla "No se pudo preparar la demo de certificados. Usa las mismas credenciales o --desde-cero."
+fi
+unset DEMO_CERT_PASSWORD DEMO_ADMIN_PASSWORD
+
 # 4. Recuentos simulados del panel ------------------------------------------------------------
 
 aviso "Panel de tutores"
 node api/preparar-estadisticas-demo.mjs
 
-# 5. Direcciones -------------------------------------------------------------------------------
+# 5. Clave de cifrado de certificados (fuera del repo y de SQLite) -----------------------------
+
+clave_certificados="${XDG_STATE_HOME:-$HOME/.local/state}/480-academy/certificados.key"
+origen_clave_certificados="variable de entorno CERTIFICADOS_CLAVE_CIFRADO"
+if [[ -z "${CERTIFICADOS_CLAVE_CIFRADO:-}" ]]; then
+  if [[ -r "$clave_certificados" ]]; then
+    CERTIFICADOS_CLAVE_CIFRADO="$(tr -d '\r\n' < "$clave_certificados")"
+  else
+    mkdir -p -- "$(dirname "$clave_certificados")"
+    (
+      umask 077
+      node -e 'console.log(require("node:crypto").randomBytes(32).toString("hex"))' > "$clave_certificados"
+    )
+    CERTIFICADOS_CLAVE_CIFRADO="$(tr -d '\r\n' < "$clave_certificados")"
+    aviso "Clave de cifrado de certificados creada fuera del repo: $clave_certificados"
+  fi
+  origen_clave_certificados="$clave_certificados"
+  export CERTIFICADOS_CLAVE_CIFRADO
+fi
+
+# 6. Direcciones -------------------------------------------------------------------------------
 
 ip_local() {
   local ip=""
@@ -140,11 +195,14 @@ ip_local() {
 
 ip="$(ip_local)"
 aviso "Direcciones de la demo"
-echo "  Base de datos:     $API_DATABASE"
-echo "  Panel de tutores:  http://127.0.0.1:$API_PORT/panel   (solo se abre en este portátil)"
+echo "  Base de datos:       $API_DATABASE"
+echo "  Clave certificados:  $origen_clave_certificados"
+echo "  Panel de tutores:    http://127.0.0.1:$API_PORT/panel   (solo se abre en este portátil)"
+echo "  Verificador empresa: http://127.0.0.1:$API_PORT/empresa/verificar"
 if [[ -n "$ip" ]]; then
-  echo "  IP del portátil:   $ip"
-  echo "  API para el móvil: http://$ip:$API_PORT"
+  echo "  IP del portátil:     $ip"
+  echo "  API para el móvil:   http://$ip:$API_PORT"
+  echo "  Verificador red LAN: http://$ip:$API_PORT/empresa/verificar"
   echo
   echo "  En otra terminal, arranca la app y escanea el QR con Expo Go:"
   if [[ "$API_PORT" == "3000" ]]; then
@@ -153,7 +211,7 @@ if [[ -n "$ip" ]]; then
     echo "    cd app && EXPO_PUBLIC_API_URL=http://$ip:$API_PORT npx expo start"
   fi
 else
-  echo "  IP del portátil:   no la encuentro. ¿Estás conectado a la wifi o al móvil?"
+  echo "  IP del portátil:     no la encuentro. ¿Estás conectado a la wifi o al móvil?"
 fi
 
 if $api_ya_arrancada; then

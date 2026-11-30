@@ -123,6 +123,11 @@ export default function Temario() {
         </Tarjeta>
       ) : null}
 
+      {temario.status === 'completed' ? (
+        <Boton titulo="Ver certificados" icono="trophy" variante="secundario"
+          onPress={() => router.push('/certificados')} />
+      ) : null}
+
       {errorAccion ? (
         <Aviso tono="rojo" icono="alert" texto={errorAccion.message ?? 'No se ha podido abrir la lección.'} />
       ) : null}

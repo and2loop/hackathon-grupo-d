@@ -351,3 +351,40 @@ La interfaz Expo aún no estaba en el repositorio. **Resolución.** Se verificó
 5. **La pantalla completa abría otro reproductor y volvía a salir un anuncio.**
    **Resolución:** el vídeo de Lección va fijo arriba y la pantalla completa amplía ese mismo reproductor.
 
+## Certificados · 30/11/2026
+
+- Sebastián ejecutó con Codex Desktop (GPT-6) el plan de GPT-6.2 Astra con esfuerzo alto. Se registró la ampliación de 480 y se concentró la implementación en `codex/certificados`. [Plan](agents/certificados-instrucciones.md)
+- La API acredita las 15 lecciones, emite una ficha por edición y conserva las revocaciones. Perfil muestra la ficha del alumno. El verificador consulta la relación vigente con la empresa y 480 gestiona altas, bajas y sustituciones desde la herramienta interna. [Contrato](api/README.md#certificados-de-curso-y-verificación-empresarial)
+- Pasaron 101 pruebas generales y 18 del tutor con la red aislada. En navegador local se aprobó la última lección con 8/8, se emitió y recuperó el código, se cotejó el titular, se comprobó un código desconocido y se reintentó tras un corte de conexión. También se verificaron la revocación y el cambio de cuenta.
+- Tras incorporar el PR #45 pasaron de nuevo ambas suites, se empaquetó Expo para Android y web y se volvió a abrir la ficha a 390 píxeles. Pendientes el recorrido en Expo Go y la verificación desde otro dispositivo en el dominio HTTPS oficial. Coste de inferencia adicional de 0 €.
+
+### Problemas
+
+1. Había dos ramas locales para el encargo. **Resolución.** La rama de planificación se conservó como referencia y la implementación partió de `origin/main` en `codex/certificados`, con el plan adjunto como versión de trabajo.
+2. El pulido de Interfaz entró en `main` durante la implementación. **Resolución.** Se actualizó la rama con esa versión, se instalaron las dependencias del nuevo árbol y se repitieron las comprobaciones.
+
+## Certificados · Firma y fecha de finalización · 30/11/2026
+
+- Sebastián y Codex Desktop (GPT-6) ampliaron la ficha con nombre y apellidos y la fecha en que el progreso y los aprobados acreditan el fin del curso. La fecha se conserva al reemitir o sustituir.
+- 480 Academy custodia en SQLite la clave privada cifrada de cada certificado Ed25519. El titular recibe la pública, que comparte con el código. El verificador contrasta la huella y la firma antes de mostrar la ficha oficial.
+- Pasaron 104 pruebas generales y 18 del tutor con la red aislada y se empaquetó Expo para Android y web. En navegador a 390 píxeles se emitió la ficha, se copió el código completo, se verificó la firma y se rechazó una clave alterada.
+- Pendientes la configuración del secreto de cifrado en el entorno de 480 y la comprobación en Expo Go. [Custodia y verificación](api/README.md#firma-y-custodia-de-las-claves)
+
+### Problemas
+
+1. El progreso anterior no registraba la fecha de finalización. **Resolución.** Se guarda en la API al cumplirse la regla. Las fichas históricas sin ese dato muestran «Fecha no registrada».
+2. La actualización de Interfaz y la rama de certificados añadían texto al final de la bitácora. **Resolución.** Se conservaron ambas entradas.
+
+## Certificados y Panel · Demo, verificador y estadísticas simples · 30/11/2026
+
+- Andrés integró el PR #46 sobre `main` en una rama nueva (`Certificados-demo-y-panel`) con Gemini en T3 Code y completó lo pendiente del issue #49 para la demo.
+- **API y demo de certificados:** `api/demo-certificados.js` y `api/preparar-certificados-demo.mjs` crean de forma idempotente `empresa-demo`, un alumno a 1 lección de completar Java (14/15 lecciones + 13/14 tests aprobados) y un administrador de empresa. `scripts/demo.sh` genera/carga automáticamente `CERTIFICADOS_CLAVE_CIFRADO` fuera del repo (`~/.local/state/480-academy/certificados.key`, permisos `600`) y muestra las URLs de `/panel` y `/empresa/verificar`.
+- **Panel de tutores y verificador:** `/panel` añade 4 tarjetas KPI simples (fallos, saltos, tramo más difícil, muestra), filtros rápidos (7 días, 30 días, todo), barras horizontales `<progress>` (sin estilos inline, compatible con CSP estricta), tarjetas para los 3 tramos del resumen semanal y acceso directo a `/empresa/verificar`. `/empresa/verificar` y las pantallas móviles de Certificados (`app/src/app/certificados/`) se rediseñaron con la identidad visual de 480 Academy.
+- **Cómo se comprobó:** 105/105 pruebas en la suite general (incluida la nueva `tests/certificados/demo.test.mjs`), 18/18 en la del tutor, `npx expo export --platform web` y `--platform android`, y recorrido visual completo en navegador (panel, app a 390×844 desde 14/15 hasta emisión del diploma y verificación Ed25519 en `/empresa/verificar`).
+
+### Problemas
+
+1. **En el panel de tutores, el badge del primer ranking mostraba «lecciones» en vez de «tramos».** Al construir el objeto de cada ranking faltaba conservar la propiedad `id`.
+   **Resolución:** se añadió `id` al mapeo de `rankings` en `api/panel/actualizar.js` y se comprobó en navegador.
+2. **En `/empresa/verificar`, el botón «Salir del verificador» quedaba pegado al campo del código al saltar de línea.**
+   **Resolución:** se añadió espacio inferior y ancho flexible en `.consulta-cabecera` de `api/empresa-web/verificar.css`.

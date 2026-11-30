@@ -126,10 +126,11 @@ Es el plan más seguro: no depende de la wifi del aula. Se graba en el ensayo y 
 `scripts/demo.sh` hace, en orden:
 
 1. Comprueba Node (22.15 o posterior) y que la base de la demo está **fuera del repositorio** (por defecto, `~/.local/state/480-academy/demo.sqlite`).
-2. Prepara las dos cuentas de demo con `api/preparar-demo.mjs`. Las credenciales se piden sin mostrarlas o se pasan por variables de entorno (`DEMO_AVANCE_USER`, `DEMO_AVANCE_PASSWORD`, `DEMO_NUEVA_USER`, `DEMO_NUEVA_PASSWORD`). Si las cuentas ya existen, no las pide.
-3. Carga los recuentos simulados con `api/preparar-estadisticas-demo.mjs`. Si ya están, no los duplica.
-4. Muestra la IP del portátil, la dirección del panel y la de la API para el móvil.
-5. Arranca la API con `API_HOST=0.0.0.0`. Si ya estaba arrancada en ese puerto, no arranca otra.
+2. Prepara las dos cuentas de demo con `api/preparar-demo.mjs` (`DEMO_AVANCE_USER`, `DEMO_AVANCE_PASSWORD`, `DEMO_NUEVA_USER`, `DEMO_NUEVA_PASSWORD`) y, con `api/preparar-certificados-demo.mjs`, la empresa ficticia (`empresa-demo`), un alumno a 1 lección de terminar Java (`DEMO_CERT_USER`, `DEMO_CERT_PASSWORD`) y un administrador de empresa (`DEMO_ADMIN_USER`, `DEMO_ADMIN_PASSWORD`). Si ya existen, no pide credenciales.
+3. Carga o genera fuera del repo la clave de cifrado de 32 bytes para firmar certificados (`CERTIFICADOS_CLAVE_CIFRADO`, guardada en `~/.local/state/480-academy/certificados.key` con permisos `600`).
+4. Carga los recuentos simulados con `api/preparar-estadisticas-demo.mjs`. Si ya están, no los duplica.
+5. Muestra la IP del portátil, el panel de tutores (`/panel`), el verificador empresarial (`/empresa/verificar`) y la API para el móvil.
+6. Arranca la API con `API_HOST=0.0.0.0`. Si ya estaba arrancada en ese puerto, no arranca otra.
 
 | Opción | Qué hace |
 | --- | --- |

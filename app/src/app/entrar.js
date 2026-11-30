@@ -39,7 +39,7 @@ function Campo({ icono, ultimo = false, derecha = null, entradaRef, ...props }) 
 }
 
 /**
- * Entrar o registrarse. Solo se pide usuario, contraseña y nombre visible: sin email (SPEC §6).
+ * Entrar o registrarse. Solo se pide usuario, contraseña y nombre y apellidos: sin email (SPEC §6).
  * Con el teclado se pasa de un campo al siguiente y el último envía el formulario.
  */
 export default function Entrar() {
@@ -151,8 +151,8 @@ export default function Entrar() {
               icono="spark"
               entradaRef={campoNombre}
               ultimo
-              placeholder="Nombre visible (cómo te saludamos)"
-              autoComplete="off"
+              placeholder="Nombre y apellidos"
+              autoComplete="name"
               returnKeyType="go"
               submitBehavior="blurAndSubmit"
               onSubmitEditing={enviar}

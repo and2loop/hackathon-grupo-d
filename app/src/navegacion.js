@@ -9,6 +9,8 @@
  * | `/cursos` | src/app/(tabs)/cursos.js | — |
  * | `/repaso` | src/app/(tabs)/repaso.js | `pestana?`: `'tests'` o `'tutor'` |
  * | `/perfil` | src/app/(tabs)/perfil.js | — |
+ * | `/certificados` | src/app/certificados/index.js | — |
+ * | `/certificados/[id]` | src/app/certificados/[id].js | `id`: identificador del certificado |
  * | `/leccion/[lessonId]` | src/app/leccion/[lessonId].js | `positionSeconds?` (empezar en ese segundo), `segmentTitle?` (aviso «Repasando: …») |
  * | `/test/[lessonId]` | src/app/test/[lessonId].js | `entry`: `'before_video'` o `'after_video'` |
  * | `/shorts` | src/app/shorts.js | `lessonId?` (sin él, el feed de todo el curso) |

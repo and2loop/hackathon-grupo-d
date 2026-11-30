@@ -49,7 +49,7 @@ El tutor exige `lessonId` de una lección del catálogo y una pregunta de 1 a 60
 
 ### Errores
 
-La API devuelve `{ code, message }`.
+La API devuelve `{ code, message }`. Los certificados incompletos incluyen las lecciones pendientes.
 
 | Código | Cuándo ocurre |
 | --- | --- |
@@ -209,11 +209,61 @@ Cada cuenta se prepara en una transacción. Si se interrumpe la preparación de 
 
 ### Comprobaciones de Node y Expo Go
 
-```sh
-node --import ./tests/cursos/catalog-loader.mjs --test tests/*/*.test.mjs
-node --import ./tests/cursos/catalog-loader.mjs --test --experimental-test-isolation=none --test-reporter=tap tests/*/*.test.mjs
-```
+Ejecuta las dos suites de [AGENTS.md](../AGENTS.md#pruebas). Para aislar la red en Linux, antepón `unshare --user --map-root-user --net` a cada comando.
 
 Las pruebas usan SQLite temporal. Cubren registro y acceso, progreso compartido tras reabrir SQLite, intentos de lección y repaso, fallos anónimos, reversión de escrituras y preparación de ambas cuentas. El arranque, el guardado del intento y el historial desde otra sesión también se comprobaron por HTTP local.
 
 En la red de la demo, arranca con `API_HOST=0.0.0.0 node api/start.mjs` y apunta la app a la IP local del servidor. En el teléfono A, entra con la cuenta con avance, retoma desde Inicio y guarda otro segundo. En B, entra con la misma cuenta y comprueba el segundo y el historial de fallos. Prueba luego la cuenta nueva. Anota fecha, dispositivos y resultado sin datos de sesión. Pendiente en teléfonos con la integración de interfaz. [Plan de Cuentas](../agents/cuentas-instrucciones.md)
+
+## Certificados de curso y verificación empresarial
+
+La edición 1 de Java exige inscripción, confirmación de las 15 lecciones y un aprobado guardado por la API en cada uno de los 14 tests del catálogo. Cada test exige ocho respuestas evaluadas y un mínimo de seis aciertos. Cuenta un aprobado antes o después del vídeo aunque haya un suspenso posterior. La lección 1.1 se acredita con la confirmación del vídeo. Se aplica la misma regla a cursos terminados antes de publicar la función.
+
+La edición identifica los requisitos de emisión. Al cambiar el temario o la regla, asigna una edición nueva en `api/certificados.js` y registra sus requisitos junto al cambio. Las lecciones con requisitos incompatibles necesitan una identidad de lección nueva para que los intentos históricos sigan correspondiendo a su temario. Las fichas emitidas conservan nombre y apellidos, título, emisor, fecha de finalización, fecha de emisión y edición. La API registra la primera finalización al guardar el progreso o un aprobado en cuanto ambos cumplen los requisitos. Una finalización histórica sin constancia de fecha se devuelve con `completedAt: null`. La fecha de emisión se mantiene separada. La migración de SQLite es aditiva y se aplica al abrir la base.
+
+| Ruta | Acceso y resultado |
+| --- | --- |
+| `GET /certificados` | Sesión del alumno. Lista de `{ id, title, issuedAt }` del titular, incluidos sus certificados revocados. |
+| `GET /certificados/:id` | Sesión del alumno. Detalle propio con `id, courseId, edition, issuer, holderName, title, completedAt, issuedAt, code, publicKey, status`. Un ID ajeno devuelve `404 CERTIFICATE_NOT_AVAILABLE`. |
+| `POST /certificados` con `{ courseId }` | Sesión del alumno. `201` para una emisión y `200` con la ficha existente al repetir, incluso si está revocada. Tras una sustitución devuelve la ficha más reciente de la edición. `409 COURSE_INCOMPLETE` añade `enrolled` y `pendingLessons`, con `id, title, reason` por lección. |
+| `GET /empresa/verificar` | Abre el formulario en el navegador. Si se envía un Bearer, se comprueba el permiso de esa cuenta. |
+| `POST /empresa/sesion` con `{ usuario, contraseña }` | Entra con Cuentas y devuelve `{ token }` a una cuenta con permiso empresarial activo. |
+| `POST /empresa/verificaciones` con `{ codigo }` | Permiso y vínculo activos. `codigo` lleva el identificador y la clave pública separados por un punto. Tras validar la firma, devuelve `issuer, holderName, title, completedAt, issuedAt, status`. |
+
+Una sesión ausente o caducada devuelve `401`. Una cuenta sin permiso recibe `403 COMPANY_ACCESS_REQUIRED`. Los códigos desconocidos, de otra empresa, de un empleado desvinculado o con una firma inválida reciben `404 CERTIFICATE_NOT_AVAILABLE` y el mismo texto «Certificado no disponible». Las consultas se limitan a 30 por minuto y cuenta, y los inicios de sesión empresariales a 30 por minuto y dirección de conexión, por proceso. El exceso devuelve `429 COMPANY_RATE_LIMIT` con `Retry-After`.
+
+### Firma y custodia de las claves
+
+Cada certificado lleva una firma Ed25519 sobre el ID, el curso, su edición, el emisor, el nombre completo, el título, ambas fechas y el código. La API de 480 guarda la clave privada cifrada con AES-256-GCM en SQLite, junto con la firma y la huella SHA-256 de la clave pública. El titular recibe la clave pública en su detalle privado y decide cuándo compartirla con el administrador como parte del código. El verificador contrasta la huella y la firma con los datos registrados y consulta la vigencia en línea. La respuesta empresarial solo contiene la ficha verificable.
+
+Configura `CERTIFICADOS_CLAVE_CIFRADO` en la API y en la herramienta cuando vaya a sustituir certificados. Es un secreto de 32 bytes en hexadecimal. Genéralo una vez por entorno con `openssl rand -hex 32` y consérvalo en el gestor de secretos de 480 para que las credenciales se puedan recuperar tras reiniciar. Mantén ese secreto fuera de la base de datos, del repositorio y de la app. Sin él, la API devuelve `503 CERTIFICATE_SIGNING_UNAVAILABLE` al emitir o recuperar la clave pública. Un certificado anterior a la firma conserva el ID, los datos y la vigencia al abrirlo desde Perfil. Vuelve a compartir su código completo para verificarlo.
+
+### Herramienta interna de 480
+
+Ejecuta estos comandos desde la raíz, con el mismo `API_DATABASE` que usa la API y acceso restringido al fichero. Valida con el listado de personal de la empresa la cuenta concreta y el nombre acreditado antes de dar de alta a un empleado. La coincidencia de nombres por sí sola es insuficiente. Las cuentas de administradores se crean con Cuentas y reciben el permiso por separado.
+
+```bash
+node api/gestionar-certificados.mjs crear-empresa empresa-demo 'Empresa de prueba'
+node api/gestionar-certificados.mjs alta-administrador admin-demo empresa-demo
+node api/gestionar-certificados.mjs alta-empleado empleado-demo empresa-demo 'Nombre validado'
+node api/gestionar-certificados.mjs acreditar-nombre empleado-demo 'Nombre y apellidos acreditados'
+node api/gestionar-certificados.mjs listar empleado-demo
+node api/gestionar-certificados.mjs revocar ID_CERTIFICADO
+node api/gestionar-certificados.mjs sustituir ID_CERTIFICADO 'Nombre acreditado corregido'
+node api/gestionar-certificados.mjs baja-empleado empleado-demo empresa-demo
+node api/gestionar-certificados.mjs baja-administrador admin-demo empresa-demo
+```
+
+Si la cuenta carece de nombre completo, la emisión devuelve `400 CERTIFICATE_NAME_REQUIRED`. Tras validar la identidad, `acreditar-nombre` actualiza la cuenta para futuras emisiones. Si la ficha ya existe y hay que corregir su nombre, la sustitución revoca la credencial anterior y enlaza una nueva con otro código y par de claves en una transacción. Conserva la fecha de finalización. Mientras el vínculo laboral siga activo, el código anterior sigue devolviendo «Revocado». La baja del empleado retira el acceso de esa empresa y el registro sigue disponible para el titular. Usa una sesión de operación con historial restringido cuando introduzcas nombres reales.
+
+### Despliegue y recorrido
+
+Acuerda con 480 quién valida las identidades, el plazo de conservación y el dominio oficial. Sirve las rutas `/empresa/*` por HTTPS en ese dominio, con el proxy apuntando a la API. Mantén `/panel`, `/estadisticas` y `/resumen` fuera de la publicación. Configura los registros del proxy para omitir cuerpos, cabeceras de autorización y parámetros de consulta en las rutas de certificados y del verificador. Usa la IP de conexión de la API al estimar la cuota de inicio de sesión. Un proxy que concentra todo el tráfico comparte ese límite.
+
+La ficha y la consulta llevan `Cache-Control: no-store`. El formulario envía el código en el cuerpo y conserva el token solo en la memoria de la página. Verificar certificados queda fuera de analítica y del tutor digital. Coste de inferencia de 0 €.
+
+1. En Expo Go, entra con una cuenta de prueba que tenga pendiente la última lección. Aprueba el test y abre **Perfil → Certificados → Obtener certificado**. Comparte el código, vuelve a entrar y comprueba fecha y código.
+2. En otro dispositivo, abre `/empresa/verificar` en el dominio de 480 e inicia sesión como administrador de la empresa vinculada. Comprueba «Firma verificada» y coteja emisor, nombre y apellidos, curso y fecha de finalización. Repite con una copia donde se haya alterado el titular y con una clave pública cambiada.
+3. Prueba un código ajeno, revócalo desde la herramienta de 480 y verifica de nuevo con el administrador autorizado. Retira el vínculo y el permiso con la sesión abierta. Simula pérdida de conexión y reintenta. Cambia de cuenta en la app y comprueba que la ficha anterior ya no se puede abrir.
+
+Ejecuta las dos suites de [AGENTS.md](../AGENTS.md#pruebas) y adjunta el resultado de este recorrido al PR.

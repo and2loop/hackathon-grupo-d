@@ -80,10 +80,13 @@ export function createAccountsService(db) {
       return createAccount(datos, abrirSesion);
     },
 
-    /** @param {Credenciales} datos */
-    async login(datos) {
+    /** @param {Credenciales} datos @param {(studentId: string) => void} [comprobarAcceso] */
+    async login(datos, comprobarAcceso) {
       const { studentId, nombre } = await verifyCredentials(datos);
-      return enTransaccion(db, () => abrirSesion(studentId, nombre));
+      return enTransaccion(db, () => {
+        comprobarAcceso?.(studentId);
+        return abrirSesion(studentId, nombre);
+      });
     },
 
     /** @param {string|undefined} authorization @returns {string} */

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="referrer" content="no-referrer">
+  <title>Verificar certificado · 480 Academy</title>
+  <link rel="stylesheet" href="/empresa/verificar.css">
+  <script src="/empresa/verificar.js" defer></script>
+</head>
+<body>
+  <main>
+    <header class="cabecera">
+      <p class="marca">480 Academy · Empresas</p>
+      <h1>Verificar certificado</h1>
+      <p class="descripcion">Comprueba en línea la firma Ed25519, el titular y la vigencia de una credencial emitida por 480 Academy.</p>
+    </header>
+
+    <noscript><p class="aviso-error">Activa JavaScript para entrar y verificar un certificado.</p></noscript>
+
+    <section class="tarjeta" id="bloque-sesion">
+      <form id="sesion" method="post">
+        <h2>Acceso de administrador</h2>
+        <p class="ayuda">Entra con tu cuenta autorizada de empresa. La sesión solo vive en esta pestaña.</p>
+        <div class="campo">
+          <label for="usuario">Usuario</label>
+          <input id="usuario" autocomplete="username" maxlength="100" placeholder="admin-empresa" required>
+        </div>
+        <div class="campo">
+          <label for="clave">Contraseña</label>
+          <input id="clave" type="password" autocomplete="current-password" maxlength="256" required>
+        </div>
+        <button class="primario">Entrar al verificador</button>
+      </form>
+
+      <section id="consulta" hidden>
+        <div class="consulta-cabecera">
+          <div>
+            <h2>Consultar credencial</h2>
+            <p class="ayuda">Pega el código completo compartido por el empleado (código + clave pública).</p>
+          </div>
+          <button id="salir" type="button" class="secundario">Salir del verificador</button>
+        </div>
+        <form id="verificacion" method="post">
+          <div class="campo">
+            <label for="codigo">Código de verificación con clave pública</label>
+            <input id="codigo" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="100" placeholder="codigo.clavePublica" required>
+          </div>
+          <div class="acciones-form">
+            <button class="primario">Verificar certificado</button>
+            <button id="limpiar" type="button" class="secundario">Limpiar</button>
+          </div>
+        </form>
+      </section>
+
+      <p id="aviso" role="status"></p>
+    </section>
+
+    <section id="resultado" class="tarjeta ficha" aria-labelledby="titulo-resultado" hidden>
+      <div class="ficha-cabecera">
+        <div>
+          <p class="sello-firma">✓ Firma verificada</p>
+          <h2 id="titulo-resultado" tabindex="-1">Ficha oficial</h2>
+        </div>
+        <span id="estado" class="badge-estado"></span>
+      </div>
+
+      <dl class="datos-grid">
+        <div class="dato">
+          <dt>Nombre y apellidos</dt>
+          <dd id="titular" class="dato-destacado"></dd>
+        </div>
+        <div class="dato">
+          <dt>Curso acreditado</dt>
+          <dd id="curso" class="dato-destacado"></dd>
+        </div>
+        <div class="dato">
+          <dt>Emisor</dt>
+          <dd id="emisor"></dd>
+        </div>
+        <div class="dato">
+          <dt>Fecha de finalización</dt>
+          <dd id="finalizacion"></dd>
+        </div>
+        <div class="dato">
+          <dt>Fecha de emisión</dt>
+          <dd id="fecha"></dd>
+        </div>
+      </dl>
+
+      <p class="nota-cotejo">Coteja el nombre, los apellidos, el curso y la fecha de finalización con el documento presentado por el empleado.</p>
+    </section>
+
+    <footer>Verificación criptográfica Ed25519 en línea · Sin caché ni almacenamiento local del token.</footer>
+  </main>
+</body>
+</html>

@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
+import { migrarCertificados } from './migracion-certificados.js';
 
 /** @type {WeakSet<DatabaseSync>} */
 const transaccionesActivas = new WeakSet();
@@ -98,6 +99,7 @@ export function abrirBaseDeDatos(ruta) {
         student_id TEXT NOT NULL UNIQUE REFERENCES cuentas(student_id)
       ) STRICT;
     `);
+    enTransaccion(db, () => migrarCertificados(db));
     return db;
   } catch (error) {
     db.close();

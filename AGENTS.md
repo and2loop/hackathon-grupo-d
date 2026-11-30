@@ -47,6 +47,7 @@ app/                 app móvil en Expo (React Native + Expo Router): 8 pantalla
 src/
   data/              catálogo generado: manifest.json, transcripts/, catalog.js  (NO editar a mano)
   almacenamiento/    almacenes HTTP que hablan con nuestra API
+  certificados/      emisión y detalle en Perfil
   cursos/            inscripción, progreso y reanudación (la base de todo)
   inicio/            pantalla Inicio
   leccion/           pantalla Lección
@@ -106,14 +107,14 @@ Salen de lo que ya hay en `src/`. Síguelas para que todo encaje.
 
 ```bash
 # 1. La suite general (sin transcripciones). Si añades una carpeta de pruebas, añádela aquí:
-node --import ./tests/cursos/catalog-loader.mjs --test tests/{analitica,cuentas,cursos,data,inicio,leccion,perfil,repaso,resumen,shorts,test}/*.test.mjs
+node --import ./tests/cursos/catalog-loader.mjs --test tests/{analitica,certificados,cuentas,cursos,data,inicio,leccion,perfil,repaso,resumen,shorts,test}/*.test.mjs
 # 2. El tutor (carga transcripciones, así que usa el cargador de la API):
 node --import ./tests/tutor/catalog-loader.mjs --test tests/tutor/*.test.mjs
 ```
 
 - **Ojo:** no lances el tutor con el cargador de Cursos (`tests/*/*.test.mjs` lo incluye). Sus pruebas darán 7 fallos, y no es un error: necesitan las transcripciones, que ese cargador prohíbe. Lanza siempre los dos comandos.
 
-- Son pruebas de Node (`node:test`). Con el banco de preguntas, Estadísticas, el resumen semanal, el repaso, los shorts y CORS pasan 96 en la suite general y 18 en la del tutor.
+- Son pruebas de Node (`node:test`). La suite general incluye las pruebas de Certificados y el tutor usa su propia suite.
 - El cargador `catalog-loader.mjs` hace dos cosas:
   - deja a Node importar `manifest.json` como lo hace Metro;
   - **prohíbe cargar transcripciones**.
