@@ -330,3 +330,15 @@ La interfaz Expo aún no estaba en el repositorio. **Resolución.** Se verificó
    **Resolución:** `includeFontPadding: false`, `allowFontScaling={false}` y un `lineHeight` fijo en `AnilloAvance`.
 3. **La cuenta atrás de Shorts se reiniciaba en cada pintado.** La lista crea `onSiguiente` en cada render.
    **Resolución:** el velo final guarda la función en una `ref`.
+
+## Certificados · 30/11/2026
+
+- Sebastián ejecutó con Codex Desktop (GPT-6) el plan de GPT-6.2 Astra con esfuerzo alto. Se registró la ampliación de 480 y se concentró la implementación en `codex/certificados`. [Plan](agents/certificados-instrucciones.md)
+- La API acredita las 15 lecciones, emite una ficha por edición y conserva las revocaciones. Perfil muestra la ficha del alumno. El verificador consulta la relación vigente con la empresa y 480 gestiona altas, bajas y sustituciones desde la herramienta interna. [Contrato](api/README.md#certificados-de-curso-y-verificación-empresarial)
+- Pasaron 101 pruebas generales y 18 del tutor con la red aislada. En navegador local se aprobó la última lección con 8/8, se emitió y recuperó el código, se cotejó el titular, se comprobó un código desconocido y se reintentó tras un corte de conexión. También se verificaron la revocación y el cambio de cuenta.
+- Tras incorporar el PR #45 pasaron de nuevo ambas suites, se empaquetó Expo para Android y web y se volvió a abrir la ficha a 390 píxeles. Pendientes el recorrido en Expo Go y la verificación desde otro dispositivo en el dominio HTTPS oficial. Coste de inferencia adicional de 0 €.
+
+### Problemas
+
+1. Había dos ramas locales para el encargo. **Resolución.** La rama de planificación se conservó como referencia y la implementación partió de `origin/main` en `codex/certificados`, con el plan adjunto como versión de trabajo.
+2. El pulido de Interfaz entró en `main` durante la implementación. **Resolución.** Se actualizó la rama con esa versión, se instalaron las dependencias del nuevo árbol y se repitieron las comprobaciones.
