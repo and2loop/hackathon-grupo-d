@@ -2,8 +2,9 @@ import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { COURSE_ID } from '../../catalogo.js';
 import { useSesion } from '../../sesion.js';
-import { colores, medidas } from '../../tema.js';
+import { colores, letra, medidas } from '../../tema.js';
 import { Cargando, ErrorConReintento } from '../Estados.js';
+import { useEspacioIsla } from '../Isla.js';
 import { useCarga } from '../useCarga.js';
 import { Generador } from './Generador.js';
 import { Historial } from './Historial.js';
@@ -15,6 +16,7 @@ import { TestDeRepaso } from './TestDeRepaso.js';
  */
 export function TestsDeRepaso() {
   const { servicios, studentId } = useSesion();
+  const isla = useEspacioIsla();
   const desplazable = useRef(null);
   const [sesionTest, setSesionTest] = useState(null);
   const [generando, setGenerando] = useState(false);
@@ -43,7 +45,12 @@ export function TestsDeRepaso() {
   }
 
   return (
-    <ScrollView ref={desplazable} contentContainerStyle={estilos.contenido} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      ref={desplazable}
+      contentContainerStyle={[estilos.contenido, { paddingBottom: isla + 24 }]}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+    >
       {sesionTest ? (
         <TestDeRepaso
           key={sesionTest.questions.map((p) => p.id).join()}
@@ -60,7 +67,7 @@ export function TestsDeRepaso() {
           <Generador lecciones={lecciones.datos} onGenerar={generar} generando={generando} error={errorGenerar} />
         ) : null}
 
-        <Text style={estilos.seccion}>TESTS ANTERIORES</Text>
+        <Text style={estilos.seccion} accessibilityRole="header">Tests anteriores</Text>
         {historial.cargando && !historial.datos ? <Cargando texto="Cargando tus tests…" /> : null}
         {historial.error ? <ErrorConReintento error={historial.error} onReintentar={historial.recargar} /> : null}
         {historial.datos ? <Historial intentos={historial.datos} /> : null}
@@ -70,6 +77,6 @@ export function TestsDeRepaso() {
 }
 
 const estilos = StyleSheet.create({
-  contenido: { padding: medidas.hueco, paddingTop: 4, gap: 12, paddingBottom: 32 },
-  seccion: { fontSize: 13, color: colores.textoSuave, marginLeft: 16, marginTop: 8 },
+  contenido: { paddingHorizontal: medidas.hueco, paddingTop: 4, gap: 12 },
+  seccion: { ...letra.seccion, color: colores.texto, marginTop: 10 },
 });

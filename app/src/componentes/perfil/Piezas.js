@@ -2,24 +2,26 @@
  * Piezas propias de Perfil y sus ajustes. Las comunes (Grupo, Fila, Boton…) están en ../.
  */
 import { StyleSheet, Switch, Text, View } from 'react-native';
-import { colores, letra, medidas } from '../../tema.js';
+import { colores, letra, medidas, sombras } from '../../tema.js';
 import { Boton } from '../Boton.js';
+import { Icono } from '../Icono.js';
+import { Baldosa } from '../Lista.js';
 
-/** Círculo con las iniciales del alumno. */
+/** Círculo con las iniciales del alumno (el `.av` verde 480 del mockup de Perfil). */
 export function Avatar({ iniciales }) {
   return (
-    <View style={estilos.avatar} accessibilityElementsHidden importantForAccessibility="no">
+    <View style={[estilos.avatar, sombras.boton]} accessibilityElementsHidden importantForAccessibility="no">
       <Text style={estilos.avatarTexto}>{iniciales}</Text>
     </View>
   );
 }
 
-/** Tarjeta con una cifra grande y su etiqueta («3 cursos»). */
+/** Tarjeta nivelada con una cifra grande y su etiqueta («3 cursos»). */
 export function Cifra({ valor, etiqueta, accesible }) {
   return (
-    <View style={estilos.cifra} accessible accessibilityLabel={accesible ?? `${valor} ${etiqueta}`}>
-      <Text style={estilos.cifraValor}>{valor}</Text>
-      <Text style={estilos.cifraEtiqueta}>{etiqueta}</Text>
+    <View style={[estilos.cifra, sombras.tarjeta]} accessible accessibilityLabel={accesible ?? `${valor} ${etiqueta}`}>
+      <Text style={estilos.cifraValor} numberOfLines={1} adjustsFontSizeToFit>{valor}</Text>
+      <Text style={estilos.cifraEtiqueta} numberOfLines={1}>{etiqueta}</Text>
     </View>
   );
 }
@@ -30,9 +32,10 @@ export function Nota({ children, tono = 'suave' }) {
 }
 
 /** Fila con interruptor, dentro de un Grupo. */
-export function FilaInterruptor({ titulo, detalle, valor, onCambio, desactivado }) {
+export function FilaInterruptor({ titulo, detalle, icono, tono = 'secundario', valor, onCambio, desactivado }) {
   return (
     <View style={estilos.filaInterruptor}>
+      {icono ? <Baldosa icono={icono} tono={tono} /> : null}
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={estilos.filaTitulo}>{titulo}</Text>
         {detalle ? <Text style={estilos.filaDetalle}>{detalle}</Text> : null}
@@ -42,7 +45,8 @@ export function FilaInterruptor({ titulo, detalle, valor, onCambio, desactivado 
         value={valor}
         onValueChange={onCambio}
         disabled={desactivado}
-        trackColor={{ true: colores.acierto, false: colores.linea }}
+        trackColor={{ true: colores.primarioTexto, false: colores.linea }}
+        thumbColor="#FFFFFF"
       />
     </View>
   );
@@ -54,13 +58,18 @@ export function FilaInterruptor({ titulo, detalle, valor, onCambio, desactivado 
  */
 export function Confirmacion({ titulo, texto, aviso, confirmar, onConfirmar, onCancelar, cargando }) {
   return (
-    <View style={estilos.confirmacion} accessibilityRole="alert">
-      <Text style={estilos.confirmacionTitulo}>{titulo}</Text>
+    <View style={[estilos.confirmacion, sombras.tarjeta]} accessibilityRole="alert">
+      <View style={estilos.confirmacionCabecera}>
+        <View style={estilos.confirmacionIcono}>
+          <Icono nombre="alert" tamano={20} color={colores.error} grosor={2.1} />
+        </View>
+        <Text style={estilos.confirmacionTitulo}>{titulo}</Text>
+      </View>
       {texto ? <Text style={estilos.filaDetalle}>{texto}</Text> : null}
-      {aviso ? <Text style={estilos.filaDetalle}>{aviso}</Text> : null}
-      <View style={{ gap: 8, marginTop: 4 }}>
-        <Boton titulo={confirmar} onPress={onConfirmar} cargando={cargando} />
-        <Boton titulo="Cancelar" variante="secundario" onPress={onCancelar} desactivado={cargando} />
+      {aviso ? <Text style={estilos.confirmacionAviso}>{aviso}</Text> : null}
+      <View style={{ gap: 8, marginTop: 6 }}>
+        <Boton titulo={confirmar} icono="trash" variante="peligro" onPress={onConfirmar} cargando={cargando} />
+        <Boton titulo="Cancelar" variante="suave" onPress={onCancelar} desactivado={cargando} />
       </View>
     </View>
   );
@@ -68,41 +77,54 @@ export function Confirmacion({ titulo, texto, aviso, confirmar, onConfirmar, onC
 
 const estilos = StyleSheet.create({
   avatar: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: colores.oscuro,
+    width: 66,
+    height: 66,
+    borderRadius: 33,
+    backgroundColor: colores.primario,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarTexto: { fontSize: 24, fontWeight: '800', color: colores.primario },
+  avatarTexto: { fontSize: 24, fontWeight: '800', color: colores.sobrePrimario, letterSpacing: -0.5 },
   cifra: {
     flex: 1,
     backgroundColor: colores.superficie,
     borderRadius: medidas.radio,
-    paddingVertical: 14,
+    paddingVertical: 15,
     paddingHorizontal: 12,
-    gap: 2,
+    gap: 3,
+    minHeight: 78,
+    justifyContent: 'center',
   },
-  cifraValor: { ...letra.titulo, color: colores.texto },
-  cifraEtiqueta: { ...letra.pequena, color: colores.textoSuave },
-  nota: { ...letra.pequena, color: colores.textoSuave, marginHorizontal: 16 },
+  cifraValor: { fontSize: 24, fontWeight: '800', color: colores.texto, letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
+  cifraEtiqueta: { ...letra.pequena, fontWeight: '500', color: colores.textoSuave },
+  nota: { ...letra.pequena, color: colores.textoSuave, marginHorizontal: 4, lineHeight: 18 },
   filaInterruptor: {
-    minHeight: medidas.toque,
+    minHeight: 60,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
     paddingVertical: 12,
+    paddingHorizontal: 16,
   },
-  filaTitulo: { fontSize: 16, color: colores.texto },
-  filaDetalle: { fontSize: 14, color: colores.textoSuave },
+  filaTitulo: { fontSize: 16, fontWeight: '600', color: colores.texto },
+  filaDetalle: { fontSize: 14, color: colores.textoSuave, lineHeight: 19 },
   confirmacion: {
     backgroundColor: colores.superficie,
     borderRadius: medidas.radio,
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderColor: colores.error,
-    padding: medidas.hueco,
-    gap: 6,
+    padding: 16,
+    gap: 8,
   },
-  confirmacionTitulo: { ...letra.subtitulo, color: colores.texto },
+  confirmacionCabecera: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  confirmacionIcono: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: colores.errorSuave,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  confirmacionTitulo: { flex: 1, fontSize: 17, fontWeight: '700', color: colores.texto },
+  confirmacionAviso: { fontSize: 13, fontWeight: '600', color: colores.error, lineHeight: 18 },
 });

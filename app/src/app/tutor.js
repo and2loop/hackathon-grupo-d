@@ -1,9 +1,8 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useHeaderHeight } from 'expo-router/react-navigation';
-import { KeyboardAvoidingView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Chat } from '../componentes/tutor/Chat.js';
-import { colores } from '../tema.js';
+import { colores, letra, medidas } from '../tema.js';
 
 /**
  * Tutor digital como pantalla propia: se abre desde Lección y desde Shorts con `irATutor`.
@@ -11,14 +10,27 @@ import { colores } from '../tema.js';
  */
 export default function Tutor() {
   const { lessonId, segmentId } = useLocalSearchParams();
-  const alturaCabecera = useHeaderHeight();
+  const insets = useSafeAreaInsets();
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colores.fondo }} edges={['left', 'right', 'bottom']}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={alturaCabecera}>
-        <View style={{ flex: 1, paddingTop: 8 }}>
+    <SafeAreaView style={estilos.fondo} edges={['left', 'right']}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={insets.top + 56}
+      >
+        <View style={estilos.cabeza}>
+          <Text style={estilos.titulo} accessibilityRole="header">Tutor digital</Text>
+        </View>
+        <View style={{ flex: 1 }}>
           <Chat lessonId={lessonId || undefined} segmentId={segmentId || undefined} />
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
+
+const estilos = StyleSheet.create({
+  fondo: { flex: 1, backgroundColor: colores.fondo },
+  cabeza: { paddingHorizontal: medidas.hueco, paddingBottom: 10 },
+  titulo: { ...letra.tituloGrande, fontSize: 28, color: colores.texto },
+});

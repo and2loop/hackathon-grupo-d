@@ -4,12 +4,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COURSE_ID, findShort } from '../catalogo.js';
+import { BotonRedondo, Marca } from '../componentes/Cabecera.js';
 import { ErrorConReintento } from '../componentes/Estados.js';
 import { TarjetaShort } from '../componentes/shorts/TarjetaShort.js';
 import { useCarga } from '../componentes/useCarga.js';
 import { abrirDestino, irATutor } from '../navegacion.js';
 import { useSesion } from '../sesion.js';
-import { colores, medidas } from '../tema.js';
+import { colores, medidas, sombras } from '../tema.js';
 
 /** Espera tras parar en una tarjeta antes de guardarla: no guarda cada clip por el que se pasa de largo. */
 const ESPERA_GUARDADO_MS = 600;
@@ -157,23 +158,19 @@ export default function Shorts() {
   }, [feed]);
 
   // --- Pintar ------------------------------------------------------------------------------
-  const botonVolver = (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Volver"
-      onPress={volver}
-      hitSlop={8}
-      style={({ pressed }) => [estilos.volver, { top: margenes.top + 8 }, pressed && { opacity: 0.6 }]}
-    >
-      <View style={estilos.flecha} />
-    </Pressable>
+  const barraSuperior = (
+    <View pointerEvents="box-none" style={[estilos.barraSuperior, { top: margenes.top + 4 }]}>
+      <BotonRedondo icono="back" etiqueta="Volver" onPress={volver} oscuro={!error} />
+      <Marca oscuro={!error} />
+      <View style={{ width: 40 }} />
+    </View>
   );
 
   let contenido;
   if (cargando || !servicios) {
     contenido = (
       <View style={estilos.centro}>
-        <ActivityIndicator size="large" color="#fff" />
+        <ActivityIndicator size="large" color={colores.primario} />
         <Text style={estilos.textoCentro}>Cargando clips…</Text>
       </View>
     );
@@ -237,9 +234,9 @@ export default function Shorts() {
     >
       <StatusBar style={error ? 'dark' : 'light'} />
       {contenido}
-      {botonVolver}
+      {barraSuperior}
       {aviso ? (
-        <View style={[estilos.aviso, { top: margenes.top + 64 }]} accessibilityLiveRegion="polite">
+        <View style={[estilos.aviso, sombras.flotante, { top: margenes.top + 68 }]} accessibilityLiveRegion="polite">
           <Text style={estilos.textoAviso}>{aviso.texto}</Text>
           {aviso.tipo === 'guardado' ? (
             <Pressable accessibilityRole="button" onPress={() => guardar(aviso.item)} style={estilos.botonAviso}>
@@ -261,24 +258,15 @@ const estilos = StyleSheet.create({
   claro: { backgroundColor: colores.fondo },
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
   textoCentro: { color: '#fff', fontSize: 16, textAlign: 'center' },
-  volver: {
+  barraSuperior: {
     position: 'absolute',
-    left: 8,
-    width: medidas.toque,
-    height: medidas.toque,
-    borderRadius: medidas.toque / 2,
-    backgroundColor: 'rgba(0,0,0,0.35)',
+    left: 0,
+    right: 0,
+    height: 48,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-  },
-  flecha: {
-    width: 14,
-    height: 14,
-    marginLeft: 5,
-    borderLeftWidth: 3,
-    borderBottomWidth: 3,
-    borderColor: '#fff',
-    transform: [{ rotate: '45deg' }],
+    justifyContent: 'space-between',
   },
   aviso: {
     position: 'absolute',
@@ -293,5 +281,5 @@ const estilos = StyleSheet.create({
   },
   textoAviso: { flex: 1, color: colores.texto, fontSize: 14 },
   botonAviso: { minHeight: medidas.toque, justifyContent: 'center', paddingHorizontal: 8 },
-  textoBotonAviso: { color: colores.texto, fontSize: 15, fontWeight: '700' },
+  textoBotonAviso: { color: colores.primarioTexto, fontSize: 15, fontWeight: '700' },
 });

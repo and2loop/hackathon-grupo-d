@@ -1,13 +1,15 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LIMITE_MENSAJES_DIA, LIMITE_PREGUNTA } from '../../../../src/tutor/index.js';
 import { COURSE_ID, course, findLesson, secondsToMMSS } from '../../catalogo.js';
 import { irALeccion } from '../../navegacion.js';
 import { useSesion } from '../../sesion.js';
-import { colores, letra, medidas } from '../../tema.js';
+import { colores, letra, medidas, sombras } from '../../tema.js';
 import { Cargando, ErrorConReintento } from '../Estados.js';
+import { Icono } from '../Icono.js';
+import { useEspacioIsla, useTecladoAbierto } from '../Isla.js';
 import { useCarga } from '../useCarga.js';
 import { tramoDe } from '../repaso/util.js';
 
@@ -40,6 +42,9 @@ function mensajeDeError(error) {
 export function Chat({ lessonId: lessonIdPedido, segmentId, activo = true }) {
   const { servicios, studentId, sesion } = useSesion();
   const router = useRouter();
+  const isla = useEspacioIsla();
+  const teclado = useTecladoAbierto();
+  const insets = useSafeAreaInsets();
   const desplazable = useRef(null);
 
   const [mensajes, setMensajes] = useState([]);
@@ -85,6 +90,8 @@ export function Chat({ lessonId: lessonIdPedido, segmentId, activo = true }) {
   const largo = texto.trim().length;
   const demasiadoLarga = largo > LIMITE_PREGUNTA;
   const sinCuota = uso?.remaining === 0;
+  const puedeEnviar = largo > 0 && !demasiadoLarga && !pendiente && !sinCuota;
+  const margenAbajo = teclado ? 8 : (isla > 0 ? isla + 10 : Math.max(insets.bottom, 12) + 8);
 
   async function enviar() {
     const pregunta = texto.trim();
@@ -120,10 +127,10 @@ export function Chat({ lessonId: lessonIdPedido, segmentId, activo = true }) {
         accessibilityRole="button"
         accessibilityLabel={`Lección del tutor: ${leccion} ${datosLeccion?.title ?? ''}. Cambiar`}
         onPress={() => setEligiendo(true)}
-        style={({ pressed }) => [estilos.contexto, pressed && { opacity: 0.7 }]}
+        style={({ pressed }) => [estilos.contexto, sombras.tarjeta, pressed && { opacity: 0.8 }]}
       >
         <View style={estilos.avatarTutor}><Text style={estilos.avatarTutorTexto}>T</Text></View>
-        <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, gap: 1 }}>
           <Text style={estilos.contextoTitulo} numberOfLines={1}>{leccion} {datosLeccion?.title}</Text>
           <Text style={estilos.contextoDetalle} numberOfLines={2}>
             {tramoDeEstaLeccion
@@ -131,7 +138,10 @@ export function Chat({ lessonId: lessonIdPedido, segmentId, activo = true }) {
               : 'Responde solo sobre esta lección'}
           </Text>
         </View>
-        <Text style={estilos.cambiar}>Cambiar</Text>
+        <View style={estilos.cambiarCaja}>
+          <Text style={estilos.cambiar}>Cambiar</Text>
+          <Icono nombre="chevDown" tamano={15} color={colores.primarioTexto} grosor={2.3} />
+        </View>
       </Pressable>
 
       <ScrollView
@@ -139,13 +149,17 @@ export function Chat({ lessonId: lessonIdPedido, segmentId, activo = true }) {
         style={{ flex: 1 }}
         contentContainerStyle={estilos.lista}
         keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
         onContentSizeChange={() => desplazable.current?.scrollToEnd({ animated: true })}
       >
         {mensajes.length === 0 && !pendiente ? (
-          <View style={estilos.vacio}>
+          <View style={[estilos.vacio, sombras.tarjeta]}>
+            <View style={estilos.vacioIcono}>
+              <Icono nombre="chat" tamano={24} color={colores.primarioTexto} grosor={2} />
+            </View>
             <Text style={estilos.vacioTitulo}>Pregunta lo que no te haya quedado claro</Text>
             <Text style={estilos.vacioTexto}>
-              El tutor te contesta con el trozo del vídeo que lo explica, para que lo vuelvas a ver.
+              El tutor te contesta con el trozo exacto del vídeo que lo explica, para que puedas verlo al momento.
             </Text>
           </View>
         ) : null}
@@ -155,54 +169,61 @@ export function Chat({ lessonId: lessonIdPedido, segmentId, activo = true }) {
             mensaje={mensaje}
             inicialesAlumno={iniciales(sesion?.nombre)}
             onCita={abrirCita}
+            ultimo={i === mensajes.length - 1 && !pendiente}
           />
         ))}
         {pendiente ? (
           <>
             <Mensaje mensaje={{ role: 'user', text: pendiente }} inicialesAlumno={iniciales(sesion?.nombre)} />
-            <Mensaje mensaje={{ role: 'assistant', text: 'Buscando en la lección…' }} escribiendo />
+            <Mensaje mensaje={{ role: 'assistant', text: 'Buscando en la lección…' }} escribiendo ultimo />
           </>
         ) : null}
       </ScrollView>
 
-      {error ? <Text style={estilos.error} accessibilityLiveRegion="polite">{mensajeDeError(error)}</Text> : null}
+      <View style={[estilos.pie, { paddingBottom: margenAbajo }]}>
+        {error ? <Text style={estilos.error} accessibilityLiveRegion="polite">{mensajeDeError(error)}</Text> : null}
 
-      <Text style={estilos.nota}>
-        {AVISO}{' '}
-        {uso ? `Te quedan ${uso.remaining} preguntas hoy.` : `Hasta ${LIMITE_MENSAJES_DIA} preguntas al día.`}
-      </Text>
+        <View style={estilos.notaFila}>
+          <Icono nombre="shield" tamano={13} color={colores.primarioTexto} grosor={2.1} />
+          <Text style={estilos.nota}>
+            {AVISO}{' '}
+            {uso ? `Te quedan ${uso.remaining} hoy.` : `Hasta ${LIMITE_MENSAJES_DIA} al día.`}
+          </Text>
+        </View>
 
-      <View style={estilos.barra}>
-        <TextInput
-          style={estilos.entrada}
-          value={texto}
-          onChangeText={setTexto}
-          placeholder={sinCuota ? 'Vuelve mañana para preguntar más' : 'Escribe tu duda…'}
-          placeholderTextColor={colores.textoSuave}
-          editable={!sinCuota}
-          multiline
-          maxLength={LIMITE_PREGUNTA + 50}
-          accessibilityLabel="Tu pregunta al tutor"
-        />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Enviar"
-          disabled={!largo || demasiadoLarga || Boolean(pendiente) || sinCuota}
-          onPress={enviar}
-          style={({ pressed }) => [
-            estilos.enviar,
-            (!largo || demasiadoLarga || pendiente || sinCuota) && { opacity: 0.4 },
-            pressed && { opacity: 0.7 },
-          ]}
-        >
-          <Text style={estilos.enviarTexto}>↑</Text>
-        </Pressable>
+        <View style={[estilos.barra, sombras.tarjeta]}>
+          <TextInput
+            style={estilos.entrada}
+            value={texto}
+            onChangeText={setTexto}
+            placeholder={sinCuota ? 'Vuelve mañana para preguntar más' : 'Pregunta sobre el curso…'}
+            placeholderTextColor={colores.textoTenue}
+            editable={!sinCuota}
+            multiline
+            numberOfLines={1}
+            maxLength={LIMITE_PREGUNTA + 50}
+            accessibilityLabel="Tu pregunta al tutor"
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Enviar"
+            disabled={!puedeEnviar}
+            onPress={enviar}
+            style={({ pressed }) => [
+              estilos.enviar,
+              !puedeEnviar && { opacity: 0.35 },
+              pressed && { opacity: 0.8, transform: [{ scale: 0.94 }] },
+            ]}
+          >
+            <Icono nombre="send" tamano={18} color={colores.sobrePrimario} grosor={2.1} />
+          </Pressable>
+        </View>
+        {largo > LIMITE_PREGUNTA - 100 ? (
+          <Text style={[estilos.contador, demasiadoLarga && { color: colores.error }]}>
+            {largo}/{LIMITE_PREGUNTA}{demasiadoLarga ? ' · Acorta la pregunta' : ''}
+          </Text>
+        ) : null}
       </View>
-      {largo > LIMITE_PREGUNTA - 100 ? (
-        <Text style={[estilos.contador, demasiadoLarga && { color: colores.error }]}>
-          {largo}/{LIMITE_PREGUNTA}{demasiadoLarga ? ' · Acorta la pregunta' : ''}
-        </Text>
-      ) : null}
 
       <SelectorDeLeccion
         visible={eligiendo}
@@ -214,11 +235,11 @@ export function Chat({ lessonId: lessonIdPedido, segmentId, activo = true }) {
   );
 }
 
-/** Una fila de la conversación: círculo, «Tutor» o «Tú», el texto y los «Ver MM:SS». */
-function Mensaje({ mensaje, inicialesAlumno, onCita, escribiendo = false }) {
+/** Una fila de la conversación (mockup 7, layout 3 · Conversación): círculo, «Tutor» o «Tú», texto y citas. */
+function Mensaje({ mensaje, inicialesAlumno, onCita, escribiendo = false, ultimo = false }) {
   const esTutor = mensaje.role === 'assistant';
   return (
-    <View style={estilos.mensaje}>
+    <View style={[estilos.mensaje, !ultimo && estilos.mensajeSeparador]}>
       <View style={esTutor ? estilos.avatarTutor : estilos.avatarAlumno}>
         <Text style={esTutor ? estilos.avatarTutorTexto : estilos.avatarAlumnoTexto}>
           {esTutor ? 'T' : inicialesAlumno}
@@ -236,9 +257,10 @@ function Mensaje({ mensaje, inicialesAlumno, onCita, escribiendo = false }) {
                 key={`${cita.segmentId}-${cita.seconds}`}
                 accessibilityRole="button"
                 onPress={() => onCita?.(cita)}
-                style={({ pressed }) => [estilos.cita, pressed && { opacity: 0.7 }]}
+                style={({ pressed }) => [estilos.cita, sombras.tarjeta, pressed && { opacity: 0.75 }]}
               >
-                <Text style={estilos.citaTexto}>▶ {cita.label} en el vídeo</Text>
+                <Icono nombre="play" tamano={13} color={colores.primarioTexto} />
+                <Text style={estilos.citaTexto}>{cita.label} en el vídeo</Text>
               </Pressable>
             ))}
           </View>
@@ -255,15 +277,15 @@ function SelectorDeLeccion({ visible, actual, onElegir, onCerrar }) {
       <SafeAreaView style={{ flex: 1, backgroundColor: colores.fondo }} edges={['top', 'bottom']}>
         <View style={estilos.modalCabecera}>
           <Text style={estilos.modalTitulo}>¿Sobre qué lección?</Text>
-          <Pressable accessibilityRole="button" onPress={onCerrar} hitSlop={10} style={{ padding: 6 }}>
-            <Text style={estilos.cambiar}>Cerrar</Text>
+          <Pressable accessibilityRole="button" onPress={onCerrar} hitSlop={10} style={estilos.modalCerrar}>
+            <Icono nombre="x" tamano={20} color={colores.texto} grosor={2.2} />
           </Pressable>
         </View>
         <ScrollView contentContainerStyle={{ padding: medidas.hueco, gap: 16 }}>
           {course.modules.map((modulo) => (
             <View key={modulo.id} style={{ gap: 6 }}>
               <Text style={estilos.modalModulo}>{modulo.id}. {modulo.title.toUpperCase()}</Text>
-              <View style={estilos.modalGrupo}>
+              <View style={[estilos.modalGrupo, sombras.tarjeta]}>
                 {modulo.lessons.map((l, i) => (
                   <Pressable
                     key={l.id}
@@ -272,8 +294,10 @@ function SelectorDeLeccion({ visible, actual, onElegir, onCerrar }) {
                     onPress={() => onElegir(l.id)}
                     style={[estilos.modalFila, i < modulo.lessons.length - 1 && estilos.separador]}
                   >
-                    <Text style={estilos.modalLeccion}>{l.id} {l.title}</Text>
-                    {l.id === actual ? <Text style={estilos.marca}>✓</Text> : null}
+                    <Text style={[estilos.modalLeccion, l.id === actual && { fontWeight: '700', color: colores.primarioTexto }]}>
+                      {l.id} {l.title}
+                    </Text>
+                    {l.id === actual ? <Icono nombre="check" tamano={18} color={colores.primarioTexto} grosor={2.5} /> : null}
                   </Pressable>
                 ))}
               </View>
@@ -290,25 +314,53 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    minHeight: 60,
+    minHeight: 62,
     padding: 12,
     marginHorizontal: medidas.hueco,
+    marginBottom: 4,
     borderRadius: medidas.radio,
     backgroundColor: colores.superficie,
   },
   contextoTitulo: { fontSize: 15, fontWeight: '700', color: colores.texto },
-  contextoDetalle: { fontSize: 13, color: colores.textoSuave },
-  cambiar: { fontSize: 15, fontWeight: '600', color: colores.texto, textDecorationLine: 'underline' },
+  contextoDetalle: { fontSize: 13, color: colores.textoSuave, lineHeight: 17 },
+  cambiarCaja: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 99,
+    backgroundColor: colores.primarioSuave,
+  },
+  cambiar: { fontSize: 13, fontWeight: '700', color: colores.primarioTexto },
   lista: { paddingHorizontal: medidas.hueco, paddingVertical: 8 },
-  vacio: { padding: 24, gap: 8, alignItems: 'center' },
+  vacio: {
+    marginTop: 12,
+    padding: 22,
+    gap: 8,
+    alignItems: 'center',
+    backgroundColor: colores.superficie,
+    borderRadius: medidas.radio,
+  },
+  vacioIcono: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    backgroundColor: colores.primarioSuave,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
   vacioTitulo: { ...letra.subtitulo, color: colores.texto, textAlign: 'center' },
-  vacioTexto: { ...letra.cuerpo, color: colores.textoSuave, textAlign: 'center' },
+  vacioTexto: { ...letra.cuerpo, color: colores.textoSuave, textAlign: 'center', lineHeight: 21 },
   mensaje: {
     flexDirection: 'row',
     gap: 12,
     paddingVertical: 14,
+  },
+  mensajeSeparador: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colores.linea,
+    borderBottomColor: '#D8D8DE',
   },
   avatarTutor: {
     width: 36,
@@ -318,71 +370,84 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarTutorTexto: { fontWeight: '800', color: colores.sobrePrimario },
+  avatarTutorTexto: { fontSize: 14, fontWeight: '800', color: colores.sobrePrimario },
   avatarAlumno: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: colores.secundario,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarAlumnoTexto: { fontWeight: '800', fontSize: 13, color: colores.sobreSecundario },
-  autor: { fontSize: 15, fontWeight: '700', color: colores.texto },
-  texto: { fontSize: 16, lineHeight: 22, color: colores.texto },
-  citas: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
-  cita: {
-    minHeight: 40,
-    paddingHorizontal: 14,
-    borderRadius: 20,
     backgroundColor: colores.oscuro,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  citaTexto: { fontSize: 14, fontWeight: '700', color: colores.primario },
-  error: { ...letra.cuerpo, color: colores.error, paddingHorizontal: medidas.hueco, paddingBottom: 4 },
-  nota: { fontSize: 12, color: colores.textoSuave, textAlign: 'center', paddingHorizontal: medidas.hueco, paddingVertical: 6 },
+  avatarAlumnoTexto: { fontWeight: '800', fontSize: 12, color: '#FFFFFF' },
+  autor: { fontSize: 14, fontWeight: '700', color: colores.texto },
+  texto: { fontSize: 15, lineHeight: 22, color: colores.texto },
+  citas: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 },
+  cita: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 36,
+    paddingHorizontal: 12,
+    borderRadius: 99,
+    backgroundColor: colores.superficie,
+    borderWidth: 1.5,
+    borderColor: colores.linea,
+  },
+  citaTexto: { fontSize: 13, fontWeight: '700', color: colores.texto, fontVariant: ['tabular-nums'] },
+  pie: { paddingHorizontal: medidas.hueco, paddingTop: 4, gap: 6 },
+  error: { ...letra.pequena, fontWeight: '600', color: colores.error, textAlign: 'center' },
+  notaFila: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  nota: { fontSize: 12, color: colores.textoSuave, textAlign: 'center' },
   barra: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     gap: 8,
-    paddingHorizontal: medidas.hueco,
-    paddingBottom: 10,
+    paddingLeft: 16,
+    paddingRight: 6,
+    paddingVertical: 6,
+    borderRadius: 28,
+    backgroundColor: colores.superficie,
+    borderWidth: 1,
+    borderColor: colores.linea,
   },
   entrada: {
     flex: 1,
-    minHeight: medidas.toque,
-    maxHeight: 120,
-    paddingHorizontal: 16,
-    paddingTop: 13,
-    paddingBottom: 13,
-    borderRadius: 24,
-    backgroundColor: colores.superficie,
-    fontSize: 16,
+    minHeight: 36,
+    maxHeight: 110,
+    paddingVertical: 6,
+    fontSize: 15,
     color: colores.texto,
   },
   enviar: {
-    width: medidas.toque,
-    height: medidas.toque,
-    borderRadius: medidas.toque / 2,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: colores.primario,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  enviarTexto: { fontSize: 22, fontWeight: '800', color: colores.sobrePrimario },
-  contador: { fontSize: 12, color: colores.textoSuave, textAlign: 'right', paddingHorizontal: medidas.hueco, paddingBottom: 6 },
+  contador: { fontSize: 12, color: colores.textoSuave, textAlign: 'right' },
   modalCabecera: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: medidas.hueco,
-    paddingTop: 12,
+    paddingTop: 14,
+    paddingBottom: 6,
   },
   modalTitulo: { ...letra.titulo, color: colores.texto },
-  modalModulo: { fontSize: 13, color: colores.textoSuave, marginLeft: 16 },
+  modalCerrar: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colores.superficie,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalModulo: { fontSize: 12, fontWeight: '700', color: colores.textoSuave, marginLeft: 14, letterSpacing: 0.4 },
   modalGrupo: { backgroundColor: colores.superficie, borderRadius: medidas.radio, paddingHorizontal: 16 },
   modalFila: { minHeight: medidas.toque, flexDirection: 'row', alignItems: 'center', paddingVertical: 12, gap: 8 },
-  separador: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colores.linea },
-  modalLeccion: { flex: 1, fontSize: 16, color: colores.texto },
-  marca: { fontSize: 18, fontWeight: '800', color: colores.texto },
+  separador: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#D8D8DE' },
+  modalLeccion: { flex: 1, fontSize: 15, color: colores.texto },
 });

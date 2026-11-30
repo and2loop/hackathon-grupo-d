@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Boton } from '../../componentes/Boton.js';
 import { Cargando, ErrorConReintento } from '../../componentes/Estados.js';
-import { Fila, Grupo } from '../../componentes/Lista.js';
+import { Baldosa, Fila, Grupo } from '../../componentes/Lista.js';
+import { Etiqueta } from '../../componentes/Piezas.js';
 import { Confirmacion, Nota } from '../../componentes/perfil/Piezas.js';
 import { Subpantalla } from '../../componentes/perfil/Subpantalla.js';
 import { useCarga } from '../../componentes/useCarga.js';
 import { useSesion } from '../../sesion.js';
-import { colores, letra, medidas } from '../../tema.js';
+import { colores, letra, medidas, sombras } from '../../tema.js';
 
 /**
  * Lo mismo que devuelve `getPrivacy`, contado para alumnos (hay menores). Dónde se guarda y
@@ -15,26 +16,31 @@ import { colores, letra, medidas } from '../../tema.js';
  */
 const SENCILLO = {
   identity: {
+    icono: 'user',
     titulo: 'Tu cuenta',
     que: 'Tu usuario, tu contraseña cifrada y tu nombre. No pedimos tu email.',
     paraQue: 'Para que puedas entrar y ver tu nombre en la app.',
   },
   profile: {
+    icono: 'sliders',
     titulo: 'Tus ajustes',
     que: 'Lo que eliges en Perfil, como si quieres recibir avisos.',
     paraQue: 'Para recordar lo que has elegido.',
   },
   courses: {
+    icono: 'book',
     titulo: 'Tu progreso',
     que: 'Las lecciones que has terminado y el segundo del vídeo donde te quedaste.',
     paraQue: 'Para que sigas donde lo dejaste, también desde otro móvil.',
   },
   assessments: {
+    icono: 'rev',
     titulo: 'Tus respuestas en los tests',
     que: 'Qué opción elegiste en cada pregunta y si acertaste.',
     paraQue: 'Para calcular tu % de aciertos y preparar tu repaso con lo que fallaste.',
   },
   tutor: {
+    icono: 'chat',
     titulo: 'Tu chat con el tutor digital',
     que: 'Las preguntas que le haces al tutor digital y sus respuestas.',
     paraQue: 'Para que puedas releer la conversación. El servidor solo cuenta cuántos mensajes envías al día (hasta 20); no guarda el texto.',
@@ -43,6 +49,7 @@ const SENCILLO = {
 
 /** Los recuentos del panel no pasan por Perfil (van sin cuenta), pero también se cuentan. */
 const RECUENTOS = {
+  icono: 'chart',
   titulo: 'Recuentos anónimos',
   que: 'Cuando fallas una pregunta o repasas un trozo de vídeo, se suma 1 a un contador de ese trozo.',
   paraQue: 'Para que los tutores de 480 vean qué partes cuestan más y mejoren las explicaciones.',
@@ -52,17 +59,18 @@ const RECUENTOS = {
 };
 
 const NOMBRE_ALCANCE = { profile: 'Tus ajustes', tutor: 'Chat con el tutor digital' };
+const ICONO_ALCANCE = { profile: 'sliders', tutor: 'chat' };
 const DESCRIPCION_ALCANCE = {
   profile: 'Borra lo que has elegido en Perfil, como los avisos. Vuelven a quedar desactivados.',
   tutor: 'Borra la conversación con el tutor digital guardada en este móvil.',
 };
 const SE_CONSERVA = 'No se borran tu cuenta, tu progreso ni tus respuestas en los tests.';
 
-const ESTADO_RESULTADO = {
-  deleted: '✓ Borrado',
-  empty: '✓ Ya estaba vacío',
-  unavailable: 'No disponible',
-  error: '✗ No se pudo',
+const ETIQUETA_RESULTADO = {
+  deleted: { texto: 'Borrado', tono: 'verde', icono: 'check' },
+  empty: { texto: 'Ya estaba vacío', tono: 'gris', icono: 'check' },
+  unavailable: { texto: 'No disponible', tono: 'gris' },
+  error: { texto: 'No se pudo', tono: 'rojo', icono: 'x' },
 };
 
 /** «En SQLite de la API…» → palabras de alumno. Si no lo reconoce, deja el texto del servicio. */
@@ -77,18 +85,23 @@ function quien(recipients) {
   return recipients.map((r) => r.replace(/^API de 480 Academy/, 'El servidor de 480 Academy')).join('\n');
 }
 
-function FichaDato({ titulo, que, paraQue, dondeTexto, quienTexto, borrar }) {
+function FichaDato({ icono, titulo, que, paraQue, dondeTexto, quienTexto, borrar }) {
   return (
-    <View style={estilos.ficha}>
-      <Text style={estilos.fichaTitulo}>{titulo}</Text>
+    <View style={[estilos.ficha, sombras.tarjeta]}>
+      <View style={estilos.fichaCabecera}>
+        <Baldosa icono={icono} tono="suave" tamano={34} />
+        <Text style={estilos.fichaTitulo}>{titulo}</Text>
+      </View>
       <Text style={estilos.cuerpo}>{que}</Text>
-      {[['Para qué', paraQue], ['Dónde se guarda', dondeTexto], ['Quién lo recibe', quienTexto], ['¿Lo puedo borrar?', borrar]]
-        .map(([etiqueta, valor]) => (
-          <View key={etiqueta} style={{ gap: 1 }}>
-            <Text style={estilos.etiqueta}>{etiqueta}</Text>
-            <Text style={estilos.valor}>{valor}</Text>
-          </View>
-        ))}
+      <View style={estilos.metadatos}>
+        {[['Para qué', paraQue], ['Dónde se guarda', dondeTexto], ['Quién lo recibe', quienTexto], ['¿Lo puedo borrar?', borrar]]
+          .map(([etiqueta, valor]) => (
+            <View key={etiqueta} style={{ gap: 1 }}>
+              <Text style={estilos.etiqueta}>{etiqueta}</Text>
+              <Text style={estilos.valor}>{valor}</Text>
+            </View>
+          ))}
+      </View>
     </View>
   );
 }
@@ -142,22 +155,24 @@ export default function Privacidad() {
 
       {filas.map((fila) => {
         const texto = SENCILLO[fila.id];
-        const borrar = fila.id === 'profile' || fila.id === 'tutor'
+        const borrarTexto = fila.id === 'profile' || fila.id === 'tutor'
           ? (sePuedeBorrar(fila.id) ? 'Sí, más abajo.' : fila.deletion)
           : 'Desde la app, no.';
         return (
           <FichaDato
             key={fila.id}
+            icono={texto.icono}
             titulo={texto.titulo}
             que={texto.que}
             paraQue={texto.paraQue}
             dondeTexto={donde(fila.storage)}
             quienTexto={quien(fila.recipients)}
-            borrar={borrar}
+            borrar={borrarTexto}
           />
         );
       })}
       <FichaDato
+        icono={RECUENTOS.icono}
         titulo={RECUENTOS.titulo}
         que={RECUENTOS.que}
         paraQue={RECUENTOS.paraQue}
@@ -196,6 +211,8 @@ export default function Privacidad() {
           {borrables.map((alcance, i) => (
             <Fila
               key={alcance.id}
+              icono={ICONO_ALCANCE[alcance.id] ?? 'trash'}
+              tono="rojo"
               titulo={NOMBRE_ALCANCE[alcance.id] ?? alcance.label}
               detalle={DESCRIPCION_ALCANCE[alcance.id] ?? alcance.description}
               onPress={() => { setPendiente([alcance.id]); setFallo(null); }}
@@ -204,6 +221,9 @@ export default function Privacidad() {
           ))}
           {borrables.length > 1 ? (
             <Fila
+              icono="trash"
+              tono="rojo"
+              destructiva
               titulo="Borrar las dos cosas"
               onPress={() => { setPendiente(borrables.map((a) => a.id)); setFallo(null); }}
               ultima
@@ -216,25 +236,30 @@ export default function Privacidad() {
 
       {resultado ? (
         <Grupo titulo="Resultado">
-          {resultado.map((r, i) => (
-            <View key={r.scope}>
-              <Fila
-                titulo={NOMBRE_ALCANCE[r.scope] ?? r.scope}
-                detalle={r.message}
-                derecha={ESTADO_RESULTADO[r.status]}
-                ultima={i === resultado.length - 1 && r.status !== 'error'}
-              />
-              {r.status === 'error' ? (
-                <View style={{ paddingBottom: 12 }}>
-                  <Boton
-                    titulo="Reintentar"
-                    cargando={borrando}
-                    onPress={() => borrar([r.scope])}
-                  />
-                </View>
-              ) : null}
-            </View>
-          ))}
+          {resultado.map((r, i) => {
+            const marca = ETIQUETA_RESULTADO[r.status] ?? { texto: r.status, tono: 'gris' };
+            return (
+              <View key={r.scope}>
+                <Fila
+                  titulo={NOMBRE_ALCANCE[r.scope] ?? r.scope}
+                  detalle={r.message}
+                  derecha={<Etiqueta texto={marca.texto} tono={marca.tono} icono={marca.icono} />}
+                  ultima={i === resultado.length - 1 && r.status !== 'error'}
+                />
+                {r.status === 'error' ? (
+                  <View style={{ paddingHorizontal: 16, paddingBottom: 14 }}>
+                    <Boton
+                      titulo="Reintentar"
+                      icono="refresh"
+                      compacto
+                      cargando={borrando}
+                      onPress={() => borrar([r.scope])}
+                    />
+                  </View>
+                ) : null}
+              </View>
+            );
+          })}
         </Grupo>
       ) : null}
     </Subpantalla>
@@ -242,16 +267,18 @@ export default function Privacidad() {
 }
 
 const estilos = StyleSheet.create({
-  intro: { ...letra.cuerpo, color: colores.texto },
+  intro: { ...letra.cuerpo, color: colores.textoSuave, lineHeight: 21 },
   ficha: {
     backgroundColor: colores.superficie,
     borderRadius: medidas.radio,
-    padding: medidas.hueco,
-    gap: 8,
+    padding: 16,
+    gap: 10,
   },
-  fichaTitulo: { ...letra.subtitulo, color: colores.texto },
-  cuerpo: { ...letra.cuerpo, color: colores.texto },
-  etiqueta: { fontSize: 12, fontWeight: '600', color: colores.textoSuave, textTransform: 'uppercase' },
-  valor: { fontSize: 14, color: colores.textoSuave },
-  bloque: { paddingVertical: 12, gap: 8 },
+  fichaCabecera: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  fichaTitulo: { flex: 1, fontSize: 17, fontWeight: '700', color: colores.texto },
+  cuerpo: { ...letra.cuerpo, color: colores.texto, lineHeight: 21 },
+  metadatos: { gap: 8, paddingTop: 6, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colores.linea },
+  etiqueta: { fontSize: 11, fontWeight: '700', color: colores.textoTenue, textTransform: 'uppercase', letterSpacing: 0.4 },
+  valor: { fontSize: 14, color: colores.textoSuave, lineHeight: 20 },
+  bloque: { padding: 16, gap: 10 },
 });

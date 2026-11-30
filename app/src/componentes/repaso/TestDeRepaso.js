@@ -3,11 +3,12 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { abrirDestino } from '../../navegacion.js';
 import { useSesion } from '../../sesion.js';
-import { colores, letra, medidas } from '../../tema.js';
+import { colores, letra, medidas, sombras } from '../../tema.js';
 import { Boton } from '../Boton.js';
+import { Icono } from '../Icono.js';
+import { Aviso } from '../Piezas.js';
+import { BarraProgreso, TarjetaPregunta } from '../test/TarjetaPregunta.js';
 import { listaDeLecciones } from './util.js';
-
-const LETRAS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
 /** «Ver 03:12» → «03:12». */
 const minuto = (reviewLabel) => reviewLabel?.replace(/^Ver\s+/, '') ?? '';
@@ -70,28 +71,37 @@ export function TestDeRepaso({ sesionTest, onSalir, onGuardado }) {
   if (resultado) {
     const { correct, total, percentage } = resultado.score;
     const falladas = preguntas.filter((p) => correcciones.get(p.id)?.correct === false);
+    const perfecto = falladas.length === 0;
     return (
       <View style={{ gap: 12 }}>
-        <View style={[estilos.tarjeta, { alignItems: 'center' }]}>
+        <View style={[estilos.tarjeta, sombras.tarjeta, { alignItems: 'center' }, perfecto && estilos.tarjetaBien]}>
+          <View style={[estilos.notaIcono, perfecto ? estilos.notaIconoBien : estilos.notaIconoCasi]}>
+            <Icono nombre={perfecto ? 'trophy' : 'target'} tamano={24} color={perfecto ? colores.sobrePrimario : colores.texto} />
+          </View>
           <Text style={estilos.meta}>Repaso de {listaDeLecciones(sesionTest.lessonIds)}</Text>
           <Text style={estilos.nota}>{correct}/{total}</Text>
           <Text style={estilos.porcentaje}>{percentage} % de aciertos</Text>
-          <Text style={[estilos.meta, { textAlign: 'center' }]}>
-            {falladas.length === 0
+          <Text style={[estilos.meta, { textAlign: 'center', lineHeight: 19 }]}>
+            {perfecto
               ? 'Sin fallos. ¡Muy bien!'
               : 'Repasa en el vídeo lo que fallaste. Lo tienes también en «Tests anteriores».'}
           </Text>
         </View>
         {falladas.map((p) => (
-          <View key={p.id} style={estilos.fallo}>
+          <View key={p.id} style={[estilos.fallo, sombras.tarjeta]}>
             <Text style={estilos.falloTexto} numberOfLines={3}>{p.prompt}</Text>
-            <Pressable accessibilityRole="button" onPress={() => verEnElVideo(p.id)} style={estilos.enlace}>
-              <Text style={estilos.enlaceTexto}>▶ {correcciones.get(p.id).reviewLabel}</Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => verEnElVideo(p.id)}
+              style={({ pressed }) => [estilos.enlace, pressed && { opacity: 0.75 }]}
+            >
+              <Icono nombre="play" tamano={12} color={colores.primario} />
+              <Text style={estilos.enlaceTexto}>{correcciones.get(p.id).reviewLabel}</Text>
             </Pressable>
           </View>
         ))}
-        {error ? <Text style={estilos.error}>{error.message}</Text> : null}
-        <Boton titulo="Hacer otro test" onPress={onSalir} />
+        {error ? <Aviso tono="rojo" icono="alert" texto={error.message} /> : null}
+        <Boton titulo="Hacer otro test" icono="spark" onPress={onSalir} />
       </View>
     );
   }
@@ -99,70 +109,58 @@ export function TestDeRepaso({ sesionTest, onSalir, onGuardado }) {
   return (
     <View style={{ gap: 12 }}>
       <View style={estilos.cabecera}>
-        <Text style={estilos.meta}>Repaso de {listaDeLecciones(sesionTest.lessonIds)}</Text>
-        <Pressable accessibilityRole="button" onPress={onSalir} hitSlop={10} style={{ padding: 4 }}>
+        <Text style={estilos.meta} numberOfLines={1}>Repaso de {listaDeLecciones(sesionTest.lessonIds)}</Text>
+        <Pressable accessibilityRole="button" onPress={onSalir} hitSlop={10} style={estilos.salirBtn}>
+          <Icono nombre="x" tamano={15} color={colores.textoSuave} grosor={2.3} />
           <Text style={estilos.salir}>Salir</Text>
         </Pressable>
       </View>
 
-      <View style={estilos.progreso}>
-        <View style={[estilos.barra, { width: `${((indice + (correccion ? 1 : 0)) * 100) / preguntas.length}%` }]} />
-      </View>
+      <BarraProgreso hechas={indice + (correccion ? 1 : 0)} total={preguntas.length} />
 
       {correccion && !correccion.correct ? (
-        <View style={estilos.aviso}>
-          <Text style={estilos.avisoTexto}>Incorrecta. Repasa el vídeo desde el {minuto(correccion.reviewLabel)}.</Text>
-        </View>
+        <Aviso
+          tono="rojo"
+          icono="play"
+          texto={`Incorrecta. Repasa el vídeo desde el ${minuto(correccion.reviewLabel)}.${correccion.explanation ? ` ${correccion.explanation}` : ''}`}
+        />
       ) : null}
       {correccion?.correct ? (
-        <View style={[estilos.aviso, estilos.avisoBien]}>
-          <Text style={[estilos.avisoTexto, { color: colores.texto }]}>¡Correcta!</Text>
-        </View>
+        <Aviso
+          tono="verde"
+          icono="checkCircle"
+          texto={`¡Correcta!${correccion.explanation ? ` ${correccion.explanation}` : ''}`}
+        />
       ) : null}
 
-      <View style={estilos.tarjeta}>
-        <Text style={estilos.meta}>Pregunta {indice + 1} de {preguntas.length}</Text>
-        <Text style={estilos.enunciado}>{pregunta.prompt}</Text>
-        <View style={{ gap: 8 }}>
-          {pregunta.options.map((opcion, i) => {
-            const bien = correccion && i === correccion.correctOptionIndex;
-            const mal = correccion && !correccion.correct && i === correccion.optionIndex;
-            return (
-              <Pressable
-                key={i}
-                accessibilityRole="button"
-                accessibilityState={{ disabled: Boolean(correccion), selected: correccion?.optionIndex === i }}
-                disabled={Boolean(correccion) || ocupado}
-                onPress={() => responder(i)}
-                style={({ pressed }) => [
-                  estilos.opcion,
-                  bien && estilos.opcionBien,
-                  mal && estilos.opcionMal,
-                  pressed && { opacity: 0.7 },
-                ]}
-              >
-                <Text style={[estilos.letra, bien && estilos.letraBien, mal && estilos.letraMal]}>{LETRAS[i]}</Text>
-                <Text style={estilos.opcionTexto}>{opcion}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-        {correccion?.explanation ? <Text style={estilos.explicacion}>{correccion.explanation}</Text> : null}
-      </View>
+      <TarjetaPregunta
+        numero={indice + 1}
+        total={preguntas.length}
+        pregunta={pregunta}
+        correccion={correccion}
+        onElegir={responder}
+        ocupado={ocupado}
+      />
 
-      {error ? <Text style={estilos.error}>{error.message}</Text> : null}
+      {error ? <Aviso tono="rojo" icono="alert" texto={error.message} /> : null}
 
       {correccion ? (
         <View style={estilos.botones}>
           {!correccion.correct ? (
             <View style={{ flex: 1 }}>
-              <Boton titulo={correccion.reviewLabel} variante="secundario" onPress={() => verEnElVideo(pregunta.id)} />
+              <Boton
+                titulo={correccion.reviewLabel}
+                icono="play"
+                variante="secundario"
+                compacto
+                onPress={() => verEnElVideo(pregunta.id)}
+              />
             </View>
           ) : null}
           <View style={{ flex: 1 }}>
             {ultima
-              ? <Boton titulo="Ver nota" cargando={ocupado} onPress={terminar} />
-              : <Boton titulo="Siguiente" onPress={() => setIndice((n) => n + 1)} />}
+              ? <Boton titulo="Ver nota" icono="check" cargando={ocupado} onPress={terminar} />
+              : <Boton titulo="Siguiente" icono="arrowRight" onPress={() => setIndice((n) => n + 1)} />}
           </View>
         </View>
       ) : null}
@@ -171,46 +169,17 @@ export function TestDeRepaso({ sesionTest, onSalir, onGuardado }) {
 }
 
 const estilos = StyleSheet.create({
-  cabecera: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  salir: { fontSize: 15, fontWeight: '600', color: colores.textoSuave },
-  progreso: { height: 6, borderRadius: 3, backgroundColor: colores.linea, overflow: 'hidden' },
-  barra: { height: 6, backgroundColor: colores.primario },
-  aviso: { borderRadius: medidas.radioBoton, padding: 12, backgroundColor: '#FFE5E3' },
-  avisoBien: { backgroundColor: '#DDF7E5' },
-  avisoTexto: { ...letra.cuerpo, fontWeight: '600', color: '#B3261E' },
-  tarjeta: { backgroundColor: colores.superficie, borderRadius: medidas.radio, padding: medidas.hueco, gap: 12 },
+  cabecera: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  salirBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4, paddingHorizontal: 6 },
+  salir: { fontSize: 14, fontWeight: '600', color: colores.textoSuave },
+  tarjeta: { backgroundColor: colores.superficie, borderRadius: medidas.radio, padding: 20, gap: 8 },
+  tarjetaBien: { borderWidth: 1.5, borderColor: colores.primario },
+  notaIcono: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  notaIconoBien: { backgroundColor: colores.primario },
+  notaIconoCasi: { backgroundColor: colores.fondo },
   meta: { ...letra.pequena, color: colores.textoSuave },
-  enunciado: { fontSize: 20, fontWeight: '700', color: colores.texto },
-  opcion: {
-    minHeight: medidas.toque,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 12,
-    borderRadius: medidas.radioBoton,
-    borderWidth: 1.5,
-    borderColor: colores.linea,
-  },
-  opcionBien: { borderColor: colores.acierto, backgroundColor: '#EAF9EE' },
-  opcionMal: { borderColor: colores.error, backgroundColor: '#FFEDEB' },
-  letra: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    textAlign: 'center',
-    lineHeight: 28,
-    fontWeight: '700',
-    color: colores.texto,
-    backgroundColor: colores.fondo,
-    overflow: 'hidden',
-  },
-  letraBien: { backgroundColor: colores.acierto, color: '#FFFFFF' },
-  letraMal: { backgroundColor: colores.error, color: '#FFFFFF' },
-  opcionTexto: { flex: 1, fontSize: 16, color: colores.texto },
-  explicacion: { ...letra.cuerpo, color: colores.textoSuave },
   botones: { flexDirection: 'row', gap: 10 },
-  error: { ...letra.cuerpo, color: colores.error },
-  nota: { fontSize: 48, fontWeight: '800', color: colores.texto },
+  nota: { fontSize: 44, fontWeight: '800', color: colores.texto, fontVariant: ['tabular-nums'] },
   porcentaje: { ...letra.subtitulo, color: colores.texto },
   fallo: {
     backgroundColor: colores.superficie,
@@ -220,14 +189,15 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
-  falloTexto: { flex: 1, fontSize: 15, color: colores.texto },
+  falloTexto: { flex: 1, fontSize: 14, color: colores.texto, lineHeight: 19 },
   enlace: {
-    minHeight: 40,
-    paddingHorizontal: 12,
-    borderRadius: 20,
-    backgroundColor: colores.oscuro,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 5,
+    minHeight: 38,
+    paddingHorizontal: 12,
+    borderRadius: 19,
+    backgroundColor: colores.oscuro,
   },
-  enlaceTexto: { fontSize: 14, fontWeight: '700', color: colores.primario },
+  enlaceTexto: { fontSize: 13, fontWeight: '700', color: colores.primario, fontVariant: ['tabular-nums'] },
 });
