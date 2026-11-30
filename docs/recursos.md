@@ -16,6 +16,7 @@
 | `src/analitica` | Cola anónima persistente, envío en lote y reintentos | [src/analitica/README.md](../src/analitica/README.md) | `tests/analitica` |
 | `src/repaso` | Test de repaso: genera preguntas del banco (los fallos primero) y guarda el intento | [src/repaso/README.md](../src/repaso/README.md) | `tests/repaso` |
 | `api/` | Cuentas, progreso, intentos, tutor digital, estadísticas y resumen semanal de tutores en SQLite | [api/README.md](../api/README.md) | `tests/cuentas`, `tests/analitica`, `tests/resumen` y `tests/tutor` |
+| `app/` | App móvil Expo (React Native + Expo Router): 8 pantallas, sesión, servicios y componentes comunes | [app/README.md](../app/README.md) | `npx expo export --platform android` |
 
 ## Montar los servicios
 
@@ -176,17 +177,17 @@ Usa el mismo `attempts` que Test y Perfil (`createHttpAttempts`). `count` entre 
 - **Errores:** `TutorError` con `QUESTION_EMPTY`, `QUESTION_TOO_LONG`, `INVALID_TUTOR_CONTEXT`, `LESSON_NOT_FOUND`, `TUTOR_LIMIT` (20 al día), `MODEL_NOT_DEFINED`, `TUTOR_HTTP_ERROR` y `STORAGE_ERROR`.
 - El modelo vive en la API (`POST /tutor`); para la demo es extractivo y no cuesta nada. Detalle en su README.
 
-## Puntos de conexión pendientes
+## Puntos de conexión
 
-Lo que los servicios de arriba ya esperan de las piezas que faltan. Si construyes una, cumple esto y no tendrás que tocar los demás.
+Todas las piezas están conectadas en `app/src/servicios.js` y en las pantallas de `app/src/app/`. Queda el detalle de lo que ofrece cada contrato:
 
-| Pieza nueva | Tiene que ofrecer | Lo usa |
+| Pieza | Qué ofrece | Lo usa |
 | --- | --- | --- |
 | **Banco de preguntas** (hecho) | `questions` de cada lección en `manifest.json`: `{ id: "1.2-q1", prompt, options, correct, segmentId, explanation, testSlot }`. Son 24–30 por lección, en 14 lecciones; la 1.1 no tiene banco. Test fijo: 8 claves (`testSlot` 1–8) con 3 variantes cada una, que comparten tramo. El resto (`testSlot: null`) es para Repaso. Detalle en [src/data/README.md](../src/data/README.md) | Lección, Test, Repaso |
-| **Test de la lección** | La interfaz conecta el [servicio de Test](../src/test/README.md) al destino de Lección y conserva la sesión al abrir el tramo de un fallo | Lección e interfaz |
-| **Test de repaso** (servicio hecho) | [Servicio de Repaso](../src/repaso/README.md): lecciones con banco, generador con los fallos primero y guardado con `kind: 'review'` | La interfaz del generador (`User-interface`) |
-| **Tutor digital** (hecho) | Un objeto `tutor` con `deleteHistory(studentId)` → `'deleted'` o `'empty'` (idempotente). Ya lo da `src/tutor` | Perfil (borrado) y la interfaz (chat del Repaso) |
-| **Identidad** (opcional) | `identity.getIdentity(studentId)` → `{ studentId, displayName, joinedAt? }`. Con Cuentas se usa `nombre` de la sesión como `displayName` | Perfil (cabecera) |
+| **Test de la lección** (hecho) | [Servicio de Test](../src/test/README.md) conectado en `app/src/app/test/[lessonId].js`; conserva la sesión al abrir el tramo de un fallo en Lección | Lección e interfaz |
+| **Test de repaso** (hecho) | [Servicio de Repaso](../src/repaso/README.md) conectado en `app/src/app/(tabs)/repaso.js`: lecciones con banco, generador con los fallos primero e historial | Interfaz de Repaso |
+| **Tutor digital** (hecho) | `src/tutor` conectado en `app/src/componentes/tutor/Chat.js` (pestaña Repaso y `/tutor`) y en Perfil (`deleteHistory(studentId)` → `'deleted'` o `'empty'`) | Perfil y chat del tutor |
+| **Identidad** (hecho) | `servicios.js` pasa a Perfil el nombre de la sesión (`displayName`, solo lectura; editarlo queda por definir) | Perfil (cabecera y Ajustes) |
 
 ## Analítica · `createAnalyticsService({ storage, enviar, crearIdDeLote })`
 
@@ -265,3 +266,40 @@ Un **intento** es un test que ha hecho un alumno. Lo guarda la API (SQLite) y lo
 - **La API** guarda referencias a las preguntas. El enunciado y las opciones se recuperan del catálogo con `findQuestion(id)`. El intento privado y los incrementos de la tabla `recuentos` se guardan en una transacción. Cada fila del recuento tiene día UTC, lección, tramo, tipo y cuenta.
 
 Las pruebas de Cursos usan un cargador (`tests/cursos/catalog-loader.mjs`) que **prohíbe cargar transcripciones**. El tutor sí las necesita y ya tiene el suyo (`tests/tutor/catalog-loader.mjs`), que además da a `require` el significado que tiene en Metro para cargar los JSON de las transcripciones. El banco de preguntas no las necesita: va en `manifest.json`.
+
+## App Expo · `app/`
+
+Interfaz móvil con Expo SDK 58 y Expo Router. [Guía y arranque](../app/README.md)
+
+### Base y utilidades (`app/src/`)
+
+| Fichero | Qué ofrece |
+| --- | --- |
+| `sesion.js` | `ProveedorSesion` y `useSesion()`: sesión actual, `studentId`, `servicios`, `entrar`, `registrarse` y `salir` |
+| `servicios.js` | `crearServicios(sesion)`: monta `courses`, `home`, `lesson`, `shorts`, `test`, `repaso`, `tutor`, `profile` y `analytics` sobre la API |
+| `navegacion.js` | `irALeccion`, `irATest`, `irAShorts`, `irATutor` y `abrirDestino` |
+| `catalogo.js` | Reexporta del catálogo lo que usan las pantallas (`COURSE_ID`, `course`, `findLesson`, `findSegment`, `findShort`, `secondsToMMSS`) |
+| `config.js` | Resuelve la URL de la API (`EXPO_PUBLIC_API_URL` o mismo equipo que Metro, puerto 3000) |
+| `tema.js` | Colores y medidas de la paleta «480 original» y estilo «Agrupado» |
+
+### Componentes comunes (`app/src/componentes/`)
+
+| Fichero | Qué ofrece |
+| --- | --- |
+| `Pantalla.js` | Contenedor de pantalla con área segura, desplazamiento opcional y fondo común |
+| `Boton.js` | Botón táctil (mínimo 48 px) con variantes principal, secundaria y peligro |
+| `Lista.js` | `Grupo` y `Fila` estilo iOS agrupado |
+| `Estados.js` | `Cargando` y `ErrorConReintento` |
+| `useCarga.js` | Hook de carga asíncrona con estado, error y `recargar` |
+| `VideoYouTube.js` / `VideoYouTube.web.js` | Reproductor de YouTube por segundo de inicio y fin (`ref.irA`, `ref.tiempo`, `onTiempo`, `onFin`, `onEstado`). En móvil usa `react-native-youtube-iframe`; en web, la API de iframes de YouTube (importar sin extensión `.js`) |
+
+### Pantallas y componentes propios
+
+| Área | Rutas (`app/src/app/`) | Componentes propios (`app/src/componentes/`) |
+| --- | --- | --- |
+| Acceso | `entrar.js`, `_layout.js`, `(tabs)/_layout.js` | — |
+| Inicio y Cursos | `(tabs)/index.js`, `(tabs)/cursos.js`, `curso/[courseId].js` | `inicio/TarjetaVideo.js`, `cursos/AnilloAvance.js`, `cursos/TarjetaCurso.js`, `cursos/useCargaAlVolver.js` |
+| Lección y Test | `leccion/[lessonId].js`, `test/[lessonId].js` | `leccion/Piezas.js`, `leccion/useMarcador.js`, `test/TarjetaPregunta.js` |
+| Shorts | `shorts.js` | `shorts/TarjetaShort.js`, `shorts/tipos.js` |
+| Repaso y Tutor | `(tabs)/repaso.js`, `tutor.js` | `repaso/Segmentado.js`, `repaso/Generador.js`, `repaso/TestDeRepaso.js`, `repaso/Historial.js`, `repaso/TestsDeRepaso.js`, `repaso/util.js`, `tutor/Chat.js` |
+| Perfil y ajustes | `(tabs)/perfil.js`, `ajustes/privacidad.js`, `ajustes/notificaciones.js`, `ajustes/cuenta.js` | `perfil/Piezas.js`, `perfil/Subpantalla.js`, `perfil/useCargaAlEnfocar.js` |
