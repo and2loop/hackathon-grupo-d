@@ -68,12 +68,10 @@ test('DeepSeek resumen: redacta el resumen semanal solo con recuentos y datos de
   };
 
   const modelo = crearModeloResumenDeepSeek({ apiKey: 'clave-de-prueba', fetchImpl: /** @type {any} */ (fetchFalso) });
-  const texto = await modelo({
+  const salida = await modelo({
     periodo: { desde: '2026-11-23', hasta: '2026-11-30' },
     tramos: [{
-      lessonId: '3.2',
       lessonTitle: 'Estructuras alternativas (SI)',
-      segmentId: '3.2.1-a',
       segmentTitle: 'Qué es una estructura de control',
       minuto: '00:21',
       cuenta: 158,
@@ -82,7 +80,9 @@ test('DeepSeek resumen: redacta el resumen semanal solo con recuentos y datos de
   });
 
   assert.equal(peticion.body.model, 'deepseek-chat');
-  assert.match(texto, /00:21/);
+  assert.equal(typeof salida.text, 'string');
+  assert.match(salida.text, /00:21/);
+  assert.ok(!peticion.body.messages[1].content.includes('undefined'));
 });
 
 test('conRespaldo: cae al modelo local si DeepSeek falla (red, 402 o timeout)', async () => {

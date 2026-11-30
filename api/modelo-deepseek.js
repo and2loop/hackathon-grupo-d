@@ -151,7 +151,7 @@ export function crearModeloResumenDeepSeek({
 }) {
   return async function modeloResumenDeepSeek({ periodo, tramos }) {
     const lista = tramos
-      .map((t, i) => `${i + 1}. Lección ${t.lessonId} (${t.lessonTitle}), tramo «${t.segmentTitle}» (${t.minuto}), ${t.cuenta} fallos. Resumen: ${t.resumen}`)
+      .map((t, i) => `${i + 1}. Lección «${t.lessonTitle}», tramo «${t.segmentTitle}» (${t.minuto}), ${t.cuenta} fallos. Resumen: ${t.resumen}`)
       .join('\n');
 
     const sistema = [
@@ -160,7 +160,7 @@ export function crearModeloResumenDeepSeek({
       'Cita el título del tramo, su minuto y el número de fallos. No inventes causas ni datos que no estén en la lista.',
     ].join(' ');
 
-    return completar({
+    const text = await completar({
       apiKey,
       model,
       url,
@@ -172,6 +172,7 @@ export function crearModeloResumenDeepSeek({
       fetchImpl,
       timeoutMs,
     });
+    return { text };
   };
 }
 
