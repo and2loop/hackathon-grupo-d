@@ -83,16 +83,16 @@ function metodoNoAdmitido(response, allow) {
 /**
  * @param {import('node:sqlite').DatabaseSync} db
  * @param {{modelo?: import('./tutor.js').ModeloTutor|null,
- *   modeloResumen?: import('./resumen.js').ModeloResumen|null}} [opciones] Los modelos del tutor
+ *   modeloResumen?: import('./resumen.js').ModeloResumen|null, claveCertificados?: string}} [opciones] Los modelos del tutor
  *   digital (`modelo`) y del resumen semanal (`modeloResumen`). Por defecto, los de demo
  *   (extractivos, 0 €). Pasa `null` para dejar su ruta sin modelo (`503 MODEL_NOT_DEFINED`) o el
  *   modelo real de IA local cuando exista.
  */
-export function createApiServer(db, { modelo, modeloResumen } = {}) {
+export function createApiServer(db, { modelo, modeloResumen, claveCertificados } = {}) {
   const accounts = createAccountsService(db);
   const storage = createStudentStorage(db);
   const attempts = createAttemptsService(db);
-  const certificates = createCertificatesService(db, { storage });
+  const certificates = createCertificatesService(db, { storage, claveCifrado: claveCertificados });
   const company = createCompanyCertificatesService(db);
   const atenderCertificados = createCertificateRoutes({
     accounts, certificates, company, leerJson, responder, metodoNoAdmitido,
@@ -171,7 +171,9 @@ export function createApiServer(db, { modelo, modeloResumen } = {}) {
       if (method === 'GET') return responderRegistro(response, storage.readProgress(studentId, courseId));
       if (method === 'PUT') {
         const datos = await leerJson(request);
-        return responderRegistro(response, storage.writeProgress(studentId, courseId, datos, headers['if-match']));
+        const progreso = certificates.trackCompletion(studentId, courseId, () =>
+          storage.writeProgress(studentId, courseId, datos, headers['if-match']));
+        return responderRegistro(response, progreso);
       }
       return metodoNoAdmitido(response, 'GET, PUT');
     }
@@ -192,7 +194,10 @@ export function createApiServer(db, { modelo, modeloResumen } = {}) {
       if (method === 'GET') return responder(response, 200, attempts.listAttempts(studentId, searchParams.get('lessonId')));
       if (method === 'POST') {
         const datos = await leerJson(request);
-        return responder(response, 201, attempts.saveAttempt(studentId, datos));
+        const intento = datos.kind === 'lesson'
+          ? certificates.trackCompletion(studentId, course.id, () => attempts.saveAttempt(studentId, datos))
+          : attempts.saveAttempt(studentId, datos);
+        return responder(response, 201, intento);
       }
       return metodoNoAdmitido(response, 'GET, POST');
     }

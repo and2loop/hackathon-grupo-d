@@ -22,8 +22,8 @@
     </form>
     <section id="consulta" hidden>
       <form id="verificacion" method="post">
-        <label for="codigo">Código del certificado</label>
-        <input id="codigo" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64" required>
+        <label for="codigo">Código de verificación con clave pública</label>
+        <input id="codigo" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="100" required>
         <button>Verificar</button>
       </form>
       <button id="salir" type="button">Salir del verificador</button>
@@ -31,14 +31,16 @@
     <p id="aviso" role="status"></p>
     <section id="resultado" aria-labelledby="titulo-resultado" hidden>
       <h2 id="titulo-resultado" tabindex="-1">Ficha oficial</h2>
+      <p>Firma verificada</p>
       <dl>
         <dt>Estado</dt><dd id="estado"></dd>
         <dt>Emisor</dt><dd id="emisor"></dd>
-        <dt>Titular</dt><dd id="titular"></dd>
+        <dt>Nombre y apellidos</dt><dd id="titular"></dd>
         <dt>Curso</dt><dd id="curso"></dd>
+        <dt>Fecha de finalización</dt><dd id="finalizacion"></dd>
         <dt>Fecha de emisión</dt><dd id="fecha"></dd>
       </dl>
-      <p>Coteja el titular, el curso y la fecha con el documento presentado.</p>
+      <p>Coteja el nombre, los apellidos, el curso y la fecha de finalización con el documento presentado.</p>
     </section>
   </main>
 </body>

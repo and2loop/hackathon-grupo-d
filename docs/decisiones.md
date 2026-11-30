@@ -50,6 +50,6 @@
 
 ## 4. Certificados y verificación por la empresa
 
-  La ampliación de 480 usa un registro de certificados en la SQLite de la API. La emisión registra la edición del curso y se basa en las confirmaciones y los aprobados guardados en el servidor. Un código aleatorio permite encontrar la ficha vigente o revocada desde el verificador web, con la sesión de Cuentas y permisos comprobados en cada consulta.
+  La ampliación de 480 usa un registro de certificados en la SQLite de la API. La emisión registra la edición del curso y se basa en las confirmaciones y los aprobados guardados en el servidor. El código y la clave pública que comparte el titular permiten verificar la firma Ed25519 y consultar la vigencia. El registro guarda la fecha de finalización aparte de la emisión y cifra la clave privada en SQLite. El verificador usa la sesión de Cuentas y comprueba los permisos en cada consulta.
 
   480 gestiona las altas, bajas, validación de identidades y correcciones con una herramienta interna. La empresa verifica solo mientras mantenga activo el vínculo con el empleado. El registro de certificados queda fuera de los recuentos anónimos y del tutor digital. El coste adicional de inferencia es de 0 € por alumno y mes. [Contrato y despliegue](../api/README.md#certificados-de-curso-y-verificación-empresarial)

@@ -1,5 +1,6 @@
 const errores = {
   INVALID_BODY: [400, 'El cuerpo debe ser un objeto JSON válido.'],
+  CERTIFICATE_NAME_REQUIRED: [400, 'Para emitir el certificado, pide a 480 Academy que compruebe tu nombre y apellidos.'],
   INVALID_ACCOUNT: [400, 'Introduce los datos de la cuenta.'],
   INVALID_PROGRESS: [400, 'El registro de progreso tiene un formato inválido.'],
   INVALID_PROFILE: [400, 'Los ajustes de Perfil tienen un formato inválido.'],
@@ -27,6 +28,7 @@ const errores = {
   TUTOR_LIMIT: [429, 'Has llegado al límite de preguntas al tutor de hoy. Vuelve mañana.'],
   INTERNAL_ERROR: [500, 'No se ha podido completar la solicitud.'],
   MODEL_ERROR: [500, 'El modelo no ha podido responder. Inténtalo de nuevo.'],
+  CERTIFICATE_SIGNING_UNAVAILABLE: [503, 'La firma de certificados no está disponible.'],
   MODEL_NOT_DEFINED: [503, 'El modelo de IA no está configurado en la API.'],
 };
 

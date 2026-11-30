@@ -8,7 +8,8 @@ const studentId = 'alumno';
 const fecha = '2026-11-30T00:30:00.000Z';
 const detalle = {
   id: 'id-certificado', courseId: 'java-desde-0', edition: '1', issuer: '480 Academy',
-  holderName: 'Alex García', title: 'Java', issuedAt: fecha, code: '0123456789012345678901', status: 'vigente',
+  holderName: 'Alex García', title: 'Java', issuedAt: fecha, completedAt: '2026-11-28T10:30:00.000Z',
+  code: '0123456789012345678901', publicKey: 'a'.repeat(59), status: 'vigente',
 };
 
 test('adapta la lista para Perfil, recupera el detalle y tipifica una emisión incompleta', async () => {

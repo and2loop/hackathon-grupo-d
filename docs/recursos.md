@@ -171,11 +171,11 @@ Usa el mismo `attempts` que Test y Perfil (`createHttpAttempts`). `count` entre 
 | Método | Devuelve |
 | --- | --- |
 | `listIssuedCertificates(studentId)` | Lista de certificados para Perfil. |
-| `getCertificate(studentId, id)` | Ficha privada con nombre acreditado, edición, estado y código. |
+| `getCertificate(studentId, id)` | Ficha privada con nombre y apellidos, curso, fechas de finalización y emisión, edición, estado y clave pública. |
 | `obtainCertificate(studentId, courseId)` | Ficha emitida o existente, o las lecciones pendientes de acreditar. |
 
-- `createCertificatesService(db, { storage })` aplica la regla del catálogo, emite, lista y consulta credenciales. `revoke(id)` y `replace(id, nombre)` se usan desde la herramienta de 480.
-- `createCompanyRegistry(db)` registra empresas, administra vínculos y permite al emisor buscar certificados por cuenta. `createCompanyCertificatesService(db).verify(studentId, codigo)` devuelve solo la ficha para cotejo.
+- `createCertificatesService(db, { storage })` registra la primera finalización con `trackCompletion` y emite, lista y consulta credenciales. `revoke(id)` y `replace(id, nombre)` se usan desde la herramienta de 480.
+- `createCompanyRegistry(db)` registra empresas, administra vínculos y permite al emisor acreditar el nombre completo y buscar certificados por cuenta. `createCompanyCertificatesService(db).verify(studentId, codigo)` valida la firma Ed25519 con la clave pública que compartió el titular y devuelve la ficha para cotejo.
 - `migrarCertificados(db)` crea el registro al abrir la base. `createCertificateRoutes` integra las rutas del alumno y de empresa con la sesión de Cuentas. `accounts.login(datos, comprobarAcceso?)` comprueba el permiso empresarial antes de crear la sesión.
 - [Contrato del adaptador](../src/certificados/README.md) · [Rutas y operación interna](../api/README.md#certificados-de-curso-y-verificación-empresarial)
 

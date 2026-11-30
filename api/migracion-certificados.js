@@ -21,6 +21,21 @@ export function migrarCertificados(db) {
     CREATE INDEX IF NOT EXISTS intentos_aprobados_certificados ON intentos(student_id, lessonId)
       WHERE kind = 'lesson' AND evaluatedAnswers = 8 AND correctAnswers BETWEEN 6 AND 8;
 
+    CREATE TABLE IF NOT EXISTS finalizaciones_certificados (
+      student_id TEXT NOT NULL REFERENCES cuentas(student_id),
+      course_id TEXT NOT NULL,
+      edition TEXT NOT NULL,
+      completed_at TEXT,
+      PRIMARY KEY (student_id, course_id, edition)
+    ) STRICT;
+
+    CREATE TABLE IF NOT EXISTS firmas_certificados (
+      certificado_id TEXT PRIMARY KEY NOT NULL REFERENCES certificados(id),
+      private_key BLOB NOT NULL,
+      public_key_hash BLOB NOT NULL CHECK (length(public_key_hash) = 32),
+      signature BLOB NOT NULL CHECK (length(signature) = 64)
+    ) STRICT;
+
     CREATE TABLE IF NOT EXISTS empresas (
       id TEXT PRIMARY KEY NOT NULL,
       nombre TEXT NOT NULL
@@ -38,4 +53,8 @@ export function migrarCertificados(db) {
       PRIMARY KEY (student_id, empresa_id)
     ) STRICT;
   `);
+  const columnas = db.prepare('PRAGMA table_info(certificados)').all();
+  if (!columnas.some(({ name }) => name === 'completed_at')) {
+    db.exec('ALTER TABLE certificados ADD COLUMN completed_at TEXT;');
+  }
 }

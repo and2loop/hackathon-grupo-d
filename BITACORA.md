@@ -344,3 +344,15 @@ La interfaz Expo aún no estaba en el repositorio. **Resolución.** Se verificó
 
 1. Había dos ramas locales para el encargo. **Resolución.** La rama de planificación se conservó como referencia y la implementación partió de `origin/main` en `codex/certificados`, con el plan adjunto como versión de trabajo.
 2. El pulido de Interfaz entró en `main` durante la implementación. **Resolución.** Se actualizó la rama con esa versión, se instalaron las dependencias del nuevo árbol y se repitieron las comprobaciones.
+
+## Certificados · Firma y fecha de finalización · 30/11/2026
+
+- Sebastián y Codex Desktop (GPT-6) ampliaron la ficha con nombre y apellidos y la fecha en que el progreso y los aprobados acreditan el fin del curso. La fecha se conserva al reemitir o sustituir.
+- 480 Academy custodia en SQLite la clave privada cifrada de cada certificado Ed25519. El titular recibe la pública, que comparte con el código. El verificador contrasta la huella y la firma antes de mostrar la ficha oficial.
+- Pasaron 104 pruebas generales y 18 del tutor con la red aislada y se empaquetó Expo para Android y web. En navegador a 390 píxeles se emitió la ficha, se copió el código completo, se verificó la firma y se rechazó una clave alterada.
+- Pendientes la configuración del secreto de cifrado en el entorno de 480 y la comprobación en Expo Go. [Custodia y verificación](api/README.md#firma-y-custodia-de-las-claves)
+
+### Problemas
+
+1. El progreso anterior no registraba la fecha de finalización. **Resolución.** Se guarda en la API al cumplirse la regla. Las fichas históricas sin ese dato muestran «Fecha no registrada».
+2. La actualización de Interfaz y la rama de certificados añadían texto al final de la bitácora. **Resolución.** Se conservaron ambas entradas.

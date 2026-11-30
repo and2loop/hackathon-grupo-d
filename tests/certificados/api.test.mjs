@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash, createPublicKey, randomBytes, verify } from 'node:crypto';
 import { test } from 'node:test';
 import { course, getTestSlots } from '../../src/data/catalog.js';
 import { createStudentStorage } from '../../api/almacenamiento.js';
@@ -9,6 +10,7 @@ import { conServidor } from '../cuentas/servidor.mjs';
 const lecciones = course.modules.flatMap(({ lessons }) => lessons.map(({ id }) => id));
 const conTest = lecciones.filter((id) => getTestSlots(id).length > 0);
 const contrasena = 'clase de prueba';
+const claveCertificados = randomBytes(32).toString('hex');
 const credenciales = (usuario) => ({ usuario, contraseña: contrasena });
 
 async function alta(request, usuario, nombre = 'Alex García') {
@@ -47,12 +49,16 @@ function obtener(request, sesion) {
   });
 }
 
+function codigoFirmado({ code, publicKey }) {
+  return code + '.' + publicKey;
+}
+
 function verificar(request, sesion, codigo) {
   return request('POST', '/empresa/verificaciones', { ...sesion, body: { codigo } });
 }
 
 test('exige inscripción, las 15 confirmaciones y un aprobado propio de 6/8 en cada test', async (t) => {
-  const { request } = await conServidor(t);
+  const { request } = await conServidor(t, { claveCertificados });
   const alumno = await alta(request, 'alumno');
   const otro = await alta(request, 'otro');
   assert.equal((await obtener(request, {})).status, 401);
@@ -90,17 +96,20 @@ test('exige inscripción, las 15 confirmaciones y un aprobado propio de 6/8 en c
   assert.equal(respuesta.body.issuer, '480 Academy');
   assert.equal(respuesta.body.status, 'vigente');
   assert.equal(new Date(respuesta.body.issuedAt).toISOString(), respuesta.body.issuedAt);
+  assert.equal(typeof respuesta.body.completedAt, 'string');
   assert.equal(Buffer.from(respuesta.body.code, 'base64url').length, 16);
 });
 
 test('migra SQLite previo, emite una vez, recupera tras reinicio y conserva la ficha de cada edición', async (t) => {
-  const api = await conServidor(t);
+  const api = await conServidor(t, { claveCertificados });
   const { request } = api;
   const alumno = await alta(request, 'historico');
   const otro = await alta(request, 'otro');
   await aprobar(request, alumno);
   await guardarProgreso(request, alumno);
   api.db.exec(`
+    DROP TABLE firmas_certificados;
+    DROP TABLE finalizaciones_certificados;
     DROP TABLE certificados;
     DROP TABLE empleados_empresa;
     DROP TABLE administradores_empresa;
@@ -112,6 +121,7 @@ test('migra SQLite previo, emite una vez, recupera tras reinicio y conserva la f
   assert.deepEqual([a.status, b.status].sort(), [200, 201]);
   assert.deepEqual(a.body, b.body);
   const ficha = a.body;
+  assert.equal(ficha.completedAt, null);
   api.reopen();
   assert.deepEqual((await obtener(request, alumno)).body, ficha);
   const lista = await request('GET', '/certificados', alumno);
@@ -124,7 +134,7 @@ test('migra SQLite previo, emite una vez, recupera tras reinicio y conserva la f
   assert.equal((await request('OPTIONS', '/certificados/' + ficha.id)).headers['access-control-allow-origin'], '*');
 
   const servicio = createCertificatesService(api.db, {
-    storage: createStudentStorage(api.db),
+    storage: createStudentStorage(api.db), claveCifrado: claveCertificados,
     edition: { issuer: '480 Academy', title: 'Java · edición nueva', courseId: course.id, edition: '2',
       lessons: [{ id: '1.1', title: 'Presentación', requiresTest: false }] },
   });
@@ -136,7 +146,7 @@ test('migra SQLite previo, emite una vez, recupera tras reinicio y conserva la f
 });
 
 test('verifica por relación activa, conserva revocados y limita los campos y consultas', async (t) => {
-  const { request, db } = await conServidor(t);
+  const { request, db } = await conServidor(t, { claveCertificados });
   const a = await alta(request, 'empleado-a');
   const b = await alta(request, 'empleado-b');
   const adminA = await alta(request, 'admin-a', 'Administradora A');
@@ -161,49 +171,126 @@ test('verifica por relación activa, conserva revocados y limita los campos y co
   const antes = recuentos();
   assert.equal((await request('GET', '/empresa/verificar')).status, 200);
   assert.equal((await request('GET', '/empresa/verificar', a)).status, 403);
-  assert.equal((await verificar(request, {}, ficha.code)).status, 401);
-  assert.equal((await verificar(request, a, ficha.code)).status, 403);
+  assert.equal((await verificar(request, {}, codigoFirmado(ficha))).status, 401);
+  assert.equal((await verificar(request, a, codigoFirmado(ficha))).status, 403);
   assert.equal((await request('POST', '/empresa/sesion', { body: credenciales('empleado-a') })).status, 403);
   const sesion = await request('POST', '/empresa/sesion', { body: credenciales('admin-a') });
   assert.equal(sesion.status, 200);
   assert.deepEqual(Object.keys(sesion.body), ['token']);
 
-  const autorizado = await verificar(request, sesion.body, ficha.code);
+  const autorizado = await verificar(request, sesion.body, codigoFirmado(ficha));
   assert.equal(autorizado.status, 200);
   assert.equal(autorizado.headers['cache-control'], 'no-store');
   assert.equal(autorizado.headers['access-control-allow-origin'], undefined);
   assert.deepEqual(autorizado.body, {
-    issuer: ficha.issuer, holderName: a.nombre, title: ficha.title, issuedAt: ficha.issuedAt, status: 'vigente',
+    issuer: ficha.issuer, holderName: a.nombre, title: ficha.title, completedAt: ficha.completedAt, issuedAt: ficha.issuedAt, status: 'vigente',
   });
-  assert.equal((await verificar(request, adminB, fichaAjena.code)).status, 200);
+  assert.equal((await verificar(request, adminB, codigoFirmado(fichaAjena))).status, 200);
   const desconocido = await verificar(request, adminA, '0123456789012345678901');
   assert.equal(desconocido.status, 404);
   assert.equal(desconocido.body.message, 'Certificado no disponible');
-  assert.deepEqual(await verificar(request, adminA, fichaAjena.code), desconocido);
-  assert.deepEqual(await verificar(request, adminB, ficha.code), desconocido);
+  assert.deepEqual(await verificar(request, adminA, codigoFirmado(fichaAjena)), desconocido);
+  assert.deepEqual(await verificar(request, adminB, codigoFirmado(ficha)), desconocido);
+  assert.deepEqual(await verificar(request, adminA, ficha.code), desconocido);
+  assert.deepEqual(await verificar(request, adminA, codigoFirmado({ ...ficha, publicKey: fichaAjena.publicKey })), desconocido);
 
-  const servicio = createCertificatesService(db, { storage: createStudentStorage(db) });
+  const firma = db.prepare('SELECT * FROM firmas_certificados WHERE certificado_id = ?').get(ficha.id);
+  const publicaDer = Buffer.from(ficha.publicKey, 'base64url');
+  assert.deepEqual(Buffer.from(firma.public_key_hash), createHash('sha256').update(publicaDer).digest());
+  assert.equal(Object.hasOwn(ficha, 'privateKey'), false);
+  assert.deepEqual(Object.keys(firma), ['certificado_id', 'private_key', 'public_key_hash', 'signature']);
+  const datos = Buffer.from(JSON.stringify(['480-certificado-v1', ficha.id, ficha.courseId, ficha.edition, ficha.issuer,
+    ficha.holderName, ficha.title, ficha.completedAt, ficha.issuedAt, ficha.code]));
+  assert.equal(verify(null, datos, createPublicKey({ key: publicaDer, type: 'spki', format: 'der' }), firma.signature), true);
+  db.prepare('UPDATE certificados SET completed_at = ? WHERE id = ?').run('2025-01-01T00:00:00.000Z', ficha.id);
+  assert.deepEqual(await verificar(request, adminA, codigoFirmado(ficha)), desconocido);
+  db.prepare('UPDATE certificados SET completed_at = ? WHERE id = ?').run(ficha.completedAt, ficha.id);
+
+  const servicio = createCertificatesService(db, { storage: createStudentStorage(db), claveCifrado: claveCertificados });
   await servicio.revoke(ficha.id);
   assert.deepEqual((await obtener(request, a)).body, { ...ficha, status: 'revocado' });
-  assert.equal((await verificar(request, adminA, ficha.code)).body.status, 'revocado');
+  assert.equal((await verificar(request, adminA, codigoFirmado(ficha))).body.status, 'revocado');
   const nueva = await servicio.replace(ficha.id, 'Alex García Ramos');
   assert.equal(nueva.status, 'vigente');
   assert.notEqual(nueva.code, ficha.code);
-  assert.equal((await verificar(request, adminA, nueva.code)).body.holderName, nueva.holderName);
-  assert.equal((await verificar(request, adminA, ficha.code)).body.status, 'revocado');
+  assert.notEqual(nueva.publicKey, ficha.publicKey);
+  assert.equal(nueva.completedAt, ficha.completedAt);
+  assert.equal((await verificar(request, adminA, codigoFirmado(nueva))).body.holderName, nueva.holderName);
+  assert.equal((await verificar(request, adminA, codigoFirmado(ficha))).body.status, 'revocado');
   assert.deepEqual((await obtener(request, a)).body, { ...nueva });
   await assert.rejects(servicio.replace(ficha.id, 'Otro nombre'), { code: 'CERTIFICATE_ALREADY_REPLACED' });
   assert.equal(db.prepare('SELECT replaces_id FROM certificados WHERE id = ?').get(nueva.id).replaces_id, ficha.id);
 
   await registro.changeAssignment('empleado', 'baja', 'empleado-a', 'empresa-a');
-  assert.deepEqual(await verificar(request, adminA, nueva.code), desconocido);
+  assert.deepEqual(await verificar(request, adminA, codigoFirmado(nueva)), desconocido);
   assert.equal((await request('GET', '/certificados/' + nueva.id, a)).status, 200);
   await registro.changeAssignment('administrador', 'baja', 'admin-a', 'empresa-a');
-  assert.equal((await verificar(request, sesion.body, ficha.code)).status, 403);
+  assert.equal((await verificar(request, sesion.body, codigoFirmado(ficha))).status, 403);
   assert.deepEqual(recuentos(), antes);
 
-  for (let i = 0; i < 28; i++) assert.equal((await verificar(request, adminB, fichaAjena.code)).status, 200);
-  const limite = await verificar(request, adminB, fichaAjena.code);
+  for (let i = 0; i < 28; i++) assert.equal((await verificar(request, adminB, codigoFirmado(fichaAjena))).status, 200);
+  const limite = await verificar(request, adminB, codigoFirmado(fichaAjena));
   assert.equal(limite.status, 429);
   assert.equal(limite.headers['retry-after'], '60');
+});
+
+test('acredita nombre y apellidos y distingue el día de finalización del de emisión', async (t) => {
+  const inicio = '2026-11-26T10:00:00.000Z';
+  const finalizacion = '2026-11-27T12:15:00.000Z';
+  const emision = '2026-11-30T11:00:00.000Z';
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse(inicio) });
+  const { request, db } = await conServidor(t, { claveCertificados });
+  const alumno = await alta(request, 'nombre-incompleto', 'Alex');
+  await aprobar(request, alumno);
+  await guardarProgreso(request, alumno, lecciones.slice(0, -1));
+
+  t.mock.timers.setTime(Date.parse(finalizacion));
+  await guardarProgreso(request, alumno);
+  t.mock.timers.setTime(Date.parse(emision));
+  await guardarProgreso(request, alumno);
+  await aprobar(request, alumno, [conTest.at(-1)]);
+
+  const sinNombre = await obtener(request, alumno);
+  assert.equal(sinNombre.status, 400);
+  assert.equal(sinNombre.body.code, 'CERTIFICATE_NAME_REQUIRED');
+  const registro = createCompanyRegistry(db);
+  await registro.updateHolderName('nombre-incompleto', 'Alex de la Torre García');
+  const certificado = await obtener(request, alumno);
+  assert.equal(certificado.status, 201);
+  assert.equal(certificado.body.title, course.title);
+  assert.equal(certificado.body.holderName, 'Alex de la Torre García');
+  assert.equal(certificado.body.completedAt, finalizacion);
+  assert.equal(certificado.body.issuedAt, emision);
+});
+
+test('un certificado anterior conserva su identidad y se firma al recuperarlo sin inventar su fecha de finalización', async (t) => {
+  const api = await conServidor(t, { claveCertificados });
+  const { request } = api;
+  const alumno = await alta(request, 'historico');
+  api.db.exec('ALTER TABLE certificados DROP COLUMN completed_at');
+  const id = 'certificado-previo';
+  api.db.prepare(`
+    INSERT INTO certificados (id, student_id, course_id, edition, issuer, holder_name, title, issued_at, code, status)
+    VALUES (?, ?, ?, '1', '480 Academy', ?, ?, '2026-11-25T11:00:00.000Z', '0123456789012345678901', 'revocado')
+  `).run(id, alumno.studentId, course.id, alumno.nombre, course.title);
+  api.reopen();
+  const detalle = await request('GET', '/certificados/' + id, alumno);
+  assert.equal(detalle.status, 200);
+  assert.equal(detalle.body.id, id);
+  assert.equal(detalle.body.completedAt, null);
+  assert.equal(detalle.body.status, 'revocado');
+  assert.match(detalle.body.publicKey, /^[A-Za-z0-9_-]{59}$/);
+  assert.deepEqual((await obtener(request, alumno)).body, detalle.body);
+});
+
+test('sin clave de cifrado la emisión falla sin persistir una credencial sin firma', async (t) => {
+  const { request, db } = await conServidor(t, { claveCertificados: '' });
+  const alumno = await alta(request, 'sin-clave');
+  await aprobar(request, alumno);
+  await guardarProgreso(request, alumno);
+  const incompleto = await obtener(request, alumno);
+  assert.equal(incompleto.status, 503);
+  assert.equal(incompleto.body.code, 'CERTIFICATE_SIGNING_UNAVAILABLE');
+  assert.equal(db.prepare('SELECT COUNT(*) AS total FROM certificados').get().total, 0);
+  assert.equal(db.prepare('SELECT COUNT(*) AS total FROM firmas_certificados').get().total, 0);
 });

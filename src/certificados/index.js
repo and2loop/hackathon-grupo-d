@@ -1,12 +1,13 @@
 import { academyApiPrivacy } from '../almacenamiento/privacy.js';
 
 /** @typedef {{id: string, courseId: string, edition: string, issuer: string, holderName: string,
- *   title: string, issuedAt: string, code: string, status: 'vigente'|'revocado'}} Certificate */
+ *   title: string, issuedAt: string, completedAt: string|null, code: string, publicKey: string, status: 'vigente'|'revocado'}} Certificate */
 /** @typedef {{id: string, title: string, reason: 'confirmation'|'passed_test'}} PendingLesson */
 /** @typedef {{method: 'GET'|'POST', path: string, body?: {courseId: string}}} Request */
 /** @typedef {(studentId: string, request: Request) => Promise<import('../almacenamiento/http.js').RespuestaHttp>} Send */
 
 const mensajes = {
+  CERTIFICATE_NAME_REQUIRED: 'Para emitir el certificado, pide a 480 Academy que compruebe tu nombre y apellidos.',
   CERTIFICATES_UNAVAILABLE: 'El servicio de certificados no está disponible.',
   CERTIFICATE_NOT_AVAILABLE: 'Certificado no disponible',
   CERTIFICATES_ERROR: 'No se ha podido acceder a los certificados. Inténtalo de nuevo.',
@@ -32,12 +33,15 @@ function esFechaUtc(fecha) {
 function validarDetalle(certificado) {
   if (!certificado || !['id', 'courseId', 'edition', 'issuer', 'holderName', 'title', 'code'].every(
     (campo) => typeof certificado[campo] === 'string' && certificado[campo].trim(),
-  ) || !esFechaUtc(certificado.issuedAt) || !['vigente', 'revocado'].includes(certificado.status)) {
+  ) || !/^[A-Za-z0-9_-]{22}$/.test(certificado.code) || typeof certificado.publicKey !== 'string' ||
+      !/^[A-Za-z0-9_-]{59}$/.test(certificado.publicKey) ||
+      !esFechaUtc(certificado.issuedAt) || (certificado.completedAt !== null && !esFechaUtc(certificado.completedAt)) ||
+      !['vigente', 'revocado'].includes(certificado.status)) {
     throw new CertificatesError('CERTIFICATES_ERROR');
   }
 
-  const { id, courseId, edition, issuer, holderName, title, issuedAt, code, status } = certificado;
-  return { id, courseId, edition, issuer, holderName, title, issuedAt, code, status };
+  const { id, courseId, edition, issuer, holderName, title, issuedAt, completedAt, code, publicKey, status } = certificado;
+  return { id, courseId, edition, issuer, holderName, title, issuedAt, completedAt, code, publicKey, status };
 }
 
 /** @param {Send} send */
@@ -51,6 +55,9 @@ export function createHttpCertificates(send) {
       throw new CertificatesError('CERTIFICATES_ERROR');
     }
     const { status, body } = respuesta;
+    if (status === 400 && body?.code === 'CERTIFICATE_NAME_REQUIRED') {
+      throw new CertificatesError('CERTIFICATE_NAME_REQUIRED');
+    }
     if (status === 401) throw new CertificatesError('UNAUTHORIZED');
     if (status === 404 && body?.code === 'CERTIFICATE_NOT_AVAILABLE') {
       throw new CertificatesError('CERTIFICATE_NOT_AVAILABLE');

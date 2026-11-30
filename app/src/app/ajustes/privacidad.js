@@ -21,7 +21,7 @@ const SENCILLO = {
   identity: {
     icono: 'user',
     titulo: 'Tu cuenta',
-    que: 'Tu usuario, tu contraseña cifrada y tu nombre. No pedimos tu email.',
+    que: 'Tu usuario, tu contraseña cifrada y tu nombre y apellidos.',
     paraQue: 'Para que puedas entrar y ver tu nombre en la app.',
   },
   profile: {
@@ -45,8 +45,8 @@ const SENCILLO = {
   certificates: {
     icono: 'trophy',
     titulo: 'Tus certificados',
-    que: 'Tu nombre acreditado, el curso, el emisor, la fecha de emisión, el estado y el código.',
-    paraQue: 'Para acreditar que has terminado un curso. Con el código, el administrador ve el emisor, tu nombre acreditado, el curso, la fecha y el estado.',
+    que: 'Tu nombre y apellidos, el curso, el emisor, las fechas de finalización y emisión, el estado y el código con clave pública.',
+    paraQue: 'Para acreditar que has terminado un curso. Con el código que compartas, el administrador comprueba la firma y ve el emisor, tu nombre y apellidos, el curso, las fechas y el estado.',
   },
   tutor: {
     icono: 'chat',

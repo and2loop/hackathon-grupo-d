@@ -12,6 +12,7 @@ const ayuda = `Uso: node api/gestionar-certificados.mjs <operación>
   baja-administrador <usuario> <empresa-id>
   alta-empleado <usuario> <empresa-id> <nombre-validado>
   baja-empleado <usuario> <empresa-id>
+  acreditar-nombre <usuario> <nombre-y-apellidos>
   listar <usuario>
   revocar <certificado-id>
   sustituir <certificado-id> <nombre-acreditado>`;
@@ -32,6 +33,9 @@ if (operacion === '--help' || !operacion) {
     } else if (operacion === 'crear-empresa' && args.length === 2) {
       await registro.addCompany(primero, segundo);
       console.log('Empresa registrada.');
+    } else if (operacion === 'acreditar-nombre' && args.length === 2) {
+      await registro.updateHolderName(primero, segundo);
+      console.log('Nombre de la cuenta actualizado.');
     } else if (operacion === 'listar' && args.length === 1) {
       console.table(await registro.listForIssuer(primero));
     } else if (operacion === 'revocar' && args.length === 1) {

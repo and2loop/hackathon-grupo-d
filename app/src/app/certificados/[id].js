@@ -21,15 +21,17 @@ function DetalleCertificado({ servicios, studentId, id }) {
   if (cargando) return <Cargando />;
   if (error) return <ErrorConReintento error={error} onReintentar={recargar} />;
 
+  const codigoFirmado = `${datos.code}.${datos.publicKey}`;
+
   async function compartir() {
     setAviso(null);
     try {
       if (Platform.OS !== 'web') {
-        await Share.share({ message: datos.code });
+        await Share.share({ message: codigoFirmado });
       } else if (navigator.share) {
-        await navigator.share({ text: datos.code });
+        await navigator.share({ text: codigoFirmado });
       } else {
-        await navigator.clipboard.writeText(datos.code);
+        await navigator.clipboard.writeText(codigoFirmado);
         setAviso({ texto: 'Código copiado.', tono: 'suave' });
       }
     } catch (fallo) {
@@ -44,14 +46,17 @@ function DetalleCertificado({ servicios, studentId, id }) {
       <Grupo>
         <Fila icono="trophy" titulo="Curso" detalle={datos.title} />
         <Fila titulo="Emisor" detalle={datos.issuer} />
-        <Fila titulo="Titular" detalle={datos.holderName} />
+        <Fila titulo="Nombre y apellidos" detalle={datos.holderName} />
+        <Fila titulo="Fecha de finalización" detalle={datos.completedAt
+          ? formatoFecha.format(new Date(datos.completedAt))
+          : 'Fecha no registrada'} />
         <Fila titulo="Fecha de emisión" detalle={formatoFecha.format(new Date(datos.issuedAt))} />
         <Fila titulo="Edición" detalle={datos.edition} />
         <Fila ultima titulo="Estado" detalle={datos.status === 'vigente' ? 'Vigente' : 'Revocado'} />
       </Grupo>
       <View style={estilos.codigo}>
-        <Nota>Código de verificación</Nota>
-        <Text selectable style={estilos.textoCodigo}>{datos.code}</Text>
+        <Nota>Código de verificación con clave pública</Nota>
+        <Text selectable style={estilos.textoCodigo}>{codigoFirmado}</Text>
       </View>
       <Boton titulo="Compartir código" icono="send" onPress={compartir} />
       {aviso ? <Nota tono={aviso.tono}>{aviso.texto}</Nota> : null}
@@ -73,5 +78,5 @@ export default function Certificado() {
 
 const estilos = StyleSheet.create({
   codigo: { gap: 6, backgroundColor: colores.superficie, borderRadius: medidas.radio, padding: medidas.hueco },
-  textoCodigo: { color: colores.texto, fontSize: 19, fontWeight: '700' },
+  textoCodigo: { color: colores.texto, fontSize: 16, fontWeight: '700' },
 });

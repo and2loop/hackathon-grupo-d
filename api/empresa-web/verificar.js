@@ -12,6 +12,7 @@ const campos = {
   emisor: document.getElementById('emisor'),
   titular: document.getElementById('titular'),
   curso: document.getElementById('curso'),
+  finalizacion: document.getElementById('finalizacion'),
   fecha: document.getElementById('fecha'),
 };
 const fecha = new Intl.DateTimeFormat('es-ES', { dateStyle: 'long', timeZone: 'UTC' });
@@ -81,6 +82,7 @@ verificacion.addEventListener('submit', async (evento) => {
       campos.emisor.textContent = ficha.issuer;
       campos.titular.textContent = ficha.holderName;
       campos.curso.textContent = ficha.title;
+      campos.finalizacion.textContent = ficha.completedAt ? fecha.format(new Date(ficha.completedAt)) : 'Fecha no registrada';
       campos.fecha.textContent = fecha.format(new Date(ficha.issuedAt));
       resultado.hidden = false;
       aviso.textContent = '';
