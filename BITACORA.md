@@ -330,6 +330,8 @@ La interfaz Expo aún no estaba en el repositorio. **Resolución.** Se verificó
    **Resolución:** `includeFontPadding: false`, `allowFontScaling={false}` y un `lineHeight` fijo en `AnilloAvance`.
 3. **La cuenta atrás de Shorts se reiniciaba en cada pintado.** La lista crea `onSiguiente` en cada render.
    **Resolución:** el velo final guarda la función en una `ref`.
+4. **En el móvil salía «No se ha podido acceder al progreso guardado» y solo funcionaba Repaso.** La API del puerto 3000 estaba apagada. Repaso funcionaba porque sus lecciones salen del catálogo de la app. El mensaje hacía pensar que el progreso se había perdido, y con una base nueva el token guardado ya no valía, pero la app no volvía a Entrar.
+   **Resolución:** si la API no responde, la app dice «No hay conexión con el servidor» y que el progreso no se ha perdido. Si responde 401, en cualquier pantalla, cierra la sesión y vuelve a Entrar con «Tu sesión ha caducado».
 
 ## Certificados · 30/11/2026
 

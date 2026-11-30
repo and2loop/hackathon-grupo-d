@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, LayoutAnimation, Platform, Pressable, UIManager } from 'react-native';
+import { Animated, Easing, LayoutAnimation, Platform, Pressable } from 'react-native';
 import { vibrar } from '../haptica.js';
 
 /**
@@ -10,14 +10,10 @@ import { vibrar } from '../haptica.js';
 /** El driver nativo no existe en el navegador: allí se anima en JavaScript. */
 export const NATIVO = Platform.OS !== 'web';
 
-// Android con la arquitectura antigua necesita activar LayoutAnimation (en la nueva no hace nada).
-if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
-  try { UIManager.setLayoutAnimationEnabledExperimental(true); } catch { /* sin efecto */ }
-}
-
 /**
  * Anima el siguiente cambio de tamaño o de posición (desplegar una lista, aparecer un aviso).
  * Se llama justo antes del `setState` que cambia el layout. En el navegador no hace nada.
+ * Con la arquitectura nueva (Expo 58) funciona en Android sin activarla aparte.
  */
 export function animarLayout() {
   if (Platform.OS === 'web') return;

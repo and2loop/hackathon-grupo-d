@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { ActivityIndicator, Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { useSesion } from '../sesion.js';
 import { colores, medidas, sombras } from '../tema.js';
 import { Boton } from './Boton.js';
 import { Icono } from './Icono.js';
@@ -180,16 +181,26 @@ export function Girando() {
   );
 }
 
-/** Error con mensaje en español y botón de reintento. */
+/**
+ * Error con mensaje en español y botón de reintento. Si la API no responde, lo dice así
+ * (en vez de «No se ha podido acceder al progreso guardado», que hacía pensar que se había perdido).
+ */
 export function ErrorConReintento({ error, onReintentar }) {
+  const { conexion, baseUrl } = useSesion();
   return (
     <View style={estilos.centro}>
       <View style={estilos.circulo}>
-        <Icono nombre="alert" tamano={26} color={colores.error} grosor={2} />
+        <Icono nombre={conexion ? 'alert' : 'refresh'} tamano={26} color={colores.error} grosor={2} />
       </View>
       <Text style={[estilos.texto, { color: colores.texto, fontWeight: '600' }]}>
-        {error?.message ?? 'Algo ha fallado.'}
+        {conexion ? error?.message ?? 'Algo ha fallado.' : 'No hay conexión con el servidor.'}
       </Text>
+      {conexion ? null : (
+        <Text style={estilos.texto}>
+          Tu progreso no se ha perdido. Comprueba que tienes internet y vuelve a intentarlo.
+          {__DEV__ ? `\nAPI: ${baseUrl}` : ''}
+        </Text>
+      )}
       {onReintentar ? (
         <Boton titulo="Reintentar" icono="refresh" variante="secundario" onPress={onReintentar} />
       ) : null}
