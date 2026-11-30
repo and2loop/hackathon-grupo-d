@@ -41,6 +41,7 @@ docs/
   mockups/           HTML de las pantallas y qué pide cada una
   img/               fotos de la sesión 1 (flujo, arquitectura, acuerdos)
 agents/              instrucciones y fichas de cada agente de IA usado
+scripts/demo.sh      arranque de la demo: base fuera del repo, cuentas, panel y API (guion en docs/demo.md)
 api/                 servidor Node con SQLite: cuentas, progreso, intentos, tutor digital, eventos, estadísticas, resumen y panel
 src/
   data/              catálogo generado: manifest.json, transcripts/, catalog.js  (NO editar a mano)
