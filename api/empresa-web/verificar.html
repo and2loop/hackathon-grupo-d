@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verificar certificado · 480 Academy</title>
+  <link rel="stylesheet" href="/empresa/verificar.css">
+  <script src="/empresa/verificar.js" defer></script>
+</head>
+<body>
+  <header><strong>480 Academy</strong></header>
+  <main>
+    <h1>Verificar certificado</h1>
+    <noscript>Activa JavaScript para entrar y verificar un certificado.</noscript>
+    <form id="sesion" method="post">
+      <p>Entra con tu cuenta de administrador de empresa.</p>
+      <label for="usuario">Usuario</label>
+      <input id="usuario" autocomplete="username" maxlength="100" required>
+      <label for="clave">Contraseña</label>
+      <input id="clave" type="password" autocomplete="current-password" maxlength="256" required>
+      <button>Entrar</button>
+    </form>
+    <section id="consulta" hidden>
+      <form id="verificacion" method="post">
+        <label for="codigo">Código de verificación con clave pública</label>
+        <input id="codigo" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="100" required>
+        <button>Verificar</button>
+      </form>
+      <button id="salir" type="button">Salir del verificador</button>
+    </section>
+    <p id="aviso" role="status"></p>
+    <section id="resultado" aria-labelledby="titulo-resultado" hidden>
+      <h2 id="titulo-resultado" tabindex="-1">Ficha oficial</h2>
+      <p>Firma verificada</p>
+      <dl>
+        <dt>Estado</dt><dd id="estado"></dd>
+        <dt>Emisor</dt><dd id="emisor"></dd>
+        <dt>Nombre y apellidos</dt><dd id="titular"></dd>
+        <dt>Curso</dt><dd id="curso"></dd>
+        <dt>Fecha de finalización</dt><dd id="finalizacion"></dd>
+        <dt>Fecha de emisión</dt><dd id="fecha"></dd>
+      </dl>
+      <p>Coteja el nombre, los apellidos, el curso y la fecha de finalización con el documento presentado.</p>
+    </section>
+  </main>
+</body>
+</html>

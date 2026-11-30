@@ -69,7 +69,7 @@ export function privacyDetails({ courses, profileStore, identity, assessments, c
         status: certificates ? 'active' : 'unavailable',
         purpose: 'Consultar los certificados que ha emitido el centro para el alumno.',
         ...providerLocation(certificates),
-        deletion: 'La entidad emisora gestiona los certificados.',
+        deletion: '480 Academy gestiona la conservación. Si hay un error en tus datos, solicita la corrección a 480 Academy.',
       },
     ],
     deletionScopes: [

@@ -7,6 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { randomUUID } from 'expo-crypto';
 import { academyApiPrivacy } from '../../src/almacenamiento/privacy.js';
 import { createAnalyticsService } from '../../src/analitica/index.js';
+import { createHttpCertificates } from '../../src/certificados/index.js';
 import { createCoursesService, createHttpProgressStore } from '../../src/cursos/index.js';
 import { createHomeService } from '../../src/inicio/index.js';
 import { createLessonService } from '../../src/leccion/index.js';
@@ -89,6 +90,7 @@ export function montarServicios(baseUrl, sesion, avisos = {}) {
   const courses = createCoursesService(createHttpProgressStore(enviar));
   const lesson = createLessonService(courses, { analytics });
   const attempts = createHttpAttempts(enviar);
+  const certificates = createHttpCertificates(enviar);
   const tutor = createTutorService({ store: createAsyncStorageConversationStore(AsyncStorage), send: enviar });
   const identity = {
     privacy: academyApiPrivacy,
@@ -107,8 +109,9 @@ export function montarServicios(baseUrl, sesion, avisos = {}) {
     test: createTestService({ lesson, attempts }),
     repaso: createRepasoService({ attempts }),
     tutor,
+    certificates,
     profile: createProfileService({
-      courses, profileStore: createHttpProfileStore(enviar), identity, assessments: attempts, tutor,
+      courses, profileStore: createHttpProfileStore(enviar), identity, assessments: attempts, tutor, certificates,
     }),
   };
 }

@@ -9,8 +9,9 @@ import { useCargaAlEnfocar } from '../../componentes/perfil/useCargaAlEnfocar.js
 import { useSesion } from '../../sesion.js';
 import { colores, letra } from '../../tema.js';
 
-/** Subpantalla de cada sección. Certificados no está: 480 no los emite. */
+/** Subpantalla de cada sección. */
 const RUTAS = {
+  certificates: '/certificados',
   privacy: '/ajustes/privacidad',
   notifications: '/ajustes/notificaciones',
   account: '/ajustes/cuenta',
@@ -18,6 +19,7 @@ const RUTAS = {
 
 /** Icono vectorial y tono de la baldosa para cada sección. */
 const ICONOS_SECCION = {
+  certificates: { icono: 'trophy', tono: 'primario' },
   privacy: { icono: 'shield', tono: 'suave' },
   notifications: { icono: 'bell', tono: 'secundario' },
   account: { icono: 'gear', tono: 'gris' },
@@ -102,7 +104,7 @@ export default function Perfil() {
                 icono={visual.icono}
                 tono={visual.tono}
                 titulo={seccion.title}
-                detalle={seccion.id === 'privacy' ? 'Qué recibe el tutor y cómo borrarlo' : seccion.subtitle}
+                detalle={seccion.id === 'privacy' ? 'Qué datos se guardan y quién los recibe' : seccion.subtitle}
                 derecha={seccion.id === 'notifications' && datos.avisos
                   ? (datos.avisos.enabled ? 'Activados' : 'Desactivados')
                   : undefined}
