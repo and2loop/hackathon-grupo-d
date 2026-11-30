@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Boton } from '../../componentes/Boton.js';
 import { Cargando, ErrorConReintento } from '../../componentes/Estados.js';
-import { Fila, Grupo } from '../../componentes/Lista.js';
+import { Baldosa, Fila, Grupo } from '../../componentes/Lista.js';
 import { Pantalla } from '../../componentes/Pantalla.js';
+import { Aviso, Tarjeta } from '../../componentes/Piezas.js';
 import { useCargaAlVolver } from '../../componentes/cursos/useCargaAlVolver.js';
 import { TarjetaVideo } from '../../componentes/inicio/TarjetaVideo.js';
 import { course, findLesson, findModuleOfLesson } from '../../catalogo.js';
@@ -18,6 +19,14 @@ const SECCIONES = [
   ['trending', 'Tendencias'],
   ['promoted', 'Promocionados'],
   ['explore', 'Explorar cursos'],
+];
+
+/** Icono y tono para las filas de cursos (como las baldosas de colores del mockup). */
+const BALDOSAS_CURSO = [
+  { icono: 'code', tono: 'primario' },
+  { icono: 'shield', tono: 'secundario' },
+  { icono: 'chart', tono: 'oscuro' },
+  { icono: 'layers', tono: 'suave' },
 ];
 
 /** «te quedan N min» redondeando hacia arriba; con menos de un minuto, «casi has terminado». */
@@ -70,8 +79,8 @@ export default function Inicio() {
 
   const { continuation, discovery } = datos;
   const todos = SECCIONES.flatMap(([clave]) => discovery[clave]);
-  // Sin lección a medias, el primer curso del descubrimiento va arriba, en grande.
-  const destacado = continuation ? null : todos[0] ?? null;
+  // Sin lección en curso, el primer curso disponible pasa a la tarjeta grande (para que el alumno nuevo empiece en un toque).
+  const destacado = !continuation ? todos[0] ?? null : null;
 
   let principal;
   if (continuation) {
@@ -83,9 +92,10 @@ export default function Inicio() {
         youtubeId={leccion?.video.youtubeId}
         positionSeconds={continuation.positionSeconds}
         durationSeconds={continuation.durationSeconds}
+        insignia={empezada ? 'En curso' : 'Siguiente lección'}
         titulo={`${empezada ? 'Continuar' : 'Empezar'} ${continuation.courseTitle}`}
         lineas={[
-          `${continuation.lessonId} ${continuation.lessonTitle}, ${textoRestante(continuation.remainingSeconds)}`,
+          `${continuation.lessonId} ${continuation.lessonTitle} · ${textoRestante(continuation.remainingSeconds)}`,
           ...(modulo ? [`Módulo ${modulo.number}: ${modulo.title}`] : []),
         ]}
         etiqueta={empezada ? 'Continuar' : 'Empezar'}
@@ -100,6 +110,7 @@ export default function Inicio() {
     principal = (
       <TarjetaVideo
         youtubeId={leccion?.video.youtubeId}
+        insignia="Empieza aquí"
         titulo={destacado.title}
         lineas={[`${destacado.totalLessons} lecciones · ${destacado.channel}`]}
         etiqueta="Empezar el curso"
@@ -109,41 +120,51 @@ export default function Inicio() {
     );
   } else {
     principal = (
-      <View style={estilos.aviso}>
-        <Text style={estilos.avisoTexto}>
-          Has terminado los cursos disponibles. Puedes repasar el temario en Mis cursos.
-        </Text>
-        <Boton titulo="Ir a Mis cursos" variante="secundario" onPress={() => router.navigate('/cursos')} />
-      </View>
+      <Tarjeta estilo={estilos.aviso}>
+        <View style={estilos.avisoFila}>
+          <Baldosa icono="trophy" tono="primario" tamano={44} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={estilos.avisoTitulo}>¡Todo completado!</Text>
+            <Text style={estilos.avisoTexto}>
+              Has terminado los cursos disponibles. Puedes repasar el temario en Mis cursos.
+            </Text>
+          </View>
+        </View>
+        <Boton titulo="Ir a Mis cursos" icono="book" variante="secundario" onPress={() => router.navigate('/cursos')} />
+      </Tarjeta>
     );
   }
 
   return (
-    <Pantalla titulo={saludo}>
-      {!continuation && destacado ? (
-        <Text style={estilos.entradilla}>Empieza tu primer curso.</Text>
-      ) : null}
+    <Pantalla
+      titulo={saludo}
+      subtitulo={!continuation && destacado ? 'Empieza tu primer curso en un toque.' : undefined}
+    >
       {principal}
       {errorAccion ? (
-        <Text style={estilos.error}>{errorAccion.message ?? 'No se ha podido empezar el curso.'}</Text>
+        <Aviso tono="rojo" icono="alert" texto={errorAccion.message ?? 'No se ha podido empezar el curso.'} />
       ) : null}
 
-      {SECCIONES.map(([clave, titulo]) => {
+      {SECCIONES.map(([clave, titulo], indiceSeccion) => {
         const tarjetas = discovery[clave].filter((tarjeta) => tarjeta !== destacado);
         if (tarjetas.length === 0) return null;
         return (
           <View key={clave} style={estilos.seccion}>
             <Grupo titulo={titulo}>
-              {tarjetas.map((tarjeta, i) => (
-                <Fila
-                  key={tarjeta.courseId}
-                  titulo={tarjeta.title}
-                  detalle={tarjeta.description ?? `${tarjeta.totalLessons} lecciones · ${tarjeta.channel}`}
-                  derecha={empezando === tarjeta.courseId ? 'Abriendo…' : undefined}
-                  onPress={() => empezar(tarjeta.courseId)}
-                  ultima={i === tarjetas.length - 1}
-                />
-              ))}
+              {tarjetas.map((tarjeta, i) => {
+                const aspecto = BALDOSAS_CURSO[(indiceSeccion + i) % BALDOSAS_CURSO.length];
+                return (
+                  <Fila
+                    key={tarjeta.courseId}
+                    izquierda={<Baldosa icono={aspecto.icono} tono={aspecto.tono} tamano={46} />}
+                    titulo={tarjeta.title}
+                    detalle={tarjeta.description ?? `${tarjeta.totalLessons} lecciones · ${tarjeta.channel}`}
+                    derecha={empezando === tarjeta.courseId ? 'Abriendo…' : undefined}
+                    onPress={() => empezar(tarjeta.courseId)}
+                    ultima={i === tarjetas.length - 1}
+                  />
+                );
+              })}
             </Grupo>
           </View>
         );
@@ -153,9 +174,9 @@ export default function Inicio() {
 }
 
 const estilos = StyleSheet.create({
-  entradilla: { fontSize: 15, color: colores.textoSuave, marginTop: -6 },
-  seccion: { marginTop: 12 },
-  aviso: { backgroundColor: colores.superficie, borderRadius: 14, padding: 16, gap: 12 },
-  avisoTexto: { fontSize: 15, color: colores.texto },
-  error: { fontSize: 14, color: colores.error },
+  seccion: { marginTop: 4 },
+  aviso: { gap: 14 },
+  avisoFila: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  avisoTitulo: { fontSize: 17, fontWeight: '700', color: colores.texto },
+  avisoTexto: { fontSize: 14, color: colores.textoSuave, lineHeight: 20 },
 });

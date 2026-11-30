@@ -16,6 +16,13 @@ const RUTAS = {
   account: '/ajustes/cuenta',
 };
 
+/** Icono vectorial y tono de la baldosa para cada sección. */
+const ICONOS_SECCION = {
+  privacy: { icono: 'shield', tono: 'suave' },
+  notifications: { icono: 'bell', tono: 'secundario' },
+  account: { icono: 'gear', tono: 'gris' },
+};
+
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto',
   'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
@@ -57,11 +64,11 @@ export default function Perfil() {
   const desde = antiguedad(identity.joinedAt);
 
   return (
-    <Pantalla titulo="Perfil">
+    <Pantalla>
       <View style={estilos.cabecera}>
         <Avatar iniciales={identity.initials} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={estilos.nombre} numberOfLines={2}>{identity.displayName}</Text>
+        <View style={{ flex: 1, gap: 3 }}>
+          <Text style={estilos.nombre} numberOfLines={2} accessibilityRole="header">{identity.displayName}</Text>
           {desde ? <Text style={estilos.suave}>{desde}</Text> : null}
         </View>
       </View>
@@ -69,7 +76,7 @@ export default function Perfil() {
       {error ? (
         <View style={{ gap: 8 }}>
           <Nota tono="error">{error.message ?? 'No se ha podido actualizar el perfil.'}</Nota>
-          <Boton titulo="Reintentar" variante="secundario" onPress={recargar} />
+          <Boton titulo="Reintentar" icono="refresh" variante="secundario" onPress={recargar} />
         </View>
       ) : null}
 
@@ -83,29 +90,36 @@ export default function Perfil() {
         />
       </View>
       <Nota tono={accuracy.status === 'error' ? 'error' : 'suave'}>{avisoAciertos(accuracy)}</Nota>
-      {accuracy.status === 'error' ? <Boton titulo="Reintentar" variante="secundario" onPress={recargar} /> : null}
+      {accuracy.status === 'error' ? <Boton titulo="Reintentar" icono="refresh" variante="secundario" onPress={recargar} /> : null}
 
-      <Grupo>
-        {secciones.map((seccion, i) => (
-          <Fila
-            key={seccion.id}
-            titulo={seccion.title}
-            detalle={seccion.id === 'privacy' ? 'Qué se guarda, quién lo recibe y cómo borrarlo' : seccion.subtitle}
-            derecha={seccion.id === 'notifications' && datos.avisos
-              ? (datos.avisos.enabled ? 'Activados' : 'Desactivados')
-              : undefined}
-            onPress={() => router.push(RUTAS[seccion.id])}
-            ultima={i === secciones.length - 1}
-          />
-        ))}
-      </Grupo>
+      <View style={{ marginTop: 4 }}>
+        <Grupo>
+          {secciones.map((seccion, i) => {
+            const visual = ICONOS_SECCION[seccion.id] ?? { icono: 'circle', tono: 'gris' };
+            return (
+              <Fila
+                key={seccion.id}
+                icono={visual.icono}
+                tono={visual.tono}
+                titulo={seccion.title}
+                detalle={seccion.id === 'privacy' ? 'Qué recibe el tutor y cómo borrarlo' : seccion.subtitle}
+                derecha={seccion.id === 'notifications' && datos.avisos
+                  ? (datos.avisos.enabled ? 'Activados' : 'Desactivados')
+                  : undefined}
+                onPress={() => router.push(RUTAS[seccion.id])}
+                ultima={i === secciones.length - 1}
+              />
+            );
+          })}
+        </Grupo>
+      </View>
     </Pantalla>
   );
 }
 
 const estilos = StyleSheet.create({
-  cabecera: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 4 },
-  nombre: { ...letra.titulo, color: colores.texto },
-  suave: { ...letra.pequena, color: colores.textoSuave },
+  cabecera: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 8 },
+  nombre: { fontSize: 24, fontWeight: '800', color: colores.texto, letterSpacing: -0.5 },
+  suave: { ...letra.cuerpo, color: colores.textoSuave },
   cifras: { flexDirection: 'row', gap: 10 },
 });

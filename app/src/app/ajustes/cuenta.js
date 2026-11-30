@@ -63,18 +63,20 @@ export default function Cuenta() {
               value={nombre}
               onChangeText={setNombre}
               placeholder="Tu nombre"
+              placeholderTextColor={colores.textoTenue}
               accessibilityLabel="Nombre visible"
               maxLength={60}
             />
             <Boton
               titulo="Guardar nombre"
+              icono="check"
               cargando={guardando}
               desactivado={!nombre.trim()}
               onPress={() => guardar(() => servicios.profile.setDisplayName(studentId, nombre))}
             />
             <Boton
               titulo="Volver a «Alumno»"
-              variante="secundario"
+              variante="suave"
               desactivado={guardando}
               onPress={() => guardar(() => servicios.profile.resetDisplayName(studentId))}
             />
@@ -82,7 +84,7 @@ export default function Cuenta() {
         </Grupo>
       ) : (
         <Grupo titulo="Tu cuenta">
-          <Fila titulo="Nombre" derecha={datos.identity.displayName} ultima />
+          <Fila icono="user" tono="suave" titulo="Nombre" derecha={datos.identity.displayName} ultima />
         </Grupo>
       )}
       {aviso ? <Nota tono={aviso.tono}>{aviso.texto}</Nota> : null}
@@ -91,7 +93,7 @@ export default function Cuenta() {
       )}
 
       <View style={{ marginTop: 12 }}>
-        <Boton titulo="Cerrar sesión" variante="secundario" cargando={saliendo} onPress={cerrarSesion} />
+        <Boton titulo="Cerrar sesión" icono="logout" variante="peligro" cargando={saliendo} onPress={cerrarSesion} />
       </View>
       <Nota>Tu progreso se queda guardado. Para volver, entra con tu usuario y tu contraseña.</Nota>
     </Subpantalla>
@@ -99,14 +101,15 @@ export default function Cuenta() {
 }
 
 const estilos = StyleSheet.create({
-  bloque: { paddingVertical: 12, gap: 10 },
+  bloque: { padding: 16, gap: 10 },
   campo: {
     minHeight: medidas.toque,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: colores.linea,
     borderRadius: medidas.radioBoton,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     fontSize: 16,
     color: colores.texto,
+    backgroundColor: colores.fondo,
   },
 });

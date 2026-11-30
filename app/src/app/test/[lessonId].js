@@ -3,15 +3,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Boton } from '../../componentes/Boton.js';
 import { Cargando, ErrorConReintento } from '../../componentes/Estados.js';
+import { Icono } from '../../componentes/Icono.js';
 import { Aviso, Tarjeta } from '../../componentes/leccion/Piezas.js';
 import { Fila, Grupo } from '../../componentes/Lista.js';
 import { Pantalla } from '../../componentes/Pantalla.js';
+import { Etiqueta } from '../../componentes/Piezas.js';
 import { BarraProgreso, TarjetaPregunta } from '../../componentes/test/TarjetaPregunta.js';
 import { useCarga } from '../../componentes/useCarga.js';
 import { COURSE_ID, findLesson } from '../../catalogo.js';
 import { abrirDestino } from '../../navegacion.js';
 import { useSesion } from '../../sesion.js';
-import { colores, letra } from '../../tema.js';
+import { colores, letra, medidas, sombras } from '../../tema.js';
 
 /** Respuestas de `getAttempt` → mapa por pregunta. */
 function porPregunta(answers) {
@@ -118,7 +120,13 @@ export default function Test() {
   if (!sesionTest) {
     return (
       <Pantalla titulo="Test de la lección" subtitulo={subtitulo}>
-        <Tarjeta titulo="Test no disponible" texto="Esta lección no tiene test." boton="Ver el vídeo" onPress={verVideo} />
+        <Tarjeta
+          titulo="Test no disponible"
+          texto="Esta lección no tiene test."
+          boton="Ver el vídeo"
+          iconoBoton="play"
+          onPress={verVideo}
+        />
       </Pantalla>
     );
   }
@@ -132,7 +140,15 @@ export default function Test() {
     const siguiente = progress?.nextTarget ? findLesson(progress.nextTarget.lessonId) : null;
     return (
       <Pantalla titulo={passed ? '¡Aprobado!' : 'Casi'} subtitulo={subtitulo}>
-        <View style={estilos.nota}>
+        <View style={[estilos.nota, sombras.tarjeta, passed && estilos.notaAprobado]}>
+          <View style={[estilos.notaIcono, passed ? estilos.notaIconoBien : estilos.notaIconoCasi]}>
+            <Icono
+              nombre={passed ? 'trophy' : 'target'}
+              tamano={26}
+              color={passed ? colores.sobrePrimario : colores.texto}
+              grosor={2}
+            />
+          </View>
           <Text style={estilos.notaNumero}>{attempt.correctAnswers} de {attempt.evaluatedAnswers}</Text>
           <Text style={estilos.notaTexto}>
             {passed
@@ -151,29 +167,39 @@ export default function Test() {
               titulo="Siguiente lección"
               texto={`${siguiente.id} ${siguiente.title}`}
               boton={`Empezar la ${siguiente.id}`}
+              iconoBoton="play"
               onPress={() => router.replace({ pathname: '/leccion/[lessonId]', params: { lessonId: siguiente.id } })}
             />
           ) : (
-            <Tarjeta titulo="Curso terminado" texto="Has completado todas las lecciones del curso." boton="Volver a Inicio" onPress={() => router.replace('/')} />
+            <Tarjeta
+              titulo="Curso terminado"
+              texto="Has completado todas las lecciones del curso."
+              boton="Volver a Inicio"
+              iconoBoton="home"
+              onPress={() => router.replace('/')}
+            />
           )
         ) : (
           <View style={{ gap: 10 }}>
-            <Boton titulo="Repetir el test" onPress={recargar} />
-            <Boton titulo="Ver el vídeo" variante="secundario" onPress={verVideo} />
+            <Boton titulo="Repetir el test" icono="refresh" onPress={recargar} />
+            <Boton titulo="Ver el vídeo" icono="play" variante="secundario" onPress={verVideo} />
           </View>
         )}
 
         {fallos.length > 0 ? (
           <Grupo titulo="Para repasar">
-            {fallos.map((q, i) => (
-              <Fila
-                key={q.id}
-                titulo={q.prompt}
-                derecha={respuestas.get(q.id)?.reviewLabel ?? undefined}
-                onPress={respuestas.get(q.id)?.reviewLabel ? () => repasar(q.id) : undefined}
-                ultima={i === fallos.length - 1}
-              />
-            ))}
+            {fallos.map((q, i) => {
+              const etiqueta = respuestas.get(q.id)?.reviewLabel;
+              return (
+                <Fila
+                  key={q.id}
+                  titulo={q.prompt}
+                  derecha={etiqueta ? <Etiqueta texto={etiqueta} tono="verde" icono="play" /> : undefined}
+                  onPress={etiqueta ? () => repasar(q.id) : undefined}
+                  ultima={i === fallos.length - 1}
+                />
+              );
+            })}
           </Grupo>
         ) : null}
       </Pantalla>
@@ -184,22 +210,14 @@ export default function Test() {
   const correccion = respuestas.get(pregunta.id) ?? null;
   const esUltima = indice >= total - 1;
   const pendientes = questions.filter((q) => !respuestas.has(q.id)).length;
+  const verFallo = correccion && !correccion.correct && correccion.reviewLabel;
 
   return (
     <Pantalla titulo="Test de la lección" subtitulo={subtitulo}>
       <BarraProgreso hechas={respuestas.size} total={total} />
 
       {correccion && !correccion.correct ? (
-        <Aviso tono="error" texto={`Incorrecta. ${correccion.explanation}`}>
-          {correccion.reviewLabel ? (
-            <Boton
-              titulo={`▶ ${correccion.reviewLabel}`}
-              variante="secundario"
-              onPress={() => repasar(pregunta.id)}
-              cargando={ocupado === `ver-${pregunta.id}`}
-            />
-          ) : null}
-        </Aviso>
+        <Aviso tono="error" texto={`Incorrecta. ${correccion.explanation}`} />
       ) : null}
       {correccion?.correct ? <Aviso texto={`Correcta. ${correccion.explanation}`} /> : null}
       {errorAccion ? <Aviso tono="error" texto={errorAccion.message ?? 'Algo ha fallado.'} /> : null}
@@ -214,31 +232,51 @@ export default function Test() {
       />
 
       <View style={estilos.pie}>
-        {indice > 0 ? (
+        {verFallo ? (
           <View style={{ flex: 1 }}>
-            <Boton titulo="Anterior" variante="secundario" onPress={() => setIndice((n) => n - 1)} />
+            <Boton
+              titulo={correccion.reviewLabel}
+              icono="play"
+              variante="secundario"
+              compacto
+              onPress={() => repasar(pregunta.id)}
+              cargando={ocupado === `ver-${pregunta.id}`}
+            />
+          </View>
+        ) : indice > 0 ? (
+          <View style={{ flex: 1 }}>
+            <Boton titulo="Anterior" icono="back" variante="secundario" compacto onPress={() => setIndice((n) => n - 1)} />
           </View>
         ) : null}
-        <View style={{ flex: 2 }}>
+        <View style={{ flex: verFallo ? 1 : 2 }}>
           {esUltima ? (
             <Boton
               titulo={pendientes > 0 ? `Faltan ${pendientes}` : 'Terminar el test'}
+              icono={pendientes > 0 ? undefined : 'check'}
               onPress={pendientes > 0 ? () => setIndice(questions.findIndex((q) => !respuestas.has(q.id))) : terminar}
               desactivado={!correccion}
               cargando={ocupado === 'terminar'}
             />
           ) : (
-            <Boton titulo="Siguiente" onPress={() => setIndice((n) => n + 1)} desactivado={!correccion} />
+            <Boton titulo="Siguiente" icono="arrowRight" onPress={() => setIndice((n) => n + 1)} desactivado={!correccion} />
           )}
         </View>
       </View>
+
+      {verFallo && indice > 0 ? (
+        <Boton titulo="Pregunta anterior" variante="texto" compacto onPress={() => setIndice((n) => n - 1)} />
+      ) : null}
     </Pantalla>
   );
 }
 
 const estilos = StyleSheet.create({
-  nota: { backgroundColor: colores.superficie, borderRadius: 14, padding: 20, gap: 6, alignItems: 'center' },
-  notaNumero: { fontSize: 40, fontWeight: '800', color: colores.texto },
-  notaTexto: { ...letra.cuerpo, color: colores.textoSuave, textAlign: 'center' },
+  nota: { backgroundColor: colores.superficie, borderRadius: medidas.radio, padding: 22, gap: 8, alignItems: 'center' },
+  notaAprobado: { borderWidth: 1.5, borderColor: colores.primario },
+  notaIcono: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  notaIconoBien: { backgroundColor: colores.primario },
+  notaIconoCasi: { backgroundColor: colores.fondo },
+  notaNumero: { fontSize: 40, fontWeight: '800', color: colores.texto, fontVariant: ['tabular-nums'] },
+  notaTexto: { ...letra.cuerpo, color: colores.textoSuave, textAlign: 'center', lineHeight: 21 },
   pie: { flexDirection: 'row', gap: 10 },
 });

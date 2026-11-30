@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { secondsToMMSS } from '../catalogo.js';
 import { colores } from '../tema.js';
+import { Icono } from './Icono.js';
 
 /**
  * Barra de reproducción común para móvil y web (`VideoYouTube.js` y `VideoYouTube.web.js`).
@@ -72,7 +73,12 @@ export function BarraVideo({
         hitSlop={8}
         style={({ pressed }) => [estilos.play, pressed && { opacity: 0.7 }]}
       >
-        <Text style={estilos.playTexto}>{reproduciendo ? '❚❚' : '▶'}</Text>
+        <Icono
+          nombre={reproduciendo ? 'pause' : 'play'}
+          tamano={14}
+          color="#FFFFFF"
+          estilo={reproduciendo ? null : { marginLeft: 2 }}
+        />
       </Pressable>
 
       <View style={estilos.centro}>

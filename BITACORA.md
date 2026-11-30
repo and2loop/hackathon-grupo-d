@@ -281,3 +281,19 @@ La interfaz Expo aún no estaba en el repositorio. **Resolución.** Se verificó
    **Resolución:** parar siempre cada proceso por su PID y dejarlo documentado en `AGENTS.md`.
 4. **`CI=1 npx expo start` desactivaba la vigilancia de ficheros** y Metro seguía sirviendo código antiguo tras editar.
    **Resolución:** arrancar Expo sin `CI=1` y añadir el aviso a `AGENTS.md`.
+
+## Interfaz · Rediseño visual fiel a los mockups · 30/11/2026
+
+- Rediseño visual completo de las 8 pantallas y subpantallas de `app/` fiel a la combinación `agrupado-p480-22331131` (con Claude Opus 5.5 y Gemini 4 Neon en T3 Code), manteniendo intacta toda la lógica, el reproductor anti-adelanto (`BarraVideo`) y el auto-avance de Shorts.
+- Se añadió `react-native-svg` (incluido en Expo Go SDK 58) para sustituir todos los caracteres Unicode por iconos vectoriales (`Icono.js`) y un anillo de avance SVG (`AnilloAvance.js`).
+- Se añadió la cabecera con marca **480 Academy** y campana (`Cabecera.js`), la barra inferior en forma de **isla flotante** animada (`Isla.js`) con margen inferior automático en todas las pantallas y el chat, sombras sutiles y tarjetas/grupos estilo iOS.
+- **Cómo se comprobó:** revisión visual en tamaño móvil (Pixel 7) en el navegador contra la API temporal en todas las pantallas (Entrar, Inicio, Cursos, Temario, Lección, Test, Shorts, Repaso Tests, Tutor, Perfil y Privacidad), 96/96 pruebas en la suite general, 18/18 en la del tutor y empaquetado con `npx expo export --platform android` y `--platform web`.
+
+### Problemas
+
+1. **Al pulsar la isla flotante no cambiaba de pestaña.** En Expo Router 58, `<Tabs tabBar={...}>` entrega `emitter` y `navigateToTab` en lugar de `navigation`.
+   **Resolución:** `IslaNavegacion` usa `emitter.emit` y `navigateToTab` (con respaldo a `navigation`) y `useNativeDriver: Platform.OS !== 'web'`.
+2. **Avisos de React en web con `react-native-svg` (`accessibilityElementsHidden`, `importantForAccessibility` y `transform-origin`).**
+   **Resolución:** `Icono.js` usa `aria-hidden` en web y `AnilloAvance.js` rota `<Svg>` con `style={{ transform: [{ rotate: '-90deg' }] }}`.
+3. **Botón de play central en el vídeo de Lección con bajo contraste.**
+   **Resolución:** círculo blanco con icono oscuro y sombra suave (`.vp` del mockup) en `VideoYouTube.js` y `VideoYouTube.web.js`.

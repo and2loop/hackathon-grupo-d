@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colores, letra, medidas } from '../../tema.js';
+import { colores, letra, medidas, sombras } from '../../tema.js';
 import { Boton } from '../Boton.js';
+import { Icono } from '../Icono.js';
+import { Chip } from '../Piezas.js';
 
 const MINIMO = 1;
 const MAXIMO = 30;
@@ -60,9 +62,11 @@ export function Generador({ lecciones, onGenerar, generando = false, error = nul
   const titulos = lecciones.filter((leccion) => elegidas.has(leccion.lessonId));
 
   return (
-    <View style={estilos.tarjeta}>
-      <Text style={estilos.cabecera}>Nuevo test de repaso</Text>
-      <Text style={estilos.ayuda}>Elige qué lecciones repasar. Primero salen las preguntas que fallaste.</Text>
+    <View style={[estilos.tarjeta, sombras.tarjeta]}>
+      <View style={{ gap: 2 }}>
+        <Text style={estilos.cabecera}>Nuevo test de repaso</Text>
+        <Text style={estilos.ayuda}>Elige qué lecciones repasar. Primero salen las preguntas que fallaste.</Text>
+      </View>
 
       {modulos.map((modulo) => {
         const todas = modulo.lecciones.every((leccion) => elegidas.has(leccion.lessonId));
@@ -74,7 +78,7 @@ export function Generador({ lecciones, onGenerar, generando = false, error = nul
                 accessibilityRole="button"
                 onPress={() => alternarModulo(modulo)}
                 hitSlop={8}
-                style={estilos.todo}
+                style={({ pressed }) => [estilos.todo, pressed && { opacity: 0.6 }]}
               >
                 <Text style={estilos.todoTexto}>{todas ? 'Quitar' : 'Todo'}</Text>
               </Pressable>
@@ -83,18 +87,13 @@ export function Generador({ lecciones, onGenerar, generando = false, error = nul
               {modulo.lecciones.map((leccion) => {
                 const activa = elegidas.has(leccion.lessonId);
                 return (
-                  <Pressable
+                  <Chip
                     key={leccion.lessonId}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: activa }}
-                    accessibilityLabel={`${leccion.lessonId} ${leccion.title}`}
+                    texto={leccion.lessonId}
+                    activo={activa}
+                    icono={activa ? 'check' : undefined}
                     onPress={() => alternar(leccion.lessonId)}
-                    style={[estilos.chip, activa && estilos.chipActivo]}
-                  >
-                    <Text style={[estilos.chipTexto, activa && estilos.chipTextoActivo]}>
-                      {activa ? '✓ ' : ''}{leccion.lessonId}
-                    </Text>
-                  </Pressable>
+                  />
                 );
               })}
             </View>
@@ -103,22 +102,24 @@ export function Generador({ lecciones, onGenerar, generando = false, error = nul
       })}
 
       {titulos.length > 0 ? (
-        <Text style={estilos.ayuda} numberOfLines={3}>
-          {titulos.map((leccion) => `${leccion.lessonId} ${leccion.title}`).join(' · ')}
-        </Text>
+        <View style={estilos.resumenSeleccion}>
+          <Text style={estilos.resumenTexto} numberOfLines={3}>
+            {titulos.map((leccion) => `${leccion.lessonId} ${leccion.title}`).join(' · ')}
+          </Text>
+        </View>
       ) : null}
 
       <View style={estilos.filaCantidad}>
-        <Text style={estilos.etiqueta}>Preguntas</Text>
+        <Text style={estilos.etiqueta}>Número de preguntas</Text>
         <View style={estilos.contador}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Menos preguntas"
             disabled={cantidad <= MINIMO}
             onPress={() => setCantidad((n) => Math.max(MINIMO, n - (n > 10 ? 5 : 1)))}
-            style={[estilos.paso, cantidad <= MINIMO && { opacity: 0.4 }]}
+            style={({ pressed }) => [estilos.paso, cantidad <= MINIMO && { opacity: 0.35 }, pressed && { opacity: 0.7 }]}
           >
-            <Text style={estilos.pasoTexto}>−</Text>
+            <Icono nombre="minus" tamano={18} color={colores.texto} grosor={2.4} />
           </Pressable>
           <Text style={estilos.cantidad} accessibilityLiveRegion="polite">{cantidad}</Text>
           <Pressable
@@ -126,9 +127,9 @@ export function Generador({ lecciones, onGenerar, generando = false, error = nul
             accessibilityLabel="Más preguntas"
             disabled={cantidad >= MAXIMO}
             onPress={() => setCantidad((n) => Math.min(MAXIMO, n + (n >= 10 ? 5 : 1)))}
-            style={[estilos.paso, cantidad >= MAXIMO && { opacity: 0.4 }]}
+            style={({ pressed }) => [estilos.paso, cantidad >= MAXIMO && { opacity: 0.35 }, pressed && { opacity: 0.7 }]}
           >
-            <Text style={estilos.pasoTexto}>+</Text>
+            <Icono nombre="plus" tamano={18} color={colores.texto} grosor={2.4} />
           </Pressable>
         </View>
       </View>
@@ -140,6 +141,7 @@ export function Generador({ lecciones, onGenerar, generando = false, error = nul
 
       <Boton
         titulo={elegidas.size === 0 ? 'Elige al menos una lección' : 'Generar test'}
+        icono={elegidas.size > 0 ? 'spark' : undefined}
         desactivado={elegidas.size === 0}
         cargando={generando}
         onPress={() => onGenerar({
@@ -152,38 +154,41 @@ export function Generador({ lecciones, onGenerar, generando = false, error = nul
 }
 
 const estilos = StyleSheet.create({
-  tarjeta: { backgroundColor: colores.superficie, borderRadius: medidas.radio, padding: medidas.hueco, gap: 14 },
-  cabecera: { ...letra.subtitulo, color: colores.texto },
-  ayuda: { ...letra.pequena, color: colores.textoSuave },
+  tarjeta: { backgroundColor: colores.superficie, borderRadius: medidas.radio, padding: 16, gap: 14 },
+  cabecera: { fontSize: 18, fontWeight: '700', color: colores.texto },
+  ayuda: { ...letra.pequena, color: colores.textoSuave, lineHeight: 18 },
   filaModulo: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  modulo: { flex: 1, fontSize: 13, fontWeight: '600', color: colores.textoSuave },
+  modulo: { flex: 1, fontSize: 13, fontWeight: '700', color: colores.textoSuave },
   todo: { paddingHorizontal: 8, paddingVertical: 4 },
-  todoTexto: { fontSize: 14, fontWeight: '600', color: colores.texto, textDecorationLine: 'underline' },
+  todoTexto: { fontSize: 13, fontWeight: '700', color: colores.primarioTexto },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    minHeight: 44,
-    minWidth: 64,
-    paddingHorizontal: 14,
-    borderRadius: 22,
-    backgroundColor: colores.fondo,
+  resumenSeleccion: { backgroundColor: colores.fondo, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 },
+  resumenTexto: { fontSize: 12, color: colores.textoSuave, lineHeight: 17 },
+  filaCantidad: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 6,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colores.linea,
   },
-  chipActivo: { backgroundColor: colores.primario },
-  chipTexto: { fontSize: 16, fontWeight: '600', color: colores.texto },
-  chipTextoActivo: { color: colores.sobrePrimario },
-  filaCantidad: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  etiqueta: { fontSize: 16, color: colores.texto },
+  etiqueta: { fontSize: 15, fontWeight: '600', color: colores.texto },
   contador: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   paso: {
-    width: medidas.toque,
-    height: medidas.toque,
-    borderRadius: medidas.radioBoton,
+    width: 42,
+    height: 42,
+    borderRadius: 10,
     backgroundColor: colores.fondo,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pasoTexto: { fontSize: 24, fontWeight: '600', color: colores.texto },
-  cantidad: { minWidth: 44, textAlign: 'center', fontSize: 20, fontWeight: '700', color: colores.texto },
+  cantidad: {
+    minWidth: 42,
+    textAlign: 'center',
+    fontSize: 19,
+    fontWeight: '800',
+    color: colores.texto,
+    fontVariant: ['tabular-nums'],
+  },
   error: { ...letra.cuerpo, color: colores.error },
 });

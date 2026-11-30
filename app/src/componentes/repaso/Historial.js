@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { findSegment } from '../../catalogo.js';
 import { irALeccion } from '../../navegacion.js';
-import { colores, letra, medidas } from '../../tema.js';
+import { colores, letra, medidas, sombras } from '../../tema.js';
+import { Icono } from '../Icono.js';
 import { fechaCorta, listaDeLecciones } from './util.js';
 
 /**
@@ -17,7 +18,12 @@ export function Historial({ intentos }) {
   const [abierto, setAbierto] = useState(null);
 
   if (intentos.length === 0) {
-    return <Text style={estilos.vacio}>Aún no has hecho ningún test de repaso.</Text>;
+    return (
+      <View style={[estilos.vacioCaja, sombras.tarjeta]}>
+        <Icono nombre="rev" tamano={20} color={colores.textoTenue} />
+        <Text style={estilos.vacio}>Aún no has hecho ningún test de repaso.</Text>
+      </View>
+    );
   }
 
   function ver(fallo) {
@@ -30,7 +36,7 @@ export function Historial({ intentos }) {
   }
 
   return (
-    <View style={estilos.grupo}>
+    <View style={[estilos.grupo, sombras.tarjeta]}>
       {intentos.map((intento, i) => {
         const fallos = intento.failed.length;
         const sinFallos = fallos === 0;
@@ -45,27 +51,38 @@ export function Historial({ intentos }) {
               accessibilityState={{ expanded: desplegado }}
               disabled={sinFallos}
               onPress={() => setAbierto(desplegado ? null : intento.id)}
-              style={({ pressed }) => [estilos.fila, pressed && { opacity: 0.6 }]}
+              style={({ pressed }) => [estilos.fila, pressed && { opacity: 0.7 }]}
             >
-              <Text style={[estilos.nota, sinFallos && estilos.notaBien]}>
-                {intento.correctAnswers}/{intento.evaluatedAnswers}
-              </Text>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={estilos.titulo}>Repaso de {listaDeLecciones(intento.lessonIds)}</Text>
-                <Text style={estilos.detalle} numberOfLines={desplegado ? undefined : 1}>
-                  {fechaCorta(intento.createdAt)}. {resumen}
+              <View style={[estilos.notaCaja, sinFallos && estilos.notaCajaBien]}>
+                <Text style={[estilos.nota, sinFallos && estilos.notaBien]}>
+                  {intento.correctAnswers}/{intento.evaluatedAnswers}
                 </Text>
               </View>
-              {sinFallos ? null : <Text style={estilos.flecha}>{desplegado ? '⌃' : '⌄'}</Text>}
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={estilos.titulo} numberOfLines={1}>Repaso de {listaDeLecciones(intento.lessonIds)}</Text>
+                <Text style={estilos.detalle} numberOfLines={desplegado ? undefined : 1}>
+                  {fechaCorta(intento.createdAt)} · {resumen}
+                </Text>
+              </View>
+              {sinFallos ? null : (
+                <View style={desplegado && { transform: [{ rotate: '180deg' }] }}>
+                  <Icono nombre="chevDown" tamano={18} color={colores.textoTenue} grosor={2.2} />
+                </View>
+              )}
             </Pressable>
             {desplegado ? (
-              <View style={{ paddingBottom: 10, gap: 8 }}>
+              <View style={estilos.fallosLista}>
                 {intento.failed.map((fallo) => (
                   <View key={fallo.questionId} style={estilos.fallo}>
                     <Text style={estilos.falloTexto}>{fallo.prompt}</Text>
                     {fallo.reviewLabel ? (
-                      <Pressable accessibilityRole="button" onPress={() => ver(fallo)} style={estilos.enlace}>
-                        <Text style={estilos.enlaceTexto}>▶ {fallo.reviewLabel}</Text>
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => ver(fallo)}
+                        style={({ pressed }) => [estilos.enlace, pressed && { opacity: 0.75 }]}
+                      >
+                        <Icono nombre="play" tamano={12} color={colores.primario} />
+                        <Text style={estilos.enlaceTexto}>{fallo.reviewLabel}</Text>
                       </Pressable>
                     ) : null}
                   </View>
@@ -80,35 +97,49 @@ export function Historial({ intentos }) {
 }
 
 const estilos = StyleSheet.create({
-  vacio: { ...letra.cuerpo, color: colores.textoSuave, marginLeft: 4 },
-  grupo: { backgroundColor: colores.superficie, borderRadius: medidas.radio, paddingHorizontal: 16 },
-  separador: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colores.linea },
-  fila: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
-  nota: {
-    minWidth: 52,
-    paddingVertical: 6,
-    paddingHorizontal: 8,
-    borderRadius: 10,
-    textAlign: 'center',
-    fontSize: 15,
-    fontWeight: '800',
-    color: colores.texto,
-    backgroundColor: colores.fondo,
-    overflow: 'hidden',
+  vacioCaja: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: colores.superficie,
+    borderRadius: medidas.radio,
+    padding: 16,
   },
-  notaBien: { backgroundColor: colores.primario, color: colores.sobrePrimario },
-  titulo: { fontSize: 16, fontWeight: '600', color: colores.texto },
-  detalle: { fontSize: 14, color: colores.textoSuave },
-  flecha: { fontSize: 18, color: colores.textoSuave },
-  fallo: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 },
-  falloTexto: { flex: 1, fontSize: 14, color: colores.texto },
-  enlace: {
-    minHeight: 40,
-    paddingHorizontal: 12,
-    borderRadius: 20,
-    backgroundColor: colores.oscuro,
+  vacio: { flex: 1, ...letra.cuerpo, color: colores.textoSuave },
+  grupo: { backgroundColor: colores.superficie, borderRadius: medidas.radio, paddingHorizontal: 16 },
+  separador: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#D8D8DE' },
+  fila: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  notaCaja: {
+    width: 48,
+    height: 48,
+    borderRadius: 10,
+    backgroundColor: colores.fondo,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  enlaceTexto: { fontSize: 14, fontWeight: '700', color: colores.primario },
+  notaCajaBien: { backgroundColor: colores.primario },
+  nota: { fontSize: 15, fontWeight: '800', color: colores.texto, fontVariant: ['tabular-nums'] },
+  notaBien: { color: colores.sobrePrimario },
+  titulo: { fontSize: 16, fontWeight: '600', color: colores.texto },
+  detalle: { fontSize: 13, color: colores.textoSuave, lineHeight: 18 },
+  fallosLista: { paddingBottom: 12, gap: 8 },
+  fallo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: colores.fondo,
+    borderRadius: 10,
+    padding: 10,
+  },
+  falloTexto: { flex: 1, fontSize: 14, color: colores.texto, lineHeight: 19 },
+  enlace: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    minHeight: 36,
+    paddingHorizontal: 11,
+    borderRadius: 18,
+    backgroundColor: colores.oscuro,
+  },
+  enlaceTexto: { fontSize: 13, fontWeight: '700', color: colores.primario, fontVariant: ['tabular-nums'] },
 });

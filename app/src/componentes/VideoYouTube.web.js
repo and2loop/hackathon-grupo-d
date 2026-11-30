@@ -2,6 +2,7 @@ import { createElement, forwardRef, useCallback, useEffect, useImperativeHandle,
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { colores } from '../tema.js';
 import { BarraVideo } from './BarraVideo.js';
+import { Icono } from './Icono.js';
 
 /**
  * Versión de `VideoYouTube` para el navegador (`npx expo start --web`). Metro la elige sola en
@@ -201,7 +202,7 @@ export const VideoYouTube = forwardRef(function VideoYouTube(
           {!activoVisual ? (
             <View style={estilos.pausaVelo}>
               <View style={estilos.playCentro}>
-                <Text style={estilos.playCentroIcono}>▶</Text>
+                <Icono nombre="play" tamano={24} color={colores.oscuro} estilo={{ marginLeft: 3 }} />
               </View>
             </View>
           ) : null}
@@ -232,14 +233,13 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
   },
   playCentro: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    backgroundColor: 'rgba(22,24,24,0.82)',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.25)',
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
+    boxShadow: '0px 6px 20px rgba(0, 0, 0, 0.35)',
   },
   playCentroIcono: { color: colores.primario, fontSize: 20, marginLeft: 3 },
 });

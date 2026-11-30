@@ -3,11 +3,13 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Boton } from '../../componentes/Boton.js';
 import { Cargando, ErrorConReintento } from '../../componentes/Estados.js';
+import { Baldosa } from '../../componentes/Lista.js';
 import { Pantalla } from '../../componentes/Pantalla.js';
+import { Tarjeta } from '../../componentes/Piezas.js';
 import { CuadriculaCursos } from '../../componentes/cursos/TarjetaCurso.js';
 import { useCargaAlVolver } from '../../componentes/cursos/useCargaAlVolver.js';
 import { useSesion } from '../../sesion.js';
-import { colores, medidas } from '../../tema.js';
+import { colores } from '../../tema.js';
 
 /** Mis cursos, layout 2 «Cuadrícula»: una tarjeta por curso con su anillo de avance. */
 export default function Cursos() {
@@ -36,19 +38,26 @@ export default function Cursos() {
       {active.length > 0 ? (
         <CuadriculaCursos cursos={active} onAbrir={abrir} />
       ) : (
-        <View style={estilos.vacio}>
-          <Text style={estilos.vacioTexto}>
-            {completed.length > 0
-              ? 'No tienes cursos en marcha. Elige otro en Inicio.'
-              : 'Todavía no tienes cursos. Elige uno en Inicio.'}
-          </Text>
-          <Boton titulo="Ir a Inicio" onPress={() => router.navigate('/')} />
-        </View>
+        <Tarjeta estilo={estilos.vacio}>
+          <View style={estilos.vacioFila}>
+            <Baldosa icono="book" tono="suave" tamano={44} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={estilos.vacioTitulo}>Sin cursos en marcha</Text>
+              <Text style={estilos.vacioTexto}>
+                {completed.length > 0
+                  ? 'Has acabado tus cursos activos. Elige otro en Inicio.'
+                  : 'Todavía no tienes cursos. Elige uno en Inicio para empezar.'}
+              </Text>
+            </View>
+          </View>
+          <Boton titulo="Ir a Inicio" icono="home" onPress={() => router.navigate('/')} />
+        </Tarjeta>
       )}
 
       <View style={estilos.terminados}>
         <Boton
           titulo={`${verTerminados ? 'Ocultar' : 'Ver'} cursos terminados (${completed.length})`}
+          icono="trophy"
           variante="secundario"
           desactivado={completed.length === 0}
           onPress={() => setVerTerminados((visible) => !visible)}
@@ -62,7 +71,9 @@ export default function Cursos() {
 }
 
 const estilos = StyleSheet.create({
-  vacio: { backgroundColor: colores.superficie, borderRadius: medidas.radio, padding: 16, gap: 12 },
-  vacioTexto: { fontSize: 15, color: colores.texto },
+  vacio: { gap: 14 },
+  vacioFila: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  vacioTitulo: { fontSize: 17, fontWeight: '700', color: colores.texto },
+  vacioTexto: { fontSize: 14, color: colores.textoSuave, lineHeight: 20 },
   terminados: { marginTop: 4 },
 });

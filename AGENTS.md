@@ -206,3 +206,5 @@ Si te equivocas en algo que otro agente podría repetir, añádelo aquí.
 - **Para parar tu API, usa su PID, nunca `pkill -f api/start.mjs`:** mata las API de todos los hilos que estén corriendo en paralelo.
 - **`CI=1 npx expo start` no recarga los cambios:** Metro desactiva la vigilancia de ficheros y sigue sirviendo el código antiguo. Arranca Expo sin `CI=1`.
 - **La API necesita CORS para la app en el navegador (`npx expo start --web`), pero Expo Go no.** Las rutas del alumno llevan cabeceras CORS y respuesta a `OPTIONS`; `/panel`, `/estadisticas` y `/resumen` no, para seguir siendo solo locales.
+- **En Expo Router 58 (`Tabs`), un `tabBar` personalizado recibe `emitter` y `navigateToTab`, no `navigation`.** Usar `navigation.emit` / `navigation.navigate` deja la barra inferior sin respuesta al pulsar.
+- **En `react-native-svg` para web, evita `accessibilityElementsHidden`, `importantForAccessibility` y `rotation`/`origin` en `<Circle>`.** Pasan al DOM con aviso en React; usa `aria-hidden` en web y `style={{ transform: [{ rotate: '-90deg' }] }}` en `<Svg>`.

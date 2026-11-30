@@ -43,6 +43,8 @@ export default function Notificaciones() {
     <Subpantalla titulo="Notificaciones">
       <Grupo>
         <FilaInterruptor
+          icono="bell"
+          tono="secundario"
           titulo="Quiero recibir avisos"
           detalle={ajuste.enabled ? 'Activados' : 'Desactivados'}
           valor={ajuste.enabled}

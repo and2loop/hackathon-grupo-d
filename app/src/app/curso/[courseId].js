@@ -3,17 +3,42 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Boton } from '../../componentes/Boton.js';
 import { Cargando, ErrorConReintento } from '../../componentes/Estados.js';
+import { Icono } from '../../componentes/Icono.js';
 import { Fila, Grupo } from '../../componentes/Lista.js';
 import { Pantalla } from '../../componentes/Pantalla.js';
+import { Aviso, Etiqueta, Tarjeta } from '../../componentes/Piezas.js';
 import { AnilloAvance } from '../../componentes/cursos/AnilloAvance.js';
 import { porcentajeDe } from '../../componentes/cursos/TarjetaCurso.js';
 import { useCargaAlVolver } from '../../componentes/cursos/useCargaAlVolver.js';
 import { findLesson, secondsToMMSS } from '../../catalogo.js';
 import { abrirDestino, irALeccion } from '../../navegacion.js';
 import { useSesion } from '../../sesion.js';
-import { colores, medidas } from '../../tema.js';
+import { colores } from '../../tema.js';
 
 const ESTADOS = { pending: 'Pendiente', in_progress: 'En curso', completed: 'Completada' };
+
+/** Indicador visual del estado de una lección dentro del temario. */
+function MarcaEstado({ estado, numero }) {
+  if (estado === 'completed') {
+    return (
+      <View style={[estilos.marca, estilos.marcaHecha]}>
+        <Icono nombre="check" tamano={16} color={colores.primarioTexto} grosor={2.6} />
+      </View>
+    );
+  }
+  if (estado === 'in_progress') {
+    return (
+      <View style={[estilos.marca, estilos.marcaCurso]}>
+        <Icono nombre="play" tamano={13} color={colores.sobrePrimario} estilo={{ marginLeft: 1 }} />
+      </View>
+    );
+  }
+  return (
+    <View style={[estilos.marca, estilos.marcaPendiente]}>
+      <Text style={estilos.marcaNumero}>{numero}</Text>
+    </View>
+  );
+}
 
 /** Temario de un curso: módulos y lecciones con su estado. Cada lección abre Lección. */
 export default function Temario() {
@@ -58,9 +83,11 @@ export default function Temario() {
   const { temario, destino } = datos;
   if (!temario) {
     return (
-      <Pantalla>
+      <Pantalla titulo="Temario">
         {cabecera}
-        <Text style={estilos.texto}>Todavía no estás inscrito en este curso. Empiézalo desde Inicio.</Text>
+        <Tarjeta>
+          <Text style={estilos.texto}>Todavía no estás inscrito en este curso. Empiézalo desde Inicio.</Text>
+        </Tarjeta>
       </Pantalla>
     );
   }
@@ -70,40 +97,46 @@ export default function Temario() {
   return (
     <Pantalla>
       {cabecera}
-      <View style={estilos.resumen}>
-        <AnilloAvance porcentaje={porcentajeDe(temario)} tamano={64} />
+      <Tarjeta estilo={estilos.resumen}>
+        <AnilloAvance porcentaje={porcentajeDe(temario)} tamano={66} grosor={6} />
         <View style={{ flex: 1, gap: 4 }}>
-          <Text style={estilos.titulo}>{temario.title}</Text>
+          <Text style={estilos.titulo} accessibilityRole="header">{temario.title}</Text>
           <Text style={estilos.detalle}>{temario.progressLabel}</Text>
         </View>
-      </View>
+      </Tarjeta>
 
       {destino && siguiente ? (
-        <View style={estilos.siguiente}>
+        <Tarjeta estilo={estilos.siguiente}>
+          <Etiqueta
+            texto={destino.positionSeconds > 0 ? `Desde ${secondsToMMSS(destino.positionSeconds)}` : 'Siguiente lección'}
+            tono="verde"
+            icono="play"
+          />
           <Text style={estilos.siguienteTexto}>
-            Siguiente: {destino.lessonId} {siguiente.title}
-            {destino.positionSeconds > 0 ? `, desde ${secondsToMMSS(destino.positionSeconds)}` : ''}
+            {destino.lessonId} {siguiente.title}
           </Text>
           <Boton
-            titulo={destino.positionSeconds > 0 ? 'Continuar' : 'Empezar'}
+            titulo={destino.positionSeconds > 0 ? 'Continuar lección' : 'Empezar lección'}
+            icono="play"
             onPress={() => abrirDestino(router, destino)}
           />
-        </View>
+        </Tarjeta>
       ) : null}
 
       {errorAccion ? (
-        <Text style={estilos.error}>{errorAccion.message ?? 'No se ha podido abrir la lección.'}</Text>
+        <Aviso tono="rojo" icono="alert" texto={errorAccion.message ?? 'No se ha podido abrir la lección.'} />
       ) : null}
 
       {temario.modules.map((modulo) => (
-        <View key={modulo.moduleId} style={{ marginTop: 8 }}>
-          <Grupo titulo={`Módulo ${modulo.moduleId}: ${modulo.title}`}>
+        <View key={modulo.moduleId} style={{ marginTop: 4 }}>
+          <Grupo titulo={`Módulo ${modulo.moduleId} · ${modulo.title}`}>
             {modulo.lessons.map((leccion, i) => (
               <Fila
                 key={leccion.lessonId}
-                titulo={`${leccion.status === 'completed' ? '✓ ' : ''}${leccion.lessonId} ${leccion.title}`}
-                detalle={`${ESTADOS[leccion.status] ?? leccion.status} · ${secondsToMMSS(leccion.durationSeconds)}`}
-                derecha={abriendo === leccion.lessonId ? 'Abriendo…' : undefined}
+                izquierda={<MarcaEstado estado={leccion.status} numero={leccion.lessonId} />}
+                titulo={`${leccion.lessonId} ${leccion.title}`}
+                detalle={ESTADOS[leccion.status] ?? leccion.status}
+                derecha={abriendo === leccion.lessonId ? 'Abriendo…' : secondsToMMSS(leccion.durationSeconds)}
                 onPress={() => abrirLeccion(leccion.lessonId)}
                 ultima={i === modulo.lessons.length - 1}
               />
@@ -116,18 +149,15 @@ export default function Temario() {
 }
 
 const estilos = StyleSheet.create({
-  resumen: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    backgroundColor: colores.superficie,
-    borderRadius: medidas.radio,
-    padding: 16,
-  },
-  titulo: { fontSize: 19, fontWeight: '700', color: colores.texto },
+  resumen: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  titulo: { fontSize: 21, fontWeight: '800', color: colores.texto, letterSpacing: -0.3 },
   detalle: { fontSize: 14, color: colores.textoSuave },
-  siguiente: { backgroundColor: colores.superficie, borderRadius: medidas.radio, padding: 16, gap: 12 },
-  siguienteTexto: { fontSize: 16, fontWeight: '600', color: colores.texto },
+  siguiente: { gap: 10 },
+  siguienteTexto: { fontSize: 17, fontWeight: '700', color: colores.texto, lineHeight: 22 },
   texto: { fontSize: 15, color: colores.texto },
-  error: { fontSize: 14, color: colores.error },
+  marca: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  marcaHecha: { backgroundColor: colores.primarioSuave },
+  marcaCurso: { backgroundColor: colores.primario },
+  marcaPendiente: { backgroundColor: colores.fondo, borderWidth: 1.5, borderColor: colores.linea },
+  marcaNumero: { fontSize: 11, fontWeight: '700', color: colores.textoSuave, fontVariant: ['tabular-nums'] },
 });

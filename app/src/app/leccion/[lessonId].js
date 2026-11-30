@@ -5,15 +5,16 @@ import { Boton } from '../../componentes/Boton.js';
 import { Cargando, ErrorConReintento } from '../../componentes/Estados.js';
 import { Acceso, Aviso, Tarjeta } from '../../componentes/leccion/Piezas.js';
 import { useMarcador } from '../../componentes/leccion/useMarcador.js';
-import { Fila, Grupo } from '../../componentes/Lista.js';
+import { Baldosa, Fila, Grupo } from '../../componentes/Lista.js';
 import { Pantalla } from '../../componentes/Pantalla.js';
+import { Etiqueta } from '../../componentes/Piezas.js';
 import { useCarga } from '../../componentes/useCarga.js';
 // Sin extensión: así Metro elige VideoYouTube.web.js en el navegador.
 import { VideoYouTube } from '../../componentes/VideoYouTube';
 import { COURSE_ID, secondsToMMSS } from '../../catalogo.js';
 import { irAShorts, irATest, irATutor } from '../../navegacion.js';
 import { useSesion } from '../../sesion.js';
-import { colores, letra, medidas } from '../../tema.js';
+import { colores, letra, medidas, sombras } from '../../tema.js';
 
 const ESTADOS = { pending: 'Pendiente', in_progress: 'En curso', completed: 'Completada' };
 
@@ -169,7 +170,7 @@ export default function Leccion() {
       <Pantalla>
         <ErrorConReintento error={error} onReintentar={recargar} />
         {error.code === 'NOT_ENROLLED'
-          ? <Boton titulo="Ir a Inicio" variante="secundario" onPress={() => router.replace('/')} />
+          ? <Boton titulo="Ir a Inicio" icono="home" variante="secundario" onPress={() => router.replace('/')} />
           : null}
       </Pantalla>
     );
@@ -178,6 +179,7 @@ export default function Leccion() {
   const { lesson, module, course, video: datosVideo, sections, shorts, test } = datos;
   const anchoVideo = Math.min(width, 700) - medidas.hueco * 2;
   const abrirTest = (entry) => abrir(entry, () => irATest(router, { lessonId, entry }));
+  const tonoEstado = lesson.status === 'completed' ? 'verde' : lesson.status === 'in_progress' ? 'cian' : 'gris';
 
   return (
     <Pantalla>
@@ -185,6 +187,8 @@ export default function Leccion() {
         <Aviso texto={`Repasando: ${segmentTitle}`}>
           <Boton
             titulo="Volver donde estabas"
+            icono="back"
+            compacto
             variante="secundario"
             onPress={() => (router.canGoBack() ? router.back() : router.replace({ pathname: '/leccion/[lessonId]', params: { lessonId } }))}
           />
@@ -193,11 +197,11 @@ export default function Leccion() {
 
       {fallo ? (
         <Aviso tono="error" texto={`No se ha guardado tu punto (${secondsToMMSS(fallo.segundos)}). ${fallo.error?.message ?? ''}`}>
-          <Boton titulo="Reintentar" variante="secundario" onPress={reintentar} />
+          <Boton titulo="Reintentar" icono="refresh" compacto variante="secundario" onPress={reintentar} />
         </Aviso>
       ) : null}
 
-      <View style={estilos.video}>
+      <View style={[estilos.video, sombras.tarjeta]}>
         <VideoYouTube
           ref={video}
           youtubeId={datosVideo.youtubeId}
@@ -212,12 +216,19 @@ export default function Leccion() {
         />
       </View>
 
-      <View style={{ gap: 2 }}>
+      <View style={estilos.cabeceraLeccion}>
         <Text style={estilos.titulo} accessibilityRole="header">{lesson.id} {lesson.title}</Text>
         <Text style={estilos.detalle}>{course.title}, módulo {module.id}: {module.title}</Text>
-        <Text style={estilos.detalle}>
-          {ESTADOS[lesson.status] ?? lesson.status} · {secondsToMMSS(datos.positionSeconds)} de {secondsToMMSS(datosVideo.durationSeconds)}
-        </Text>
+        <View style={estilos.filaEstado}>
+          <Etiqueta
+            texto={ESTADOS[lesson.status] ?? lesson.status}
+            tono={tonoEstado}
+            icono={lesson.status === 'completed' ? 'check' : lesson.status === 'in_progress' ? 'play' : 'clock'}
+          />
+          <Text style={estilos.tiempoLeccion}>
+            {secondsToMMSS(datos.positionSeconds)} de {secondsToMMSS(datosVideo.durationSeconds)}
+          </Text>
+        </View>
       </View>
 
       {accion.error ? (
@@ -225,12 +236,19 @@ export default function Leccion() {
       ) : null}
 
       {cursoTerminado ? (
-        <Tarjeta titulo="Curso terminado" texto="Has completado todas las lecciones del curso." boton="Volver a Inicio" onPress={() => router.replace('/')} />
+        <Tarjeta
+          titulo="Curso terminado"
+          texto="Has completado todas las lecciones del curso."
+          boton="Volver a Inicio"
+          iconoBoton="home"
+          onPress={() => router.replace('/')}
+        />
       ) : fin?.canConfirm ? (
         <Tarjeta
           titulo="Has terminado el vídeo"
           texto="Esta lección no tiene test. Confírmala para pasar a la siguiente."
           boton="Confirmar y continuar"
+          iconoBoton="check"
           onPress={confirmar}
           cargando={accion.ocupado === 'confirmar'}
         />
@@ -239,6 +257,7 @@ export default function Leccion() {
           titulo="Has terminado el vídeo"
           texto={`Haz el test de ${test.count} preguntas. Con 6 aciertos, la lección cuenta como hecha.`}
           boton="Hacer el test"
+          iconoBoton="rev"
           onPress={() => abrirTest('after_video')}
           cargando={accion.ocupado === 'after_video'}
         />
@@ -246,21 +265,21 @@ export default function Leccion() {
 
       <View style={estilos.accesos}>
         <Acceso
-          icono="▶"
+          icono="play"
           titulo="Vídeo"
           dato={secondsToMMSS(datosVideo.durationSeconds)}
           etiqueta={`Vídeo, ${secondsToMMSS(datosVideo.durationSeconds)}. Reproducir`}
           onPress={() => setReproducir(true)}
         />
         <Acceso
-          icono="▤"
+          icono="film"
           titulo="Shorts"
           dato={shorts.available ? `${shorts.count} ${shorts.count === 1 ? 'clip' : 'clips'}` : 'Sin clips'}
           etiqueta={`Shorts, ${shorts.count} clips`}
           onPress={shorts.available ? () => abrir('shorts', () => irAShorts(router, { lessonId })) : undefined}
         />
         <Acceso
-          icono="✓"
+          icono="rev"
           titulo="Test"
           dato={test.available ? `${test.count} preguntas` : 'No disponible'}
           etiqueta={test.available ? `Test, ${test.count} preguntas` : 'Test no disponible'}
@@ -275,6 +294,7 @@ export default function Leccion() {
             ? 'Haz el test antes de ver la lección. Si lo apruebas, la lección cuenta como hecha y te la saltas.'
             : 'Test no disponible: esta lección no tiene preguntas.'}
           boton="Hacer el test para saltarla"
+          iconoBoton="forward"
           onPress={() => abrirTest('before_video')}
           variante="secundario"
           desactivado={!test.available}
@@ -286,8 +306,8 @@ export default function Leccion() {
         {sections.map((apartado, i) => (
           <Fila
             key={apartado.id}
+            izquierda={<Text style={estilos.minuto}>{secondsToMMSS(apartado.positionSeconds)}</Text>}
             titulo={apartado.title}
-            derecha={secondsToMMSS(apartado.positionSeconds)}
             onPress={() => saltarA(apartado.positionSeconds)}
             ultima={i === sections.length - 1}
           />
@@ -296,6 +316,7 @@ export default function Leccion() {
 
       <Grupo titulo="¿Tienes dudas?">
         <Fila
+          izquierda={<Baldosa icono="chat" tono="primario" tamano={40} />}
           titulo="Preguntar al tutor"
           detalle="El tutor digital responde con el contenido del curso."
           onPress={() => abrir('tutor', () => irATutor(router, { lessonId }))}
@@ -308,7 +329,17 @@ export default function Leccion() {
 
 const estilos = StyleSheet.create({
   video: { borderRadius: medidas.radio, overflow: 'hidden', backgroundColor: colores.oscuro },
+  cabeceraLeccion: { gap: 4, marginTop: 2 },
   titulo: { ...letra.titulo, color: colores.texto },
   detalle: { ...letra.cuerpo, color: colores.textoSuave },
-  accesos: { flexDirection: 'row', gap: 10 },
+  filaEstado: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 },
+  tiempoLeccion: { fontSize: 13, fontWeight: '600', color: colores.textoSuave, fontVariant: ['tabular-nums'] },
+  accesos: { flexDirection: 'row', gap: 10, marginVertical: 2 },
+  minuto: {
+    width: 48,
+    fontSize: 14,
+    fontWeight: '700',
+    color: colores.primarioTexto,
+    fontVariant: ['tabular-nums'],
+  },
 });
