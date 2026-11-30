@@ -9,6 +9,9 @@ import { nombreDelTipo } from './tipos.js';
 /** Espacio de arriba a la izquierda que ocupa el botón de volver (va fijo encima de la lista). */
 export const HUECO_VOLVER = 64;
 
+/** Espera antes de pasar automáticamente al siguiente clip al terminar uno. */
+const ESPERA_AUTO_SIGUIENTE_MS = 1500;
+
 /**
  * Una tarjeta del feed a pantalla completa, con el texto arriba (mockup Shorts 1).
  * Solo la tarjeta activa monta el reproductor; las demás pintan una miniatura ligera.
@@ -22,15 +25,27 @@ export const HUECO_VOLVER = 64;
  *   ocupado: null|'video'|'tutor'|'otro',
  *   onVerVideo: () => void,
  *   onTutor: () => void,
+ *   onSiguiente?: () => void,
  * }} props
  */
-export function TarjetaShort({ item, ancho, alto, margenes, activa, ultima, ocupado, onVerVideo, onTutor }) {
+export function TarjetaShort({ item, ancho, alto, margenes, activa, ultima, ocupado, onVerVideo, onTutor, onSiguiente }) {
   const altoVideo = Math.round((ancho * 9) / 16);
   const [terminado, setTerminado] = useState(false);
+  const [pausado, setPausado] = useState(false);
   const [vuelta, setVuelta] = useState(0);
 
   // Cada vez que la tarjeta vuelve a ser la visible, el clip empieza de nuevo.
-  useEffect(() => { setTerminado(false); }, [activa]);
+  useEffect(() => {
+    setTerminado(false);
+    setPausado(false);
+  }, [activa]);
+
+  // Al terminar un clip (si no es el último), pasa automáticamente al siguiente tras 1,5 s.
+  useEffect(() => {
+    if (!activa || !terminado || ultima || !onSiguiente) return undefined;
+    const espera = setTimeout(() => onSiguiente(), ESPERA_AUTO_SIGUIENTE_MS);
+    return () => clearTimeout(espera);
+  }, [activa, terminado, ultima, onSiguiente]);
 
   const tramo = `${secondsToMMSS(item.start)}–${secondsToMMSS(item.end)}`;
 
@@ -54,31 +69,40 @@ export function TarjetaShort({ item, ancho, alto, margenes, activa, ultima, ocup
         <Text style={estilos.motivo} numberOfLines={4}>{item.reason}</Text>
       </View>
 
-      <View style={{ height: altoVideo, marginHorizontal: -medidas.hueco }}>
+      <View style={{ marginHorizontal: -medidas.hueco }}>
         {activa ? (
-          <>
+          <View style={{ position: 'relative' }}>
             <VideoYouTube
               key={vuelta}
               youtubeId={item.youtubeId}
               inicio={item.start}
               fin={item.end}
-              reproducir={!terminado}
+              reproducir={!terminado && !pausado}
+              onAlternar={() => {
+                if (terminado) {
+                  setTerminado(false);
+                  setPausado(false);
+                  setVuelta((n) => n + 1);
+                } else {
+                  setPausado((p) => !p);
+                }
+              }}
               alto={altoVideo}
               onFin={() => setTerminado(true)}
             />
             {terminado ? (
               <Pressable
                 accessibilityRole="button"
-                onPress={() => { setTerminado(false); setVuelta((n) => n + 1); }}
-                style={[StyleSheet.absoluteFill, estilos.velo]}
+                onPress={() => { setTerminado(false); setPausado(false); setVuelta((n) => n + 1); }}
+                style={[estilos.veloTerminado, { height: altoVideo }]}
               >
                 <View style={estilos.circuloGrande}><Text style={estilos.iconoGrande}>↻</Text></View>
-                <Text style={estilos.textoVelo}>Volver a ver</Text>
+                <Text style={estilos.textoVelo}>{ultima ? 'Volver a ver' : 'Siguiente clip… (toca para repetir)'}</Text>
               </Pressable>
             ) : null}
-          </>
+          </View>
         ) : (
-          <View style={estilos.miniatura}>
+          <View style={[estilos.miniatura, { height: altoVideo + 46 }]}>
             {item.youtubeId ? (
               <Image
                 source={{ uri: `https://i.ytimg.com/vi/${item.youtubeId}/mqdefault.jpg` }}
@@ -150,8 +174,9 @@ const estilos = StyleSheet.create({
   tipo: { alignSelf: 'flex-start', color: colores.primario, fontSize: 12, fontWeight: '800', letterSpacing: 1 },
   titulo: { color: blanco, fontSize: 28, lineHeight: 31, fontWeight: '700', letterSpacing: -0.5 },
   motivo: { color: 'rgba(255,255,255,0.82)', fontSize: 16, lineHeight: 22 },
-  miniatura: { flex: 1, backgroundColor: '#000' },
+  miniatura: { backgroundColor: '#000', overflow: 'hidden' },
   velo: { alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: 'rgba(0,0,0,0.35)' },
+  veloTerminado: { position: 'absolute', left: 0, right: 0, top: 0, alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: 'rgba(0,0,0,0.45)' },
   circuloGrande: { width: 56, height: 56, borderRadius: 28, backgroundColor: blanco, alignItems: 'center', justifyContent: 'center' },
   iconoGrande: { fontSize: 22, color: colores.oscuro, marginLeft: 2 },
   textoVelo: { color: blanco, fontSize: 15, fontWeight: '600' },

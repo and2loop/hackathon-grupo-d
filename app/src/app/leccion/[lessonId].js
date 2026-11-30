@@ -202,7 +202,9 @@ export default function Leccion() {
           ref={video}
           youtubeId={datosVideo.youtubeId}
           inicio={datos.positionSeconds}
+          duracion={datosVideo.durationSeconds}
           reproducir={reproducir}
+          onAlternar={() => setReproducir((r) => !r)}
           onTiempo={onTiempo}
           onFin={onFin}
           onEstado={onEstado}

@@ -1,17 +1,15 @@
-import { createElement, forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { createElement, forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { colores } from '../tema.js';
+import { BarraVideo } from './BarraVideo.js';
 
 /**
  * Versión de `VideoYouTube` para el navegador (`npx expo start --web`). Metro la elige sola en
  * web por el sufijo `.web.js`; en el móvil se usa `VideoYouTube.js`.
  *
- * `react-native-youtube-iframe` no empaqueta en web (pide `react-native-web-webview`). Aquí se
- * usa directamente la API de iframes de YouTube (`https://www.youtube.com/iframe_api`), un script
- * que se carga al abrir el primer vídeo. No añade paquetes a `package.json`.
- *
- * Misma interfaz que en el móvil: `youtubeId`, `inicio`, `fin?`, `reproducir`, `onTiempo`,
- * `onFin`, `onEstado`, `alto?`, y con `ref`, `irA(segundos)` y `await tiempo()`.
+ * Oculta los controles de YouTube (`controls: 0`, `disablekb: 1`), bloquea clics directos sobre
+ * el iframe y usa la misma `BarraVideo` que el móvil para mantener estética y evitar adelantar
+ * más allá de lo ya visto. No añade dependencias a `package.json`.
  */
 
 /** Nombres de estado de `react-native-youtube-iframe`, para que las pantallas no cambien. */
@@ -45,7 +43,7 @@ function cargarApi() {
 }
 
 export const VideoYouTube = forwardRef(function VideoYouTube(
-  { youtubeId, inicio = 0, fin, reproducir = false, onTiempo, onFin, onEstado, alto },
+  { youtubeId, inicio = 0, fin, duracion, reproducir = false, onAlternar, onTiempo, onFin, onEstado, alto },
   ref,
 ) {
   const { width } = useWindowDimensions();
@@ -54,15 +52,42 @@ export const VideoYouTube = forwardRef(function VideoYouTube(
   const reproductor = useRef(null);
   const listo = useRef(false);
   const intervalo = useRef(null);
+  const finEnviado = useRef(false);
+  const ultimoGuardado = useRef(0);
+
+  const esClip = fin !== undefined;
+  const rangoInicio = esClip ? inicio : 0;
+  const [duracionReal, setDuracionReal] = useState(duracion ?? (esClip ? fin : 0));
+  const [reproduciendo, setReproduciendo] = useState(false);
+  const [actual, setActual] = useState(inicio);
+  const [maximo, setMaximo] = useState(inicio);
+  const actualRef = useRef(inicio);
+  actualRef.current = actual;
 
   // Lo último que pidió la pantalla, para leerlo desde los avisos del reproductor.
-  const props = useRef({ reproducir, onTiempo, onFin, onEstado });
-  props.current = { reproducir, onTiempo, onFin, onEstado };
+  const props = useRef({ reproducir, fin, onTiempo, onFin, onEstado });
+  props.current = { reproducir, fin, onTiempo, onFin, onEstado };
+
+  useEffect(() => {
+    finEnviado.current = false;
+    ultimoGuardado.current = 0;
+    setActual(inicio);
+    setMaximo(inicio);
+    setDuracionReal(duracion ?? (esClip ? fin : 0));
+  }, [youtubeId, inicio, fin, duracion, esClip]);
+
+  const buscarA = useCallback((segundos, actualizarTope = false) => {
+    const destino = Math.max(rangoInicio, segundos);
+    if (listo.current) reproductor.current?.seekTo(destino, true);
+    setActual(destino);
+    if (actualizarTope) setMaximo((m) => Math.max(m, destino));
+    if (fin !== undefined && destino < fin - 1) finEnviado.current = false;
+  }, [rangoInicio, fin]);
 
   useImperativeHandle(ref, () => ({
-    irA: (segundos) => { if (listo.current) reproductor.current.seekTo(segundos, true); },
-    tiempo: async () => (listo.current ? reproductor.current.getCurrentTime() : 0) ?? 0,
-  }), []);
+    irA: (segundos) => buscarA(segundos, true),
+    tiempo: async () => (listo.current ? reproductor.current?.getCurrentTime?.() : actualRef.current) ?? actualRef.current,
+  }), [buscarA]);
 
   // Un reproductor por vídeo y tramo, como los parámetros iniciales del móvil.
   useEffect(() => {
@@ -84,6 +109,10 @@ export const VideoYouTube = forwardRef(function VideoYouTube(
         playerVars: {
           start: Math.floor(inicio),
           ...(fin === undefined ? {} : { end: Math.ceil(fin) }),
+          controls: 0,
+          disablekb: 1,
+          fs: 0,
+          iv_load_policy: 3,
           rel: 0,
           playsinline: 1,
           autoplay: props.current.reproducir ? 1 : 0,
@@ -92,21 +121,43 @@ export const VideoYouTube = forwardRef(function VideoYouTube(
           onReady: () => {
             if (cancelado) return;
             listo.current = true;
+            const d = reproductor.current?.getDuration?.();
+            if (!esClip && !duracion && typeof d === 'number' && d > 0) setDuracionReal(d);
             if (props.current.reproducir) reproductor.current.playVideo();
           },
           onStateChange: ({ data }) => {
             if (cancelado) return;
             const estado = estados[data] ?? String(data);
+            setReproduciendo(estado === 'playing');
             if (estado === 'playing' && !intervalo.current) {
               intervalo.current = setInterval(() => {
                 const segundos = reproductor.current?.getCurrentTime?.();
-                if (typeof segundos === 'number') props.current.onTiempo?.(segundos);
-              }, 5000);
+                if (typeof segundos !== 'number' || Number.isNaN(segundos)) return;
+                setActual(segundos);
+                setMaximo((m) => (segundos > m ? segundos : m));
+
+                if (props.current.fin !== undefined && segundos >= props.current.fin - 0.35 && !finEnviado.current) {
+                  finEnviado.current = true;
+                  pararIntervalo();
+                  setReproduciendo(false);
+                  props.current.onFin?.();
+                  return;
+                }
+
+                const ahora = Date.now();
+                if (ahora - ultimoGuardado.current >= 5000) {
+                  ultimoGuardado.current = ahora;
+                  props.current.onTiempo?.(segundos);
+                }
+              }, 500);
             } else if (estado !== 'playing') {
               pararIntervalo();
             }
             props.current.onEstado?.(estado);
-            if (estado === 'ended') props.current.onFin?.();
+            if (estado === 'ended' && !finEnviado.current) {
+              finEnviado.current = true;
+              props.current.onFin?.();
+            }
           },
         },
       });
@@ -121,7 +172,7 @@ export const VideoYouTube = forwardRef(function VideoYouTube(
       reproductor.current?.destroy?.();
       reproductor.current = null;
     };
-  }, [youtubeId, inicio, fin]);
+  }, [youtubeId, inicio, fin, duracion, esClip]);
 
   // `reproducir` lo controla la pantalla, como en el móvil.
   useEffect(() => {
@@ -131,13 +182,64 @@ export const VideoYouTube = forwardRef(function VideoYouTube(
     if (!reproducir && estado === 1) reproductor.current.pauseVideo();
   }, [reproducir]);
 
+  const rangoFin = esClip ? fin : Math.max(duracionReal, maximo, inicio + 1);
+  const activoVisual = reproducir || reproduciendo;
+
   return (
-    <View style={[estilos.marco, { height: altura }]}>
-      {createElement('div', { ref: contenedor, style: { width: '100%', height: '100%' } })}
+    <View style={estilos.contenedor}>
+      <View style={[estilos.marco, { height: altura }]}>
+        {createElement('div', {
+          ref: contenedor,
+          style: { width: '100%', height: '100%', pointerEvents: 'none' },
+        })}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={activoVisual ? 'Pausar vídeo' : 'Reproducir vídeo'}
+          onPress={onAlternar}
+          style={StyleSheet.absoluteFill}
+        >
+          {!activoVisual ? (
+            <View style={estilos.pausaVelo}>
+              <View style={estilos.playCentro}>
+                <Text style={estilos.playCentroIcono}>▶</Text>
+              </View>
+            </View>
+          ) : null}
+        </Pressable>
+      </View>
+
+      <BarraVideo
+        reproduciendo={activoVisual}
+        actual={actual}
+        maximo={maximo}
+        rangoInicio={rangoInicio}
+        rangoFin={rangoFin}
+        permitirRetroceder
+        onAlternar={onAlternar}
+        onBuscar={(s) => buscarA(s, false)}
+      />
     </View>
   );
 });
 
 const estilos = StyleSheet.create({
-  marco: { backgroundColor: colores.oscuro, overflow: 'hidden' },
+  contenedor: { backgroundColor: colores.oscuro, overflow: 'hidden' },
+  marco: { backgroundColor: colores.oscuro, overflow: 'hidden', position: 'relative' },
+  pausaVelo: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.22)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  playCentro: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: 'rgba(22,24,24,0.82)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.25)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  playCentroIcono: { color: colores.primario, fontSize: 20, marginLeft: 3 },
 });
