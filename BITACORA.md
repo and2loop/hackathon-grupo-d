@@ -170,3 +170,14 @@ El banco y `findQuestion` seguían fuera de `main` tras actualizar las referenci
 1. La fusión tenía conflictos en la bitácora y el índice de recursos. **Resolución.** Se conservaron las entradas de Cuentas y Test y se reunieron los contratos de ambos.
 2. Privacidad indicaba AsyncStorage con el montaje HTTP. **Resolución.** Los almacenes proporcionan los datos de almacenamiento y destinatarios. La prueba de Perfil cubre los dos montajes.
 3. Una interrupción al preparar una cuenta podía dejar una preparación a medias. **Resolución.** Se guardan juntos la cuenta, su marca de demo y sus datos iniciales. Si falla una escritura, se revierte esa cuenta completa y el comando se puede repetir.
+
+## Estadísticas · 30/11/2026
+
+- Con GPT-6 en Codex se implementaron la cola de eventos, las tres rutas y el panel de tutores de la issue #19. [Plan de trabajo](agents/estadisticas-instrucciones.md)
+- El panel muestra los tramos, el minuto y las lecciones más saltadas. Oculta los grupos con menos de cinco eventos. La demo carga por comando los recuentos de 1.200 alumnos simulados. [Instrucciones](api/README.md#estadísticas-y-panel-de-tutores)
+- Pasaron 65 pruebas con Node y la red aislada. Una petición HTTP con un test de la lección 3.2 elevó de 157 a 158 los fallos del tramo «Qué es una estructura de control» a 00:21. El panel se actualizó sin recargar la página y se comprobó en el navegador a tamaño móvil.
+- La analítica consume 0 € de inferencia por alumno y mes.
+
+### Problemas
+
+La interfaz Expo aún no estaba en el repositorio. **Resolución.** Se verificó la demo por HTTP y en un navegador a tamaño móvil, según el acuerdo de alcance. La comprobación física queda para la integración de la app.

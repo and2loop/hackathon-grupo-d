@@ -6,6 +6,8 @@ La variante «Acciones» muestra el identificador y el título de la lección, e
 
 Crea los servicios una sola vez. Lección e Inicio reciben la misma instancia de Cursos. La pantalla usa el `studentId` opaco de la sesión. [Configuración de AsyncStorage](../cursos/README.md)
 
+Si montas `createLessonService(courses, { analytics })`, el servicio encola un `repaso` al abrir un tramo de repaso. También encola `leccion_saltada` al completar por primera vez una lección con `test_passed` y una entrada `before_video` antes del fin del vídeo. Pasa el destino completo de Test a la confirmación. [Montaje de la cola](../analitica/README.md)
+
 ```js
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createAsyncStorageProgressStore, createCoursesService } from './src/cursos/index.js';
