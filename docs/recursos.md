@@ -9,6 +9,7 @@
 | `src/cursos` | Inscripción, progreso, marcadores y "continuar" (la base de los demás) | [src/cursos/README.md](../src/cursos/README.md) | `tests/cursos` |
 | `src/inicio` | Pantalla Inicio: tarjeta de continuar y cursos para descubrir | [src/inicio/README.md](../src/inicio/README.md) | `tests/inicio` |
 | `src/leccion` | Pantalla Lección: ficha, vídeo, shorts, entrada al test y avanzar | [src/leccion/README.md](../src/leccion/README.md) | `tests/leccion` |
+| `src/shorts` | Pantalla Shorts: feed que se pasa deslizando, «ver en el vídeo» y «preguntar al tutor» | [src/shorts/README.md](../src/shorts/README.md) | `tests/shorts` |
 | `src/test` | Test de la lección, corrección y guardado del intento | [src/test/README.md](../src/test/README.md) | `tests/test` |
 | `src/perfil` | Pantalla Perfil: métricas, privacidad y borrado, avisos y nombre | [src/perfil/README.md](../src/perfil/README.md) | `tests/perfil` |
 | `src/tutor` | Tutor digital: historial en el móvil, pregunta a la API y borrado desde Perfil | [src/tutor/README.md](../src/tutor/README.md) | `tests/tutor` |
@@ -25,11 +26,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createAsyncStorageProgressStore, createCoursesService } from './src/cursos/index.js';
 import { createHomeService } from './src/inicio/index.js';
 import { createLessonService } from './src/leccion/index.js';
+import { createShortsService } from './src/shorts/index.js';
 import { createAsyncStorageProfileStore, createProfileService } from './src/perfil/index.js';
 
 export const courses = createCoursesService(createAsyncStorageProgressStore(AsyncStorage));
 export const home = createHomeService(courses);
 export const lesson = createLessonService(courses);
+export const shorts = createShortsService({ courses, lesson });
 export const profile = createProfileService({ courses, profileStore: createAsyncStorageProfileStore(AsyncStorage) });
 ```
 
@@ -104,6 +107,21 @@ Los `ids` son `{ courseId, lessonId }`.
 
 También reexporta `secondsToMMSS` y `CoursesError`.
 **Errores (`LessonError.code`):** los de Cursos más `REVIEW_SEGMENT_NOT_FOUND`, `INVALID_TEST_ENTRY` e `INVALID_CONFIRMATION`.
+
+## Shorts · `createShortsService({ courses, lesson })`
+
+Feed de clips que se pasa deslizando. [Contrato de Shorts](../src/shorts/README.md)
+
+| Método | Devuelve |
+| --- | --- |
+| `loadFeed(studentId, { courseId, lessonId? })` | `Feed` con `scope`, `course`, `lesson`, `items`, `shortId`, `index` y `total`. Con `lessonId`, los clips de esa lección; sin él, los 51 del curso |
+| `moveTo(studentId, { courseId, lessonId?, shortId })` | Guarda en qué short iba el alumno y devuelve su `FeedItem` |
+| `videoFromShort(studentId, ids, shortId, { fullSegment? })` | Destino de vídeo del trozo completo del short (por defecto) o de su segundo exacto |
+| `askTutor(studentId, { courseId, lessonId? }, shortId)` | `{ screen: 'tutor', courseId, lessonId, shortId, segmentId }` |
+
+El módulo exporta el helper puro `adjacentShort(feed, shortId, 1 \| -1)`: siguiente o anterior del feed cargado, `null` en los extremos. Síncrono y sin `studentId` porque no toca el almacén.
+
+Cada `FeedItem` trae `title`, `kind`, `reason`, `start`, `end`, `youtubeId`, `clipIndex` y `clipCount` (y nada de `code`). El feed de lección exige inscripción; el de curso es de solo lectura, pero guardar pide inscripción. **Errores (`ShortsError.code`):** `SHORT_NOT_FOUND`, `INVALID_STEP`; el resto los propaga Cursos.
 
 ## Test · `createTestService({ lesson, attempts })`
 

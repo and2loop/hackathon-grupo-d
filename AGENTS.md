@@ -99,14 +99,14 @@ Salen de lo que ya hay en `src/`. Síguelas para que todo encaje.
 
 ```bash
 # 1. La suite general (sin transcripciones). Si añades una carpeta de pruebas, añádela aquí:
-node --import ./tests/cursos/catalog-loader.mjs --test tests/{analitica,cuentas,cursos,data,inicio,leccion,perfil,repaso,resumen,test}/*.test.mjs
+node --import ./tests/cursos/catalog-loader.mjs --test tests/{analitica,cuentas,cursos,data,inicio,leccion,perfil,repaso,resumen,shorts,test}/*.test.mjs
 # 2. El tutor (carga transcripciones, así que usa el cargador de la API):
 node --import ./tests/tutor/catalog-loader.mjs --test tests/tutor/*.test.mjs
 ```
 
 - **Ojo:** no lances el tutor con el cargador de Cursos (`tests/*/*.test.mjs` lo incluye). Sus pruebas darán 7 fallos, y no es un error: necesitan las transcripciones, que ese cargador prohíbe. Lanza siempre los dos comandos.
 
-- Son pruebas de Node (`node:test`). Con el banco de preguntas, Estadísticas, el resumen semanal y el repaso pasan 84 en la suite general y 15 en la del tutor.
+- Son pruebas de Node (`node:test`). Con el banco de preguntas, Estadísticas, el resumen semanal, el repaso y los shorts pasan 93 en la suite general y 15 en la del tutor.
 - El cargador `catalog-loader.mjs` hace dos cosas:
   - deja a Node importar `manifest.json` como lo hace Metro;
   - **prohíbe cargar transcripciones**.
@@ -161,7 +161,7 @@ Hasta ahora cada uno escribía a su manera; desde aquí, así:
 | Cuentas y progreso: `api/` con SQLite, registro y login, almacenes HTTP, cuentas de demo | Falta: va antes que el resto de la API | `Cuentas` |
 | Banco de preguntas: 14 lecciones, test fijo de 8 claves × 3 variantes + Repaso ([ficha](agents/banco-preguntas.md)) | Hecho (PR) | `Test-de-la-lección` |
 | Servicio del test | Falta | `Test-de-la-lección` |
-| Shorts (feed) | Datos listos; falta el servicio o la pantalla | `Shorts` |
+| Shorts (feed) | Servicio, pruebas y contrato hechos; falta la pantalla | `Shorts` |
 | Repaso: tests (sacados del banco, primero los fallos) | Hecho (PR); falta la pantalla | `Repaso-tests` |
 | Repaso: tutor digital (`POST /tutor` con modelo de demo inyectable, historial en el móvil, límite diario y borrado desde Perfil; 14 pruebas) | Hecho (PR) | `Repaso-tutor` |
 | Estadísticas: `src/analitica`, `POST /eventos`, `GET /estadisticas`, panel de tutores y SQLite | Falta | `Estadisticas` |
