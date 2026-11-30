@@ -65,7 +65,7 @@ tests/<módulo>/      pruebas de Node, una carpeta por módulo
 
 ## Cómo trabajamos
 
-1. **Rama por pantalla, creada desde `main` actualizado.** Ramas existentes: `Cuentas`, `Test-de-la-lección`, `Shorts`, `Repaso-tests`, `Repaso-tutor`, `Estadisticas` y `User-interface`. **Los cambios que son solo de documentación van en la rama `Docs`:** no crees una rama nueva para cada uno. Antes de empezar, ponla al día con `main`. **`Cuentas` crea la carpeta `api/`:** `Repaso-tutor` y `Estadisticas` añaden sus rutas encima, así que se fusiona primero. Si tu trabajo depende de otra rama sin fusionar, crea la tuya desde ella y fusionad en orden.
+1. **Rama por pantalla, creada desde `main` actualizado.** Ramas existentes: `Cuentas`, `Test-de-la-lección`, `Shorts`, `Repaso-tests`, `Repaso-tutor`, `Estadisticas`, `Resumen-semanal` y `User-interface`. **Los cambios que son solo de documentación van en la rama `Docs`:** no crees una rama nueva para cada uno. Antes de empezar, ponla al día con `main`. **`Cuentas` crea la carpeta `api/`:** `Repaso-tutor` y `Estadisticas` añaden sus rutas encima, así que se fusiona primero. `Resumen-semanal` parte de `Estadisticas`, porque reutiliza sus recuentos. Si tu trabajo depende de otra rama sin fusionar, crea la tuya desde ella y fusionad en orden.
 2. **Primero la lógica, la interfaz al final.** Cada pantalla tiene un servicio en `src/<pantalla>` con:
    - pruebas en `tests/<pantalla>`;
    - un README que sea el **contrato**: qué llamará la pantalla y qué devuelve.
@@ -98,18 +98,20 @@ Salen de lo que ya hay en `src/`. Síguelas para que todo encaje.
 ## Pruebas
 
 ```bash
-# La suite general (sin transcripciones):
-node --import ./tests/cursos/catalog-loader.mjs --test tests/{cursos,cuentas,data,inicio,leccion,perfil,test}/*.test.mjs
-# El tutor (carga transcripciones, así que usa su propio cargador):
+# 1. La suite general (sin transcripciones). Si añades una carpeta de pruebas, añádela aquí:
+node --import ./tests/cursos/catalog-loader.mjs --test tests/{analitica,cuentas,cursos,data,inicio,leccion,perfil,resumen,test}/*.test.mjs
+# 2. El tutor (carga transcripciones, así que usa el cargador de la API):
 node --import ./tests/tutor/catalog-loader.mjs --test tests/tutor/*.test.mjs
 ```
 
-- Son pruebas de Node (`node:test`). En `main` pasan las 39; con el banco de preguntas (`tests/data`) son 43.
+- **Ojo:** no lances el tutor con el cargador de Cursos (`tests/*/*.test.mjs` lo incluye). Sus pruebas darán 7 fallos, y no es un error: necesitan las transcripciones, que ese cargador prohíbe. Lanza siempre los dos comandos.
+
+- Son pruebas de Node (`node:test`). En `main` pasan las 39; con el banco de preguntas (`tests/data`) son 43; con Estadísticas y el resumen semanal, 73.
 - El cargador `catalog-loader.mjs` hace dos cosas:
   - deja a Node importar `manifest.json` como lo hace Metro;
   - **prohíbe cargar transcripciones**.
 
-  Si tu módulo las necesita, usa tu propio cargador. El tutor ya tiene el suyo (`tests/tutor/catalog-loader.mjs`), que además da a `require` el significado de Metro, porque el catálogo carga las transcripciones con `require` y Node no lo trae en un módulo ES. El banco de preguntas no las necesita: va en `manifest.json`.
+  Si tu módulo las necesita, usa tu propio cargador. El tutor usa `tests/tutor/catalog-loader.mjs`, que importa el de la API (`api/catalog-loader.mjs`): además da a `require` el significado de Metro, porque el catálogo carga las transcripciones con `require` y Node no lo trae en un módulo ES. Así las pruebas cargan el catálogo igual que el servidor de verdad. El banco de preguntas no las necesita: va en `manifest.json`.
 - Las pruebas no deben depender de la red. Para comprobarlo, en Linux: `unshare --user --map-root-user --net <comando>`.
 - No digas que algo está "hecho" sin haber pasado las pruebas y, si toca pantalla, sin probarlo en el móvil.
 
@@ -163,6 +165,7 @@ Hasta ahora cada uno escribía a su manera; desde aquí, así:
 | Repaso: tests (sacados del banco, primero los fallos) | Falta | `Repaso-tests` |
 | Repaso: tutor digital (`POST /tutor` con modelo de demo inyectable, historial en el móvil, límite diario y borrado desde Perfil; 14 pruebas) | Hecho (PR) | `Repaso-tutor` |
 | Estadísticas: `src/analitica`, `POST /eventos`, `GET /estadisticas`, panel de tutores y SQLite | Falta | `Estadisticas` |
+| Resumen semanal: `GET /resumen` con los 3 tramos más fallados y texto de IA en el panel (modelo por definir) | Hecho (PR, sobre `Estadisticas`) | `Resumen-semanal` |
 | Interfaz Expo (8 pantallas + barra inferior) | Falta; se hace la última | `User-interface` |
 | Presentación (2–3 diapositivas) | Se hace en la sesión 2 | — |
 
@@ -189,6 +192,6 @@ Si te equivocas en algo que otro agente podría repetir, añádelo aquí.
 - **Las ramas `Lección` y `Test-de-la-lección` llevan tilde:** en la terminal, ponlas entre comillas (`git switch "Lección"`).
 - **Si apilas ramas (Cursos → Inicio → Lección → Perfil), abre un PR por rama y fusiona en orden.** Si no, el trabajo se queda fuera de `main`.
 - **Con banco de preguntas, una lección solo se completa con `test_passed`.** `video_finished` lo rechaza (`INVALID_CONFIRMATION`); solo vale en la 1.1, que no tiene test. En las pruebas, usa el helper `confirmation(lessonId)`.
-- **El catálogo carga las transcripciones con `require`** (Metro lo tiene, Node no lo trae en un módulo ES): `loadTranscript` falla con `require is not defined` si usas el cargador de Cursos. El de `tests/tutor` inyecta `createRequire`; cópialo si tu módulo necesita transcripciones.
+- **El catálogo carga las transcripciones con `require`** (Metro lo tiene, Node no lo trae en un módulo ES): `loadTranscript` falla con `require is not defined` si usas el cargador de Cursos. El de la API (`api/catalog-loader.mjs`) inyecta `createRequire`; impórtalo si tu módulo necesita transcripciones, como hace `tests/tutor`. Antes solo lo tenía el cargador de las pruebas, y por eso `POST /tutor` respondía 500 con la API real aunque las pruebas pasaban.
 - **Las stopwords con tilde no valen si ya normalizas el texto.** El primer modelo de demo tenía `qué` y `cómo` en su lista, pero como quitaba los acentos antes de comparar, esas palabras puntúaban y el tutor citaba tramos para preguntas fuera de tema. Guarda las listas en la misma forma que vayas a comparar.
 - **El test de la lección no es el banco entero:** son 8 preguntas, una variante de cada clave (`getTestSlots`). No muestres las 24–30 ni uses `questions.length` como número de preguntas del test.

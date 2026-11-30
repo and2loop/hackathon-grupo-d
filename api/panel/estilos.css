@@ -1,0 +1,58 @@
+:root {
+  font: 100%/1.5 system-ui, sans-serif;
+  color: #11291e;
+  background: #f2f4f3;
+  --borde: #d9e3dd;
+  --secundario: #4a6255;
+}
+
+* { box-sizing: border-box; }
+
+body { margin: 0; }
+main { width: min(74rem, 100%); margin: 0 auto; padding: clamp(1rem, 4vw, 3rem); }
+header { background: #132d21; color: #fff; border-radius: 1.25rem; padding: clamp(1.25rem, 4vw, 2.5rem); }
+h1, h2, p { margin: 0; }
+.marca { color: #39fe90; font-weight: 750; }
+h1 { font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.1; letter-spacing: -.035em; margin: .4rem 0 .65rem; }
+.descripcion { color: #dcece3; }
+
+form { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin: 1.25rem 0; }
+label { font-weight: 650; }
+input, button {
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #aebfb4;
+  border-radius: .6rem;
+  min-height: 2.75rem;
+  padding: .35rem .7rem;
+}
+button { cursor: pointer; }
+button:hover { background: #e8f7ee; }
+:focus-visible { outline: 3px solid #167348; outline-offset: 2px; }
+#estado { margin-left: auto; color: var(--secundario); font-size: .9rem; }
+
+.simulacion { background: #dffbe9; color: #164c32; margin-bottom: 1rem; padding: .8rem 1rem; border-radius: .75rem; }
+.rankings { display: grid; grid-template-columns: 1.45fr 1fr; align-items: start; gap: 1rem; }
+section { background: #fff; border: 1px solid var(--borde); border-radius: 1rem; min-width: 0; padding: 1.15rem; }
+h2 { font-size: 1.3rem; line-height: 1.25; margin-bottom: .75rem; }
+section p, footer { color: var(--secundario); }
+ol { margin: 0; padding: 0; list-style: none; }
+li { display: flex; align-items: start; justify-content: space-between; gap: .65rem; padding: .75rem 0; border-top: 1px solid var(--borde); }
+li:last-child { padding-bottom: 0; }
+.fila-titulo { display: block; font-weight: 650; overflow-wrap: anywhere; }
+.fila-detalle { display: block; margin-top: .2rem; color: var(--secundario); font-size: .875rem; }
+.contador { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 750; background: #e8f7ee; padding: .2rem .55rem; border-radius: .5rem; }
+a { color: #155c3c; text-underline-offset: .15em; }
+details { border-top: 1px solid var(--borde); margin-top: .75rem; }
+summary { color: #155c3c; cursor: pointer; font-weight: 650; padding: .65rem 0; }
+footer { margin: 1rem 0; font-size: .875rem; }
+
+.resumen { margin-top: 1rem; }
+.resumen-periodo { color: #164c32; font-weight: 650; margin-bottom: .5rem; }
+.resumen-texto { white-space: pre-wrap; line-height: 1.6; }
+
+@media (max-width: 44rem) {
+  .rankings { grid-template-columns: 1fr; }
+  #estado { width: 100%; margin-left: 0; }
+}

@@ -11,24 +11,26 @@ import { createLessonService } from '../../src/leccion/index.js';
 import { createHttpProfileStore, createProfileService } from '../../src/perfil/index.js';
 import { createHttpAttempts } from '../../src/test/attempts.js';
 
-export async function conServidor(t) {
+export async function conServidor(t, opciones = {}) {
   const directorio = await mkdtemp(join(tmpdir(), '480-cuentas-'));
   const ruta = join(directorio, 'academia.sqlite');
   let db = abrirBaseDeDatos(ruta);
-  let server = createApiServer(db);
+  let server = createApiServer(db, opciones);
   t.after(async () => {
     db.close();
     await rm(directorio, { recursive: true, force: true });
   });
 
   // El servidor recibe el mismo evento que en HTTP. No se abre un puerto.
-  function request(method, url, { token, body, rawBody, headers = {} } = {}) {
+  function request(method, url, { token, body, rawBody, headers = {}, remoteAddress = '127.0.0.1' } = {}) {
     const chunks = rawBody !== undefined ? [Buffer.from(rawBody)]
       : body === undefined ? [] : [Buffer.from(JSON.stringify(body))];
     const request = Object.assign(Readable.from(chunks), {
       method,
       url,
+      socket: { remoteAddress },
       headers: {
+        host: '127.0.0.1',
         ...Object.fromEntries(Object.entries(headers).map(([name, value]) => [name.toLowerCase(), value])),
         ...(token ? { authorization: `Bearer ${token}` } : {}),
       },
@@ -45,7 +47,8 @@ export async function conServidor(t) {
         },
         end(data) {
           try {
-            resolve({ status, body: JSON.parse(data), etag: responseHeaders.etag, headers: responseHeaders });
+            const esJson = responseHeaders['content-type']?.startsWith('application/json');
+            resolve({ status, body: esJson ? JSON.parse(data) : data, etag: responseHeaders.etag, headers: responseHeaders });
           } catch (error) {
             reject(error);
           }
@@ -61,7 +64,7 @@ export async function conServidor(t) {
     reopen() {
       db.close();
       db = abrirBaseDeDatos(ruta);
-      server = createApiServer(db);
+      server = createApiServer(db, opciones);
     },
   };
 }

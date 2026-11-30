@@ -136,6 +136,16 @@
 
 El GET 200 devolvía el objeto `{ status, body, etag }` donde Test esperaba una lista. También fallaban el guardado y la consulta de aciertos. **Resolución.** El adaptador devuelve el cuerpo de las respuestas 2xx y conserva el código y el mensaje cuando la API responde con un error. La reproducción ahora devuelve `[]`.
 
+## Test · Verificación con SQLite · 29/11/2026
+
+- Sebastián, con GPT-6 en Codex Desktop, actualizó la rama de Test con la API de Cuentas integrada en `main`.
+- Se comprobó el recorrido después del vídeo con el catálogo real. El fallo abrió su tramo, se conservó la respuesta al volver y el aprobado con 7/8 llevó a la lección 2.1.
+- Pasaron 61 pruebas de Node. En ese recorrido, SQLite guardó ocho respuestas y un fallo anónimo, y Perfil mostró un 88 % de aciertos.
+
+### Problemas
+
+La prueba de integración cubría la entrada antes del vídeo. **Resolución.** Se añadió el recorrido desde el fin del vídeo hasta Perfil y el recuento por tramo.
+
 ## Cuentas · 29/11/2026
 
 - Sebastián trabajó con Codex Desktop (GPT-6) para implementar los dos primeros criterios de la issue #1. El plan de GPT-6.2 Astra con esfuerzo alto se conserva en el repositorio. [Plan de Cuentas](agents/cuentas-instrucciones.md)
@@ -161,6 +171,30 @@ El banco y `findQuestion` seguían fuera de `main` tras actualizar las referenci
 2. Privacidad indicaba AsyncStorage con el montaje HTTP. **Resolución.** Los almacenes proporcionan los datos de almacenamiento y destinatarios. La prueba de Perfil cubre los dos montajes.
 3. Una interrupción al preparar una cuenta podía dejar una preparación a medias. **Resolución.** Se guardan juntos la cuenta, su marca de demo y sus datos iniciales. Si falla una escritura, se revierte esa cuenta completa y el comando se puede repetir.
 
+## Estadísticas · 30/11/2026
+
+- Con GPT-6 en Codex se implementaron la cola de eventos, las tres rutas y el panel de tutores de la issue #19. [Plan de trabajo](agents/estadisticas-instrucciones.md)
+- El panel muestra los tramos, el minuto y las lecciones más saltadas. Oculta los grupos con menos de cinco eventos. La demo carga por comando los recuentos de 1.200 alumnos simulados. [Instrucciones](api/README.md#estadísticas-y-panel-de-tutores)
+- Pasaron 65 pruebas con Node y la red aislada. Una petición HTTP con un test de la lección 3.2 elevó de 157 a 158 los fallos del tramo «Qué es una estructura de control» a 00:21. El panel se actualizó sin recargar la página y se comprobó en el navegador a tamaño móvil.
+- La analítica consume 0 € de inferencia por alumno y mes.
+
+### Problemas
+
+La interfaz Expo aún no estaba en el repositorio. **Resolución.** Se verificó la demo por HTTP y en un navegador a tamaño móvil, según el acuerdo de alcance. La comprobación física queda para la integración de la app.
+
+## Resumen semanal · 30/11/2026
+
+- Con MiMo v2.6 Flash en OpenCode se implementó el resumen semanal para tutores de la issue #20, sobre la rama `Estadisticas`. `GET /resumen` reutiliza los recuentos existentes, toma los 3 tramos más fallados y devuelve el texto del modelo con su título, su minuto y su resumen. [Plan de trabajo](agents/resumen-instrucciones.md) · [Contrato](api/README.md#resumen-semanal-para-tutores)
+- Al modelo solo llegan el periodo y, por tramo, título de la lección, título del tramo, minuto, recuento y resumen del catálogo: ni `studentId`, ni nombre, ni usuario (SPEC §7). El modelo de demo es extractivo, cuesta 0 € y pega el resumen del tramo literal, así que no inventa causas. El modelo real sigue por definir.
+- El panel pinta el resumen con su periodo al cargar y al cambiar de fecha; el sondeo de dos segundos solo refresca los recuentos. El texto se guarda en memoria por periodo y recuento para no repetir llamadas al modelo.
+- Pasaron 73 pruebas con Node y la red aislada (65 de Estadísticas más 8 nuevas). Se comprobó por HTTP local el texto con los tres tramos, el `503` sin modelo y el `403` desde fuera del ordenador de la demo.
+
+### Problemas
+
+1. La issue #20 depende del #19, que sigue sin fusionar (PR #29). **Resolución.** Se creó `Resumen-semanal` desde `origin/Estadisticas` y el PR apunta a esa rama, para revisar cada issue por separado y fusionar en orden.
+2. `createApiServer(db)` no admitía opciones y las pruebas compartidas creaban el servidor sin poder inyectar el modelo. **Resolución.** `conServidor(t, opciones)` se las pasa al servidor y `reopen()` las conserva. Las pruebas existentes siguen igual.
+3. En la prueba de la caché, repetir el mismo recuento chocaba con la clave única de la tabla. **Resolución.** El ayudante de pruebas suma 1 cuando la fila ya existe, como haría un evento nuevo.
+4. No estaba decidido cada cuánto se pedía el resumen, y cada consulta puede costar inferencia. **Resolución.** Se pide una vez al cargar y al cambiar de periodo, no en el sondeo de dos segundos.
 ## Tutor digital · 30/11/2026
 
 - Pedro, con la ayuda de un agente de IA (MiMo en OpenCode), implementó el tutor digital de la [Issue #7](https://github.com/and2loop/hackathon-grupo-d/issues/7) en la rama `Repaso-tutor`. [Plan](agents/tutor-instrucciones.md) · [Contrato](src/tutor/README.md)

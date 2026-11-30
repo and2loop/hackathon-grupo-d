@@ -79,6 +79,20 @@ export function abrirBaseDeDatos(ruta) {
         PRIMARY KEY (student_id, dia)
       ) STRICT;
 
+      CREATE TABLE IF NOT EXISTS lotes_eventos (
+        id TEXT PRIMARY KEY NOT NULL,
+        guardados INTEGER NOT NULL CHECK (guardados > 0)
+      ) STRICT;
+
+      CREATE TABLE IF NOT EXISTS recuentos_simulados (
+        dia TEXT NOT NULL,
+        lessonId TEXT NOT NULL,
+        segmentId TEXT NOT NULL,
+        tipo TEXT NOT NULL,
+        cuenta INTEGER NOT NULL CHECK (cuenta > 0),
+        PRIMARY KEY (dia, lessonId, segmentId, tipo)
+      ) STRICT;
+
       CREATE TABLE IF NOT EXISTS cuentas_demo (
         tipo TEXT PRIMARY KEY NOT NULL CHECK (tipo IN ('avance', 'nueva')),
         student_id TEXT NOT NULL UNIQUE REFERENCES cuentas(student_id)
