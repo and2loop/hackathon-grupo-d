@@ -229,6 +229,7 @@ Servidor Node con SQLite. El servidor identifica al alumno por el token de sesi�
 | `createStudentStorage(db)` | Lectura y escritura de progreso y ajustes, y borrado de ajustes |
 | `createAttemptsService(db)` | `saveAttempt(studentId, datos)` corrige, guarda y suma los fallos. `listAttempts(studentId, lessonId?)` lee el historial de ese alumno |
 | `prepararCuentasDemo(db, credenciales)` | Crea los estados iniciales de las dos cuentas y conserva el avance cuando se repite. Se usa desde `node api/preparar-demo.mjs` |
+| `prepararDemoCertificados(db, datos)` | Prepara la empresa de prueba, un alumno a 1 lección de completar Java (14/15 + 13/14 tests) y un administrador de empresa. Se usa desde `node api/preparar-certificados-demo.mjs` |
 | `createStatisticsService(db)` | `guardarEventos(lote, idDeLote?)` valida y suma en SQLite. `consultar(desde?)` devuelve los dos rankings |
 | `prepararEstadisticasDemo(db, hoy?)` | Carga una sola vez los recuentos de 1.200 alumnos simulados. Se usa desde `node api/preparar-estadisticas-demo.mjs` |
 | `createSummaryService({ statistics, modelo })` | `generar(desde?)` → `{ periodo, tramos, texto }`. Toma los 3 tramos más fallados, añade el resumen del tramo y se lo pasa al modelo. Solo recuentos y datos del catálogo |

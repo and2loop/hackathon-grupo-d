@@ -11,48 +11,103 @@
 </head>
 <body>
   <main>
-    <header>
-      <p class="marca">480 Academy</p>
-      <h1>Panel de tutores</h1>
-      <p class="descripcion">Consulta qué partes del curso necesitan más refuerzo.</p>
+    <header class="cabecera">
+      <div class="cabecera-texto">
+        <p class="marca">480 Academy</p>
+        <h1>Panel de tutores</h1>
+        <p class="descripcion">Vista rápida de qué trozos de vídeo fallan más y qué lecciones se saltan los alumnos.</p>
+      </div>
+      <div class="cabecera-acciones">
+        <span id="estado" class="pilula-estado" role="status">Cargando recuentos…</span>
+        <a class="boton-verificador" href="/empresa/verificar">Verificar certificado →</a>
+      </div>
     </header>
 
-    <form id="filtros" aria-label="Periodo del panel">
-      <label for="desde">Desde (UTC)</label>
-      <input id="desde" type="date">
-      <button type="button" id="todo">Todo el periodo</button>
-      <p id="estado" role="status">Cargando recuentos…</p>
+    <form id="filtros" class="barra-filtros" aria-label="Periodo del panel">
+      <div class="filtro-fecha">
+        <label for="desde">Desde (UTC)</label>
+        <input id="desde" type="date">
+      </div>
+      <div class="atajos" role="group" aria-label="Atajos de periodo">
+        <button type="button" id="dias-7" class="atajo">Últimos 7 días</button>
+        <button type="button" id="dias-30" class="atajo">Últimos 30 días</button>
+        <button type="button" id="todo" class="atajo activo">Todo el periodo</button>
+      </div>
     </form>
 
     <p id="simulacion" class="simulacion" hidden></p>
 
-    <div class="rankings">
-      <section aria-labelledby="fallos-titulo">
-        <h2 id="fallos-titulo">Tramos más fallados</h2>
-        <p id="fallos-vacio" hidden>No hay tramos con al menos 5 fallos en este periodo.</p>
-        <ol id="fallos"></ol>
-        <details id="mas-fallos" hidden>
-          <summary>Ver más tramos</summary>
-          <ol start="6"></ol>
-        </details>
-      </section>
-      <section aria-labelledby="saltos-titulo">
-        <h2 id="saltos-titulo">Lecciones más saltadas</h2>
-        <p id="saltos-vacio" hidden>No hay lecciones con al menos 5 saltos en este periodo.</p>
-        <ol id="saltos"></ol>
-        <details id="mas-saltos" hidden>
-          <summary>Ver más lecciones</summary>
-          <ol start="6"></ol>
-        </details>
-      </section>
-    </div>
-    <section class="resumen" aria-labelledby="resumen-titulo">
-      <h2 id="resumen-titulo">Resumen semanal para tutores</h2>
-      <p id="resumen-periodo" class="resumen-periodo" hidden></p>
+    <section class="kpis" aria-label="Resumen rápido">
+      <article class="kpi">
+        <p class="kpi-etiqueta">Fallos en tests</p>
+        <p id="kpi-fallos" class="kpi-valor">—</p>
+        <p id="kpi-fallos-sub" class="kpi-sub">Cargando…</p>
+      </article>
+      <article class="kpi">
+        <p class="kpi-etiqueta">Lecciones saltadas</p>
+        <p id="kpi-saltos" class="kpi-valor">—</p>
+        <p id="kpi-saltos-sub" class="kpi-sub">Cargando…</p>
+      </article>
+      <article class="kpi kpi-destacado">
+        <p class="kpi-etiqueta">Punto más difícil</p>
+        <p id="kpi-critico" class="kpi-valor kpi-texto">—</p>
+        <p id="kpi-critico-sub" class="kpi-sub">Tramo con más fallos</p>
+      </article>
+      <article class="kpi">
+        <p class="kpi-etiqueta">Muestra anónima</p>
+        <p id="kpi-muestra" class="kpi-valor">—</p>
+        <p id="kpi-muestra-sub" class="kpi-sub">Sin datos personales</p>
+      </article>
+    </section>
+
+    <section class="tarjeta resumen" aria-labelledby="resumen-titulo">
+      <div class="tarjeta-cabecera">
+        <div>
+          <h2 id="resumen-titulo">Resumen semanal para tutores</h2>
+          <p class="subtitulo">Los 3 tramos con más fallos del periodo, listos para preparar refuerzo.</p>
+        </div>
+        <p id="resumen-periodo" class="resumen-periodo" hidden></p>
+      </div>
+      <div id="resumen-tramos" class="resumen-tramos" hidden></div>
       <p id="resumen-texto" class="resumen-texto" hidden></p>
       <p id="resumen-vacio" hidden>No hay tramos con al menos 5 fallos en este periodo, así que no hay nada que resumir.</p>
     </section>
-    <footer>Recuentos anónimos. Solo se muestran grupos con 5 eventos o más.</footer>
+
+    <div class="rankings">
+      <section class="tarjeta" aria-labelledby="fallos-titulo">
+        <div class="tarjeta-cabecera">
+          <div>
+            <h2 id="fallos-titulo">Tramos más fallados</h2>
+            <p class="subtitulo">Pulsa un tramo para abrir el vídeo en el segundo exacto.</p>
+          </div>
+          <span id="fallos-total-badge" class="badge-suave" hidden></span>
+        </div>
+        <p id="fallos-vacio" class="vacio" hidden>No hay tramos con al menos 5 fallos en este periodo.</p>
+        <ol id="fallos" class="lista-ranking"></ol>
+        <details id="mas-fallos" hidden>
+          <summary>Ver más tramos</summary>
+          <ol class="lista-ranking" start="6"></ol>
+        </details>
+      </section>
+
+      <section class="tarjeta" aria-labelledby="saltos-titulo">
+        <div class="tarjeta-cabecera">
+          <div>
+            <h2 id="saltos-titulo">Lecciones más saltadas</h2>
+            <p class="subtitulo">Aprobadas en el test previo sin ver el vídeo.</p>
+          </div>
+          <span id="saltos-total-badge" class="badge-suave" hidden></span>
+        </div>
+        <p id="saltos-vacio" class="vacio" hidden>No hay lecciones con al menos 5 saltos en este periodo.</p>
+        <ol id="saltos" class="lista-ranking lista-saltos"></ol>
+        <details id="mas-saltos" hidden>
+          <summary>Ver más lecciones</summary>
+          <ol class="lista-ranking lista-saltos" start="6"></ol>
+        </details>
+      </section>
+    </div>
+
+    <footer>Recuentos 100 % anónimos · Solo se muestran grupos con 5 eventos o más · Acceso exclusivo desde este equipo.</footer>
   </main>
 </body>
 </html>

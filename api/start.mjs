@@ -33,6 +33,7 @@ const opciones = deepseekKey
 
 const db = abrirBaseDeDatosApi();
 const server = createApiServer(db, opciones);
+const firmaActiva = /^[a-fA-F0-9]{64}$/.test(process.env.CERTIFICADOS_CLAVE_CIFRADO ?? '');
 
 server.once('close', () => db.close());
 server.listen(port, host, () => {
@@ -41,5 +42,10 @@ server.listen(port, host, () => {
     deepseekKey
       ? `Tutor y resumen: DeepSeek (${deepseekModel}, con respaldo local)`
       : 'Tutor y resumen: modelo de demo (extractivo local)',
+  );
+  console.log(
+    firmaActiva
+      ? 'Certificados: firma Ed25519 activa (/empresa/verificar)'
+      : 'Certificados: sin clave de cifrado (define CERTIFICADOS_CLAVE_CIFRADO para emitir)',
   );
 });

@@ -52,6 +52,11 @@ export function migrarCertificados(db) {
       student_id TEXT NOT NULL REFERENCES cuentas(student_id),
       PRIMARY KEY (student_id, empresa_id)
     ) STRICT;
+
+    CREATE TABLE IF NOT EXISTS cuentas_demo_certificados (
+      tipo TEXT PRIMARY KEY NOT NULL CHECK (tipo IN ('certificado', 'admin')),
+      student_id TEXT NOT NULL UNIQUE REFERENCES cuentas(student_id)
+    ) STRICT;
   `);
   const columnas = db.prepare('PRAGMA table_info(certificados)').all();
   if (!columnas.some(({ name }) => name === 'completed_at')) {

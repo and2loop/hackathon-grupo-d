@@ -374,3 +374,17 @@ La interfaz Expo aún no estaba en el repositorio. **Resolución.** Se verificó
 
 1. El progreso anterior no registraba la fecha de finalización. **Resolución.** Se guarda en la API al cumplirse la regla. Las fichas históricas sin ese dato muestran «Fecha no registrada».
 2. La actualización de Interfaz y la rama de certificados añadían texto al final de la bitácora. **Resolución.** Se conservaron ambas entradas.
+
+## Certificados y Panel · Demo, verificador y estadísticas simples · 30/11/2026
+
+- Andrés integró el PR #46 sobre `main` en una rama nueva (`Certificados-demo-y-panel`) con Gemini en T3 Code y completó lo pendiente del issue #49 para la demo.
+- **API y demo de certificados:** `api/demo-certificados.js` y `api/preparar-certificados-demo.mjs` crean de forma idempotente `empresa-demo`, un alumno a 1 lección de completar Java (14/15 lecciones + 13/14 tests aprobados) y un administrador de empresa. `scripts/demo.sh` genera/carga automáticamente `CERTIFICADOS_CLAVE_CIFRADO` fuera del repo (`~/.local/state/480-academy/certificados.key`, permisos `600`) y muestra las URLs de `/panel` y `/empresa/verificar`.
+- **Panel de tutores y verificador:** `/panel` añade 4 tarjetas KPI simples (fallos, saltos, tramo más difícil, muestra), filtros rápidos (7 días, 30 días, todo), barras horizontales `<progress>` (sin estilos inline, compatible con CSP estricta), tarjetas para los 3 tramos del resumen semanal y acceso directo a `/empresa/verificar`. `/empresa/verificar` y las pantallas móviles de Certificados (`app/src/app/certificados/`) se rediseñaron con la identidad visual de 480 Academy.
+- **Cómo se comprobó:** 105/105 pruebas en la suite general (incluida la nueva `tests/certificados/demo.test.mjs`), 18/18 en la del tutor, `npx expo export --platform web` y `--platform android`, y recorrido visual completo en navegador (panel, app a 390×844 desde 14/15 hasta emisión del diploma y verificación Ed25519 en `/empresa/verificar`).
+
+### Problemas
+
+1. **En el panel de tutores, el badge del primer ranking mostraba «lecciones» en vez de «tramos».** Al construir el objeto de cada ranking faltaba conservar la propiedad `id`.
+   **Resolución:** se añadió `id` al mapeo de `rankings` en `api/panel/actualizar.js` y se comprobó en navegador.
+2. **En `/empresa/verificar`, el botón «Salir del verificador» quedaba pegado al campo del código al saltar de línea.**
+   **Resolución:** se añadió espacio inferior y ancho flexible en `.consulta-cabecera` de `api/empresa-web/verificar.css`.
