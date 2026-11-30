@@ -44,20 +44,33 @@ export async function peticion(url, opciones) {
 /**
  * @param {string} baseUrl
  * @param {{token: string, studentId: string, nombre: string}} sesion
+ * @param {{onConexion?: (hay: boolean) => void, onSesionCaducada?: () => void}} [avisos]
+ *   `onConexion(false)` si la API no responde y `onConexion(true)` cuando vuelve a responder;
+ *   `onSesionCaducada()` si la API rechaza el token (401): hay que volver a entrar.
  */
-export function montarServicios(baseUrl, sesion) {
+export function montarServicios(baseUrl, sesion, avisos = {}) {
   /** Transporte autenticado que comparten los almacenes HTTP, Test, Repaso, Perfil y el tutor. */
   async function enviar(studentId, { method, path, body, headers }) {
     if (studentId !== sesion.studentId) throw new Error('La sesión ha cambiado.');
-    return peticion(baseUrl + path, {
-      method,
-      headers: {
-        ...headers,
-        Authorization: `Bearer ${sesion.token}`,
-        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
-      },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    let respuesta;
+    try {
+      respuesta = await peticion(baseUrl + path, {
+        method,
+        headers: {
+          ...headers,
+          Authorization: `Bearer ${sesion.token}`,
+          ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    } catch (fallo) {
+      // Sin red, API apagada o más de 10 s sin respuesta.
+      avisos.onConexion?.(false);
+      throw fallo;
+    }
+    avisos.onConexion?.(true);
+    if (respuesta.status === 401) avisos.onSesionCaducada?.();
+    return respuesta;
   }
 
   // Analítica anónima: sin token ni studentId (SPEC §6).

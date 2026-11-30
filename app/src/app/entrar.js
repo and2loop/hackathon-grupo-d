@@ -43,7 +43,7 @@ function Campo({ icono, ultimo = false, derecha = null, entradaRef, ...props }) 
  * Con el teclado se pasa de un campo al siguiente y el último envía el formulario.
  */
 export default function Entrar() {
-  const { entrar, registrarse, baseUrl } = useSesion();
+  const { entrar, registrarse, baseUrl, aviso } = useSesion();
   const [modo, setModo] = useState('entrar');
   const [usuario, setUsuario] = useState('');
   const [contraseña, setContraseña] = useState('');
@@ -163,6 +163,7 @@ export default function Entrar() {
         </View>
 
         {error ? <Aviso tono="rojo" icono="alert" texto={error} /> : null}
+        {!error && aviso ? <Aviso tono="gris" icono="info" texto={aviso} /> : null}
 
         <Boton
           titulo={registro ? 'Crear cuenta' : 'Entrar'}
