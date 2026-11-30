@@ -171,3 +171,17 @@ El banco y `findQuestion` seguían fuera de `main` tras actualizar las referenci
 ### Problemas
 
 La interfaz Expo aún no estaba en el repositorio. **Resolución.** Se verificó la demo por HTTP y en un navegador a tamaño móvil, según el acuerdo de alcance. La comprobación física queda para la integración de la app.
+
+## Resumen semanal · 30/11/2026
+
+- Con MiMo v2.6 Flash en OpenCode se implementó el resumen semanal para tutores de la issue #20, sobre la rama `Estadisticas`. `GET /resumen` reutiliza los recuentos existentes, toma los 3 tramos más fallados y devuelve el texto del modelo con su título, su minuto y su resumen. [Plan de trabajo](agents/resumen-instrucciones.md) · [Contrato](api/README.md#resumen-semanal-para-tutores)
+- Al modelo solo llegan el periodo y, por tramo, título de la lección, título del tramo, minuto, recuento y resumen del catálogo: ni `studentId`, ni nombre, ni usuario (SPEC §7). El modelo de demo es extractivo, cuesta 0 € y pega el resumen del tramo literal, así que no inventa causas. El modelo real sigue por definir.
+- El panel pinta el resumen con su periodo al cargar y al cambiar de fecha; el sondeo de dos segundos solo refresca los recuentos. El texto se guarda en memoria por periodo y recuento para no repetir llamadas al modelo.
+- Pasaron 73 pruebas con Node y la red aislada (65 de Estadísticas más 8 nuevas). Se comprobó por HTTP local el texto con los tres tramos, el `503` sin modelo y el `403` desde fuera del ordenador de la demo.
+
+### Problemas
+
+1. La issue #20 depende del #19, que sigue sin fusionar (PR #29). **Resolución.** Se creó `Resumen-semanal` desde `origin/Estadisticas` y el PR apunta a esa rama, para revisar cada issue por separado y fusionar en orden.
+2. `createApiServer(db)` no admitía opciones y las pruebas compartidas creaban el servidor sin poder inyectar el modelo. **Resolución.** `conServidor(t, opciones)` se las pasa al servidor y `reopen()` las conserva. Las pruebas existentes siguen igual.
+3. En la prueba de la caché, repetir el mismo recuento chocaba con la clave única de la tabla. **Resolución.** El ayudante de pruebas suma 1 cuando la fila ya existe, como haría un evento nuevo.
+4. No estaba decidido cada cuánto se pedía el resumen, y cada consulta puede costar inferencia. **Resolución.** Se pide una vez al cargar y al cambiar de periodo, no en el sondeo de dos segundos.

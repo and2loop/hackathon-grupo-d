@@ -65,7 +65,7 @@ tests/<módulo>/      pruebas de Node, una carpeta por módulo
 
 ## Cómo trabajamos
 
-1. **Rama por pantalla, creada desde `main` actualizado.** Ramas existentes: `Cuentas`, `Test-de-la-lección`, `Shorts`, `Repaso-tests`, `Repaso-tutor`, `Estadisticas` y `User-interface`. **Los cambios que son solo de documentación van en la rama `Docs`:** no crees una rama nueva para cada uno. Antes de empezar, ponla al día con `main`. **`Cuentas` crea la carpeta `api/`:** `Repaso-tutor` y `Estadisticas` añaden sus rutas encima, así que se fusiona primero. Si tu trabajo depende de otra rama sin fusionar, crea la tuya desde ella y fusionad en orden.
+1. **Rama por pantalla, creada desde `main` actualizado.** Ramas existentes: `Cuentas`, `Test-de-la-lección`, `Shorts`, `Repaso-tests`, `Repaso-tutor`, `Estadisticas`, `Resumen-semanal` y `User-interface`. **Los cambios que son solo de documentación van en la rama `Docs`:** no crees una rama nueva para cada uno. Antes de empezar, ponla al día con `main`. **`Cuentas` crea la carpeta `api/`:** `Repaso-tutor` y `Estadisticas` añaden sus rutas encima, así que se fusiona primero. `Resumen-semanal` parte de `Estadisticas`, porque reutiliza sus recuentos. Si tu trabajo depende de otra rama sin fusionar, crea la tuya desde ella y fusionad en orden.
 2. **Primero la lógica, la interfaz al final.** Cada pantalla tiene un servicio en `src/<pantalla>` con:
    - pruebas en `tests/<pantalla>`;
    - un README que sea el **contrato**: qué llamará la pantalla y qué devuelve.
@@ -101,7 +101,7 @@ Salen de lo que ya hay en `src/`. Síguelas para que todo encaje.
 node --import ./tests/cursos/catalog-loader.mjs --test tests/*/*.test.mjs
 ```
 
-- Son pruebas de Node (`node:test`). En `main` pasan las 39; con el banco de preguntas (`tests/data`) son 43.
+- Son pruebas de Node (`node:test`). En `main` pasan las 39; con el banco de preguntas (`tests/data`) son 43; con Estadísticas y el resumen semanal, 73.
 - El cargador `catalog-loader.mjs` hace dos cosas:
   - deja a Node importar `manifest.json` como lo hace Metro;
   - **prohíbe cargar transcripciones**.
@@ -160,6 +160,7 @@ Hasta ahora cada uno escribía a su manera; desde aquí, así:
 | Repaso: tests (sacados del banco, primero los fallos) | Falta | `Repaso-tests` |
 | Repaso: tutor digital (API Node; modelo por definir) | Falta | `Repaso-tutor` |
 | Estadísticas: `src/analitica`, `POST /eventos`, `GET /estadisticas`, panel de tutores y SQLite | Falta | `Estadisticas` |
+| Resumen semanal: `GET /resumen` con los 3 tramos más fallados y texto de IA en el panel (modelo por definir) | Hecho (PR, sobre `Estadisticas`) | `Resumen-semanal` |
 | Interfaz Expo (8 pantallas + barra inferior) | Falta; se hace la última | `User-interface` |
 | Presentación (2–3 diapositivas) | Se hace en la sesión 2 | — |
 
