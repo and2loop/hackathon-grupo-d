@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { secondsToMMSS } from '../../catalogo.js';
 import { colores, medidas } from '../../tema.js';
-import { Reproductor } from './Reproductor';
+// Sin extensión: así Metro elige VideoYouTube.web.js en el navegador.
+import { VideoYouTube } from '../VideoYouTube';
 import { nombreDelTipo } from './tipos.js';
 
 /** Espacio de arriba a la izquierda que ocupa el botón de volver (va fijo encima de la lista). */
@@ -56,7 +57,7 @@ export function TarjetaShort({ item, ancho, alto, margenes, activa, ultima, ocup
       <View style={{ height: altoVideo, marginHorizontal: -medidas.hueco }}>
         {activa ? (
           <>
-            <Reproductor
+            <VideoYouTube
               key={vuelta}
               youtubeId={item.youtubeId}
               inicio={item.start}

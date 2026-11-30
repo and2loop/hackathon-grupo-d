@@ -8,7 +8,8 @@ import { useMarcador } from '../../componentes/leccion/useMarcador.js';
 import { Fila, Grupo } from '../../componentes/Lista.js';
 import { Pantalla } from '../../componentes/Pantalla.js';
 import { useCarga } from '../../componentes/useCarga.js';
-import { VideoYouTube } from '../../componentes/VideoYouTube.js';
+// Sin extensión: así Metro elige VideoYouTube.web.js en el navegador.
+import { VideoYouTube } from '../../componentes/VideoYouTube';
 import { COURSE_ID, secondsToMMSS } from '../../catalogo.js';
 import { irAShorts, irATest, irATutor } from '../../navegacion.js';
 import { useSesion } from '../../sesion.js';

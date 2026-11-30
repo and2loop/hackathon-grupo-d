@@ -258,3 +258,26 @@ La interfaz Expo aún no estaba en el repositorio. **Resolución.** Se verificó
 
 1. La app vive en `app/` y la lógica en `src/`, fuera del proyecto Expo. **Resolución.** `metro.config.js` vigila la raíz del repo y busca los paquetes en `app/node_modules`.
 2. El ejemplo de montaje de `api/README.md` usaba el tutor antes de crearlo. **Resolución.** `app/src/servicios.js` crea el tutor antes y se lo pasa a Perfil.
+
+## Interfaz · Pantallas · 30/11/2026
+
+- Andrés coordinó 5 hilos en paralelo en **T3 Code** con **Claude Code (Claude Opus 5.5)** para construir las pantallas de la app Expo (combinación `agrupado-p480-22331131`), cada uno en su rama y sin tocar ficheros compartidos:
+  - **Inicio y Cursos** ([PR #35](https://github.com/and2loop/hackathon-grupo-d/pull/35), [plan](agents/ui-inicio-cursos-instrucciones.md)): tarjeta grande de «Continuar» con miniatura ligera y tiempo restante, descubrimiento, cuadrícula de «Mis cursos» con anillo de avance hecho con `View` y temario `/curso/[courseId]`.
+  - **Shorts** ([PR #37](https://github.com/and2loop/hackathon-grupo-d/pull/37), [plan](agents/ui-shorts-instrucciones.md)): feed vertical a pantalla completa (`FlatList` paginada) con un solo reproductor activo a la vez, guardado de posición, analítica `short_visto` y saltos a «Ver en el vídeo» y «Preguntar al tutor».
+  - **Repaso y tutor digital** ([PR #38](https://github.com/and2loop/hackathon-grupo-d/pull/38), [plan](agents/ui-repaso-instrucciones.md)): pestaña Repaso con selector «Tests | Tutor», generador por módulos (primero los fallos), historial con «Ver MM:SS» y chat del tutor (en la pestaña y en `/tutor`) con el aviso «El tutor digital no sabe quién eres».
+  - **Lección y Test** ([PR #39](https://github.com/and2loop/hackathon-grupo-d/pull/39), [plan](agents/ui-leccion-test-instrucciones.md)): reproductor en el segundo pedido, guardado en cola del marcador, apartados con salto, fin del vídeo y test de 8 preguntas con explicación, «Ver MM:SS» sin perder el intento y avance al aprobar con 6.
+  - **Perfil y privacidad** ([PR #40](https://github.com/and2loop/hackathon-grupo-d/pull/40), [plan](agents/ui-perfil-instrucciones.md)): resumen de cursos, lecciones y % de aciertos, ficha de datos y borrado por partes (ajustes y chat del tutor), avisos, cuenta en solo lectura y cierre de sesión; sin Certificados.
+- En paralelo, el hilo **Demo y presentación** ([PR #36](https://github.com/and2loop/hackathon-grupo-d/pull/36)) dejó `scripts/demo.sh`, el guion de 5 minutos en `docs/demo.md` y el deck de 3 diapositivas.
+- En la integración se fusionaron todos los PR en `main`, se añadió CORS a las rutas del alumno en la API (manteniendo `/panel`, `/estadisticas` y `/resumen` solo locales) y se unificó el reproductor web en `app/src/componentes/VideoYouTube.web.js` (usado por Lección y Shorts).
+- **Cómo se comprobó:** `npx expo export --platform android` sin errores tras cada fusión, 96 pruebas en la suite general (incluidas 3 nuevas de CORS) y 15 en la del tutor, y recorrido en el navegador contra la API real (Inicio, Cursos, Lección, Test, Shorts, Repaso, Tutor y Perfil). Queda la comprobación final en el móvil con Expo Go.
+
+### Problemas
+
+1. **La API no enviaba cabeceras CORS**, así que la app en el navegador (`npx expo start --web`, otro puerto) no podía entrar y cada hilo tuvo que usar un proxy local fuera del repo. En Expo Go no afecta.
+   **Resolución:** `api/server.js` añade `Access-Control-Allow-Origin: *`, permite `Authorization`, `Content-Type`, `If-Match` e `Idempotency-Key`, expone `ETag` y responde `204` a `OPTIONS` solo en las rutas del alumno, sin abrir `/panel`, `/estadisticas` ni `/resumen`. Cubierto con `tests/cuentas/cors.test.mjs`.
+2. **El reproductor de YouTube no empaquetaba en web:** `react-native-youtube-iframe` pide `react-native-web-webview`, que no está en `app/package.json`. Shorts lo rodeó con un reproductor propio y Lección lo instaló con `--no-save` para probar.
+   **Resolución:** se creó `app/src/componentes/VideoYouTube.web.js` común (API de iframes de YouTube, sin dependencias nuevas y con la misma interfaz que `VideoYouTube.js`), se borró la copia de Shorts y Lección y Shorts importan `VideoYouTube` sin extensión.
+3. **`pkill -f api/start.mjs` en un hilo mataba las API de los demás hilos en paralelo.**
+   **Resolución:** parar siempre cada proceso por su PID y dejarlo documentado en `AGENTS.md`.
+4. **`CI=1 npx expo start` desactivaba la vigilancia de ficheros** y Metro seguía sirviendo código antiguo tras editar.
+   **Resolución:** arrancar Expo sin `CI=1` y añadir el aviso a `AGENTS.md`.

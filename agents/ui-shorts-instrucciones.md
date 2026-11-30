@@ -7,7 +7,7 @@ Plan de la pantalla Shorts de la app Expo (issue #4, rama `UI-Shorts`). Mockup 5
 - `app/src/app/shorts.js`: la ruta. Lee `lessonId` (opcional), carga el feed y monta la lista.
 - `app/src/componentes/shorts/TarjetaShort.js`: una tarjeta a pantalla completa.
 - `app/src/componentes/shorts/tipos.js`: el nombre en español de cada `kind` del catálogo.
-- `app/src/componentes/shorts/Reproductor.js` y `Reproductor.web.js`: en el móvil es el `VideoYouTube` común; en el navegador, un iframe de YouTube. Hace falta porque `react-native-youtube-iframe` no empaqueta en web (pide `react-native-web-webview`, que no está instalado): sin esto, `expo start --web` falla en cuanto una pantalla importa `VideoYouTube`.
+- ~~`app/src/componentes/shorts/Reproductor.js` y `Reproductor.web.js`~~ (en la integración se cambió por `app/src/componentes/VideoYouTube.web.js`, común con Lección): en el móvil era el `VideoYouTube` común; en el navegador, un iframe de YouTube. Hacía falta porque `react-native-youtube-iframe` no empaqueta en web (pide `react-native-web-webview`, que no está instalado): sin esto, `expo start --web` falla en cuanto una pantalla importa `VideoYouTube`.
 
 No se toca ningún fichero compartido ni se añaden dependencias.
 

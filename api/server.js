@@ -13,6 +13,27 @@ import { ApiError } from './errores.js';
 
 const limiteJson = 64 * 1024;
 
+/**
+ * CORS: deja que la app en el navegador (`npx expo start --web`, otro origen) llame a la API.
+ * Expo Go no lo necesita. Solo va en las rutas del alumno, que se autentican con un token
+ * `Bearer` y no con cookies, así que `*` no da acceso a nada sin ese token. Las rutas solo
+ * locales (`/panel`, `/estadisticas` y `/resumen`) no lo llevan: si lo llevaran, cualquier web
+ * abierta en el portátil podría leer los recuentos desde `localhost`.
+ */
+const cabecerasCors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+  'Access-Control-Allow-Headers': 'Authorization, Content-Type, If-Match, Idempotency-Key',
+  'Access-Control-Expose-Headers': 'ETag',
+  'Access-Control-Max-Age': '600',
+};
+const rutasDeLaApp = new Set(['/eventos', '/registro', '/login', '/perfil', '/intentos', '/tutor']);
+
+/** @param {string} ruta */
+function esRutaDeLaApp(ruta) {
+  return rutasDeLaApp.has(ruta) || /^\/progreso\/[^/]+$/.test(ruta);
+}
+
 /** @param {import('node:http').IncomingMessage} request @param {'objeto'|'lote'} [formato] */
 async function leerJson(request, formato = 'objeto') {
   const bloques = [];
@@ -82,6 +103,16 @@ export function createApiServer(db, { modelo, modeloResumen } = {}) {
   async function atender(request, response) {
     const { pathname, searchParams } = new URL(request.url, 'http://localhost');
     const { method, headers } = request;
+
+    if (esRutaDeLaApp(pathname)) {
+      // Antes de nada, para que también los errores (401, 409…) lleguen a la app web.
+      for (const [nombre, valor] of Object.entries(cabecerasCors)) response.setHeader(nombre, valor);
+      if (method === 'OPTIONS') {
+        request.resume();
+        response.writeHead(204, {});
+        return response.end();
+      }
+    }
 
     if (pathname === '/eventos') {
       if (method !== 'POST') return metodoNoAdmitido(response, 'POST');

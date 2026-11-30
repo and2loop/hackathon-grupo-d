@@ -43,6 +43,7 @@ docs/
 agents/              instrucciones y fichas de cada agente de IA usado
 scripts/demo.sh      arranque de la demo: base fuera del repo, cuentas, panel y API (guion en docs/demo.md)
 api/                 servidor Node con SQLite: cuentas, progreso, intentos, tutor digital, eventos, estadísticas, resumen y panel
+app/                 app móvil en Expo (React Native + Expo Router): 8 pantallas, barra inferior y componentes comunes
 src/
   data/              catálogo generado: manifest.json, transcripts/, catalog.js  (NO editar a mano)
   almacenamiento/    almacenes HTTP que hablan con nuestra API
@@ -112,7 +113,7 @@ node --import ./tests/tutor/catalog-loader.mjs --test tests/tutor/*.test.mjs
 
 - **Ojo:** no lances el tutor con el cargador de Cursos (`tests/*/*.test.mjs` lo incluye). Sus pruebas darán 7 fallos, y no es un error: necesitan las transcripciones, que ese cargador prohíbe. Lanza siempre los dos comandos.
 
-- Son pruebas de Node (`node:test`). Con el banco de preguntas, Estadísticas, el resumen semanal, el repaso y los shorts pasan 93 en la suite general y 15 en la del tutor.
+- Son pruebas de Node (`node:test`). Con el banco de preguntas, Estadísticas, el resumen semanal, el repaso, los shorts y CORS pasan 96 en la suite general y 15 en la del tutor.
 - El cargador `catalog-loader.mjs` hace dos cosas:
   - deja a Node importar `manifest.json` como lo hace Metro;
   - **prohíbe cargar transcripciones**.
@@ -160,23 +161,23 @@ Hasta ahora cada uno escribía a su manera; desde aquí, así:
 
 ## Estado a 30/11 y qué falta
 
-Toda la lógica está en `main`, con 93 pruebas en la suite general y 15 en la del tutor. **Lo que falta es la app Expo:** sin ella no hay demo en el móvil.
+Toda la lógica y las 8 pantallas de la app Expo están en `main`, con 96 pruebas en la suite general y 15 en la del tutor. **Lo que falta es probar y ensayar la app en el móvil con Expo Go.**
 
 | Pieza | Estado | PR |
 | --- | --- | --- |
 | Catálogo (15 vídeos, 185 tramos, 51 shorts) y banco de preguntas (14 lecciones, test fijo de 8 claves × 3 variantes; [ficha](agents/banco-preguntas.md)) | Hecho | #8, #9, #24 |
-| Cursos, Inicio, Lección y Perfil | Hecho | #10, #13, #14 |
+| Cursos, Inicio, Lección y Perfil (servicios) | Hecho | #10, #13, #14 |
 | Cuentas y progreso: `api/` con SQLite, registro y login, almacenes HTTP, intentos y cuentas de demo | Hecho | #26 |
-| Test de la lección (servicio, intentos y recorrido con SQLite) | Hecho; falta la pantalla | #24, #28 |
-| Shorts (feed) | Hecho; falta la pantalla | #27 |
-| Repaso: tests (sacados del banco, primero los fallos) | Hecho; falta la pantalla | #31 |
-| Repaso: tutor digital (`POST /tutor`, modelo de demo extractivo, límite diario y borrado desde Perfil) | Hecho; falta la pantalla. Modelo real por definir | #30 |
+| Test de la lección (servicio, intentos, recorrido con SQLite y pantalla) | Hecho; falta probar en Expo Go | #24, #28, #39 |
+| Shorts (servicio y feed vertical) | Hecho; falta probar en Expo Go | #27, #37 |
+| Repaso: tests (generador con fallos primero, historial y pantalla) | Hecho; falta probar en Expo Go | #31, #38 |
+| Repaso: tutor digital (`POST /tutor`, modelo de demo extractivo, límite diario, chat y borrado desde Perfil) | Hecho; falta probar en Expo Go. Modelo real por definir | #30, #38 |
 | Estadísticas: `src/analitica`, `POST /eventos`, `GET /estadisticas` y panel de tutores | Hecho | #29 |
 | Resumen semanal: `GET /resumen` con los 3 tramos más fallados en el panel | Hecho. Modelo real por definir | #32 |
-| **Interfaz Expo (8 pantallas + barra inferior)** | **Falta** | `User-interface` |
-| Presentación (2–3 diapositivas) | Se hace en la sesión 2 | — |
+| Interfaz Expo (base, 8 pantallas, barra inferior, CORS en API y vídeo en web) | Hecho; falta probar en Expo Go | #34, #35, #37, #38, #39, #40 |
+| Demo y presentación (`scripts/demo.sh`, `docs/demo.md` y 3 diapositivas) | Hecho; falta ensayar en el móvil | #36 |
 
-Cada pieza nueva tiene que encajar con lo que ya hay. Lo que esperan los servicios existentes está en [docs/recursos.md](docs/recursos.md#puntos-de-conexión-pendientes).
+Cada pieza nueva tiene que encajar con lo que ya hay. El índice de módulos y componentes está en [docs/recursos.md](docs/recursos.md).
 
 ## No hagas esto
 
@@ -202,3 +203,6 @@ Si te equivocas en algo que otro agente podría repetir, añádelo aquí.
 - **El catálogo carga las transcripciones con `require`** (Metro lo tiene, Node no lo trae en un módulo ES): `loadTranscript` falla con `require is not defined` si usas el cargador de Cursos. El de la API (`api/catalog-loader.mjs`) inyecta `createRequire`; impórtalo si tu módulo necesita transcripciones, como hace `tests/tutor`. Antes solo lo tenía el cargador de las pruebas, y por eso `POST /tutor` respondía 500 con la API real aunque las pruebas pasaban.
 - **Las stopwords con tilde no valen si ya normalizas el texto.** El primer modelo de demo tenía `qué` y `cómo` en su lista, pero como quitaba los acentos antes de comparar, esas palabras puntúaban y el tutor citaba tramos para preguntas fuera de tema. Guarda las listas en la misma forma que vayas a comparar.
 - **El test de la lección no es el banco entero:** son 8 preguntas, una variante de cada clave (`getTestSlots`). No muestres las 24–30 ni uses `questions.length` como número de preguntas del test.
+- **Para parar tu API, usa su PID, nunca `pkill -f api/start.mjs`:** mata las API de todos los hilos que estén corriendo en paralelo.
+- **`CI=1 npx expo start` no recarga los cambios:** Metro desactiva la vigilancia de ficheros y sigue sirviendo el código antiguo. Arranca Expo sin `CI=1`.
+- **La API necesita CORS para la app en el navegador (`npx expo start --web`), pero Expo Go no.** Las rutas del alumno llevan cabeceras CORS y respuesta a `OPTIONS`; `/panel`, `/estadisticas` y `/resumen` no, para seguir siendo solo locales.
