@@ -101,7 +101,7 @@ Salen de lo que ya hay en `src/`. Síguelas para que todo encaje.
 node --import ./tests/cursos/catalog-loader.mjs --test tests/*/*.test.mjs
 ```
 
-- Son pruebas de Node (`node:test`). En `main` pasan las 39; con el banco de preguntas (`tests/data`) son 43.
+- Son pruebas de Node (`node:test`). En `main` pasan las 60 (incluido el banco de preguntas de `tests/data`); la rama `Repaso-tests` añade 10 (`tests/repaso`) y llega a 70.
 - El cargador `catalog-loader.mjs` hace dos cosas:
   - deja a Node importar `manifest.json` como lo hace Metro;
   - **prohíbe cargar transcripciones**.
@@ -157,7 +157,7 @@ Hasta ahora cada uno escribía a su manera; desde aquí, así:
 | Banco de preguntas: 14 lecciones, test fijo de 8 claves × 3 variantes + Repaso ([ficha](agents/banco-preguntas.md)) | Hecho (PR) | `Test-de-la-lección` |
 | Servicio del test | Falta | `Test-de-la-lección` |
 | Shorts (feed) | Datos listos; falta el servicio o la pantalla | `Shorts` |
-| Repaso: tests (sacados del banco, primero los fallos) | Falta | `Repaso-tests` |
+| Repaso: tests (sacados del banco, primero los fallos) | Hecho (PR); falta la pantalla | `Repaso-tests` |
 | Repaso: tutor digital (API Node; modelo por definir) | Falta | `Repaso-tutor` |
 | Estadísticas: `src/analitica`, `POST /eventos`, `GET /estadisticas`, panel de tutores y SQLite | Falta | `Estadisticas` |
 | Interfaz Expo (8 pantallas + barra inferior) | Falta; se hace la última | `User-interface` |

@@ -160,3 +160,19 @@ El banco y `findQuestion` seguían fuera de `main` tras actualizar las referenci
 1. La fusión tenía conflictos en la bitácora y el índice de recursos. **Resolución.** Se conservaron las entradas de Cuentas y Test y se reunieron los contratos de ambos.
 2. Privacidad indicaba AsyncStorage con el montaje HTTP. **Resolución.** Los almacenes proporcionan los datos de almacenamiento y destinatarios. La prueba de Perfil cubre los dos montajes.
 3. Una interrupción al preparar una cuenta podía dejar una preparación a medias. **Resolución.** Se guardan juntos la cuenta, su marca de demo y sus datos iniciales. Si falla una escritura, se revierte esa cuenta completa y el comando se puede repetir.
+
+## Repaso-tests · 30/11/2026
+
+- Pedro, con MiMo en OpenCode, implementó el generador de tests de repaso de la Issue #18 siguiendo el plan de [instrucciones](agents/repaso-tests-instrucciones.md). [Contrato de Repaso](src/repaso/README.md)
+- `createRepasoService({ attempts, random })` ofrece el listado de lecciones con banco, el generador (primero los fallos, del más reciente al más antiguo), la corrección con «Ver MM:SS», el destino del vídeo, el guardado con `kind: 'review'` y el historial con nota. Usa el mismo transporte de intentos que Test y Perfil; sin IA en tiempo real (0 €) y sin tocar el progreso.
+- Pasaron 70 pruebas de Node con la red aislada: las 60 de `main` más las 10 nuevas de `tests/repaso`, que incluyen una contra la API real de Cuentas.
+- Pendiente: la pantalla del generador en `User-interface`.
+
+### Problemas
+
+1. `history` devolvía todas las respuestas como falladas al filtrar mal el array.
+   **Resolución:** filtrar con `correct === false` antes de montar `failed`; una prueba de integración lo dejó en evidencia.
+2. En `lessonIds` se coló el `.filter` dentro de `new Set(...)`, que no tiene `filter`.
+   **Resolución:** cerrar el `Set` primero y filtrar después el array de ids.
+3. El helper de respuestas usaba un `studentId` fijo y la prueba contra la API real fallaba con la sesión del registro.
+   **Resolución:** el helper recibe el alumno como parámetro opcional.
