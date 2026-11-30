@@ -8,6 +8,11 @@ import { urlDeLaApi } from './config.js';
 import { montarServicios, peticion } from './servicios.js';
 
 const CLAVE = '480:sesion';
+/**
+ * Aviso para Entrar fuera del estado de React: al volver a Entrar, Expo Router monta de nuevo el
+ * layout raíz (y con él este proveedor), así que un `useState` perdería el aviso.
+ */
+let avisoPendiente = null;
 const Contexto = createContext(null);
 
 /** Mensajes de la API para el alumno; si no hay, uno genérico. */
@@ -20,17 +25,34 @@ function errorDeLaApi(respuesta) {
 export function SesionProvider({ children }) {
   const baseUrl = urlDeLaApi();
   const [estado, setEstado] = useState({ cargando: true, sesion: null });
+  /** `false` mientras la API no responde (apagada, sin red o en otra dirección). */
+  const [conexion, setConexion] = useState(true);
+  /** Aviso para la pantalla Entrar (por ejemplo, «tu sesión ha caducado»). */
+  const [aviso, setAvisoEstado] = useState(() => avisoPendiente);
+  const setAviso = useCallback((texto) => {
+    avisoPendiente = texto;
+    setAvisoEstado(texto);
+  }, []);
 
   useEffect(() => {
     AsyncStorage.getItem(CLAVE)
-      .then((guardada) => setEstado({ cargando: false, sesion: guardada ? JSON.parse(guardada) : null }))
+      // Si la sesión acaba de caducar, no se recupera aunque el borrado aún no haya terminado.
+      .then((guardada) => setEstado({ cargando: false, sesion: guardada && !avisoPendiente ? JSON.parse(guardada) : null }))
       .catch(() => setEstado({ cargando: false, sesion: null }));
   }, []);
 
   const guardar = useCallback(async (sesion) => {
     await AsyncStorage.setItem(CLAVE, JSON.stringify(sesion));
+    setAviso(null);
     setEstado({ cargando: false, sesion });
-  }, []);
+  }, [setAviso]);
+
+  /** La API ya no acepta el token guardado: se borra y se vuelve a Entrar con un aviso. */
+  const caducar = useCallback(() => {
+    AsyncStorage.removeItem(CLAVE).catch(() => {});
+    setAviso('Tu sesión ha caducado. Vuelve a entrar con tu usuario y tu contraseña.');
+    setEstado({ cargando: false, sesion: null });
+  }, [setAviso]);
 
   /** @param {'/login'|'/registro'} ruta */
   const acceder = useCallback(async (ruta, datos) => {
@@ -49,6 +71,12 @@ export function SesionProvider({ children }) {
     await guardar({ token, studentId, nombre });
   }, [baseUrl, guardar]);
 
+  // Los servicios solo se montan de nuevo si cambia la sesión, no cuando cambia la conexión.
+  const servicios = useMemo(
+    () => (estado.sesion ? montarServicios(baseUrl, estado.sesion, { onConexion: setConexion, onSesionCaducada: caducar }) : null),
+    [estado.sesion, baseUrl, caducar],
+  );
+
   const valor = useMemo(() => {
     const { sesion } = estado;
     return {
@@ -57,21 +85,26 @@ export function SesionProvider({ children }) {
       sesion,
       /** Atajo: el `studentId` opaco que reciben primero todas las operaciones. */
       studentId: sesion?.studentId ?? null,
-      servicios: sesion ? montarServicios(baseUrl, sesion) : null,
+      servicios,
+      /** `false` si la última llamada a la API no tuvo respuesta. */
+      conexion,
+      /** Aviso para Entrar (sesión caducada) o `null`. */
+      aviso,
       entrar: (usuario, contraseña) => acceder('/login', { usuario, contraseña }),
       registrarse: (usuario, contraseña, nombre) => acceder('/registro', { usuario, contraseña, nombre }),
       async salir() {
         await AsyncStorage.removeItem(CLAVE);
+        setAviso(null);
         setEstado({ cargando: false, sesion: null });
       },
     };
-  }, [estado, baseUrl, acceder]);
+  }, [estado, baseUrl, acceder, servicios, conexion, aviso, setAviso]);
 
   return createElement(Contexto.Provider, { value: valor }, children);
 }
 
 /**
- * `{ servicios, studentId, sesion, entrar, registrarse, salir, baseUrl }`.
+ * `{ servicios, studentId, sesion, entrar, registrarse, salir, baseUrl, conexion, aviso }`.
  * Si `servicios` es `null`, no hay sesión (el layout ya manda a /entrar).
  */
 export function useSesion() {

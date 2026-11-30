@@ -276,8 +276,8 @@ Interfaz móvil con Expo SDK 58 y Expo Router. [Guía y arranque](../app/README.
 
 | Fichero | Qué ofrece |
 | --- | --- |
-| `sesion.js` | `ProveedorSesion` y `useSesion()`: sesión actual, `studentId`, `servicios`, `entrar`, `registrarse` y `salir` |
-| `servicios.js` | `crearServicios(sesion)`: monta `courses`, `home`, `lesson`, `shorts`, `test`, `repaso`, `tutor`, `profile` y `analytics` sobre la API |
+| `sesion.js` | `ProveedorSesion` y `useSesion()`: sesión actual, `studentId`, `servicios`, `entrar`, `registrarse` y `salir`. También `conexion` (`false` si la API no responde) y `aviso` (para Entrar). Si la API responde 401, cierra la sesión y vuelve a Entrar con «Tu sesión ha caducado» |
+| `servicios.js` | `montarServicios(baseUrl, sesion, { onConexion, onSesionCaducada })`: monta `courses`, `home`, `lesson`, `shorts`, `test`, `repaso`, `tutor`, `profile` y `analytics` sobre la API |
 | `navegacion.js` | `irALeccion`, `irATest`, `irAShorts`, `irATutor` y `abrirDestino` |
 | `catalogo.js` | Reexporta del catálogo lo que usan las pantallas (`COURSE_ID`, `course`, `findLesson`, `findSegment`, `findShort`, `secondsToMMSS`) |
 | `config.js` | Resuelve la URL de la API (`EXPO_PUBLIC_API_URL` o mismo equipo que Metro, puerto 3000) |
