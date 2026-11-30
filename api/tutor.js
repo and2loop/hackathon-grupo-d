@@ -18,8 +18,9 @@ export const MAXIMO_MENSAJES = 4;
 export const LIMITE_MENSAJES_DIA = 20;
 
 const LIMITE_PREGUNTA = 600;
-const LIMITE_MENSAJE = 400;
 const LIMITE_RESPUESTA = 1200;
+/** Los mensajes anteriores son preguntas y respuestas ya aceptadas: caben las dos. */
+const LIMITE_MENSAJE = Math.max(LIMITE_PREGUNTA, LIMITE_RESPUESTA);
 
 /** @param {unknown} dato @returns {dato is Record<string, unknown>} */
 function esObjeto(dato) {

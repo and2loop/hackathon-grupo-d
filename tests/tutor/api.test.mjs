@@ -106,6 +106,22 @@ test('hay un límite de mensajes por alumno y día', async (t) => {
   assert.equal(deOtro.status, 200);
 });
 
+test('una pregunta larga ya respondida no bloquea la siguiente', async (t) => {
+  const { preguntar } = await conTutor(t);
+  const larga = `¿Qué es un algoritmo? ${'Lo pregunto con mucho detalle. '.repeat(16)}`.slice(0, 590);
+
+  const primera = await preguntar({ question: larga, lessonId });
+  assert.equal(primera.status, 200);
+
+  // La app reenvía la pregunta y la respuesta anteriores con la siguiente pregunta.
+  const segunda = await preguntar({
+    question: pregunta,
+    lessonId,
+    messages: [{ role: 'user', text: larga }, { role: 'assistant', text: primera.body.answer }],
+  });
+  assert.equal(segunda.status, 200);
+});
+
 test('rechaza lecciones y preguntas que no existen', async (t) => {
   const { preguntar } = await conTutor(t);
 

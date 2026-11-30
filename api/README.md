@@ -10,7 +10,7 @@ node api/start.mjs
 
 Por defecto escucha en `127.0.0.1:3000` y guarda los datos en `api/datos/academia.sqlite`. Para acceder desde un móvil en la misma red de demo, ejecuta `API_HOST=0.0.0.0 node api/start.mjs` y usa en la app la IP local del equipo que sirve la API. `API_PORT` y `API_DATABASE` permiten cambiar el puerto y el fichero. Para exponer la API fuera del equipo y de la red de demo, sirve las rutas bajo HTTPS.
 
-`createApiServer(db)` recibe la conexión abierta con `abrirBaseDeDatos(ruta)` y devuelve un servidor de Node. Quien lo crea conserva la responsabilidad de cerrar la conexión. El arranque de la API carga el catálogo mediante `api/catalog-loader.mjs`. El cargador añade el atributo JSON que necesita Node para el import generado para Metro.
+`createApiServer(db)` recibe la conexión abierta con `abrirBaseDeDatos(ruta)` y devuelve un servidor de Node. Quien lo crea conserva la responsabilidad de cerrar la conexión. El arranque de la API carga el catálogo mediante `api/catalog-loader.mjs`. El cargador añade el atributo JSON que necesita Node para el import generado para Metro, y el `require` con el que el catálogo carga las transcripciones que usa el tutor digital.
 
 `createApiServer(db, { modelo })` elige el modelo del tutor digital. Sin opciones usa el de demostración (`api/modelo-demo.js`): extractivo, responde con frases del catálogo y no necesita claves ni coste. Con `modelo: null` la ruta responde `503 MODEL_NOT_DEFINED`. Cuando haya IA local se inyecta aquí con la misma interfaz: recibe `{ lesson, tramos, texto, question, messages }` (sin ningún dato del alumno) y devuelve `{ text, segmentIds }`.
 
