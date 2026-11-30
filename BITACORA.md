@@ -163,7 +163,7 @@ El banco y `findQuestion` seguían fuera de `main` tras actualizar las referenci
 
 ## Repaso-tests · 30/11/2026
 
-- Pedro, con MiMo en OpenCode, implementó el generador de tests de repaso de la Issue #18 siguiendo el plan de [instrucciones](agents/repaso-tests-instrucciones.md). [Contrato de Repaso](src/repaso/README.md)
+- Pedro, con MiMo en OpenCode, implementó el generador de tests de repaso de la Issue #18 siguiendo el plan de [instrucciones](agents/repaso-tests-instrucciones.md). [Contrato de Repaso](src/repaso/README.md) · [PR #31](https://github.com/and2loop/hackathon-grupo-d/pull/31)
 - `createRepasoService({ attempts, random })` ofrece el listado de lecciones con banco, el generador (primero los fallos, del más reciente al más antiguo), la corrección con «Ver MM:SS», el destino del vídeo, el guardado con `kind: 'review'` y el historial con nota. Usa el mismo transporte de intentos que Test y Perfil; sin IA en tiempo real (0 €) y sin tocar el progreso.
 - Pasaron 70 pruebas de Node con la red aislada: las 60 de `main` más las 10 nuevas de `tests/repaso`, que incluyen una contra la API real de Cuentas.
 - Pendiente: la pantalla del generador en `User-interface`.
