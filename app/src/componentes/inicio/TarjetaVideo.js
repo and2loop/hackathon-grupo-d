@@ -106,7 +106,7 @@ const estilos = StyleSheet.create({
   mancha: { position: 'absolute', borderRadius: 999 },
   manchaVerde: { width: 180, height: 180, right: -40, top: -60, backgroundColor: colores.primario, opacity: 0.2 },
   manchaCian: { width: 120, height: 120, left: -30, bottom: -50, backgroundColor: colores.secundario, opacity: 0.16 },
-  velo: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(17,17,20,0.28)' },
+  velo: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(17,17,20,0.28)' },
   play: {
     width: 56,
     height: 56,

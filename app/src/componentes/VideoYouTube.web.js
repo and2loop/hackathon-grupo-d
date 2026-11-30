@@ -45,7 +45,7 @@ function cargarApi() {
 }
 
 export const VideoYouTube = forwardRef(function VideoYouTube(
-  { youtubeId, inicio = 0, fin, duracion, reproducir = false, onAlternar, onTiempo, onFin, onEstado, alto, pantallaCompleta = false },
+  { youtubeId, inicio = 0, fin, duracion, reproducir = false, onAlternar, onTiempo, onFin, onEstado, alto, onPantallaCompleta },
   ref,
 ) {
   const { width, height } = useWindowDimensions();
@@ -264,7 +264,7 @@ export const VideoYouTube = forwardRef(function VideoYouTube(
         silencio={silencio}
         onVolumen={cambiarVolumen}
         completa={completa}
-        onPantallaCompleta={pantallaCompleta ? alternarCompleta : undefined}
+        onPantallaCompleta={onPantallaCompleta ? alternarCompleta : undefined}
       />
     </View>
   );
@@ -275,7 +275,7 @@ const estilos = StyleSheet.create({
   completa: { flex: 1, backgroundColor: '#000', justifyContent: 'center' },
   marco: { backgroundColor: colores.oscuro, overflow: 'hidden', position: 'relative' },
   pausaVelo: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(0,0,0,0.22)',
     alignItems: 'center',
     justifyContent: 'center',

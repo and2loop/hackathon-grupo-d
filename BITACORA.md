@@ -332,3 +332,22 @@ La interfaz Expo aún no estaba en el repositorio. **Resolución.** Se verificó
    **Resolución:** el velo final guarda la función en una `ref`.
 4. **En el móvil salía «No se ha podido acceder al progreso guardado» y solo funcionaba Repaso.** La API del puerto 3000 estaba apagada. Repaso funcionaba porque sus lecciones salen del catálogo de la app. El mensaje hacía pensar que el progreso se había perdido, y con una base nueva el token guardado ya no valía, pero la app no volvía a Entrar.
    **Resolución:** si la API no responde, la app dice «No hay conexión con el servidor» y que el progreso no se ha perdido. Si responde 401, en cualquier pantalla, cierra la sesión y vuelve a Entrar con «Tu sesión ha caducado».
+
+## Interfaz · Reproductor probado en el móvil · 30/11/2026
+
+- Andrés vio en su móvil que el reproductor no funcionaba y el % del anillo salía descuadrado. Claude Opus 5.5 en T3 Code lo probó **tocando el móvil de Andrés por USB** (`adb`: toques, deslizamientos y capturas) con un Metro de la rama.
+- **Comprobado en el móvil (Realme, Android 15, Expo Go):** el vídeo arranca, se salta el anuncio, pausa y reanuda tocando el vídeo y con la barra, silencia y quita el silencio, y entra y sale de la pantalla completa en horizontal sin recargarse. El vídeo de Lección se queda fijo arriba al desplazar, el 47 % sale centrado y en Shorts se pasa solo al siguiente clip.
+- Pruebas: 96/96 en la suite general y 18/18 en la del tutor; `npx expo export --platform android` sin errores.
+
+### Problemas
+
+1. **El % salía debajo del anillo y el ▶ blanco, arriba del vídeo.** React Native 0.88 ha quitado `StyleSheet.absoluteFillObject`: en el móvil vale `undefined` (en el navegador aún existe, por eso no se veía al probar en web).
+   **Resolución:** `...StyleSheet.absoluteFill` en los 4 sitios.
+2. **El vídeo no arrancaba y salía el botón rojo de YouTube.** Android solo deja arrancar un vídeo con un toque real dentro del reproductor, y nuestra capa encima lo tapaba.
+   **Resolución:** antes del primer toque y durante los anuncios, los toques llegan a YouTube; cuando el vídeo avanza, vuelve nuestra capa.
+3. **No se podía pausar ni cambiar el volumen.** `react-native-youtube-iframe` 2.4.1 manda las órdenes en JSON, pero su página remota solo entiende textos sueltos, y en Android el mensaje llega a `document`.
+   **Resolución:** un puente inyectado en la página llama al reproductor directamente.
+4. **Los anuncios no se podían saltar.** Al dejar pasar los toques durante el anuncio, «Saltar» funciona. Tocar el anuncio en sí abre la app de YouTube: es de YouTube y no se puede evitar con vídeos ajenos.
+5. **La pantalla completa abría otro reproductor y volvía a salir un anuncio.**
+   **Resolución:** el vídeo de Lección va fijo arriba y la pantalla completa amplía ese mismo reproductor.
+

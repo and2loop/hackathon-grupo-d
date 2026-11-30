@@ -1,4 +1,5 @@
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Boton } from '../../componentes/Boton.js';
@@ -59,6 +60,8 @@ export default function Leccion() {
   const [fin, setFin] = useState(null);
   const [accion, setAccion] = useState({ ocupado: null, error: null });
   const [cursoTerminado, setCursoTerminado] = useState(false);
+  /** Pantalla completa: se ocultan la cabecera, la barra de estado y el resto de la lección. */
+  const [completa, setCompleta] = useState(false);
 
   // Al cargar la ficha: punto de partida y, si se abre en el último segundo, se ofrece otra vez la acción final.
   useEffect(() => {
@@ -181,8 +184,32 @@ export default function Leccion() {
   const abrirTest = (entry) => abrir(entry, () => irATest(router, { lessonId, entry }));
   const tonoEstado = lesson.status === 'completed' ? 'verde' : lesson.status === 'in_progress' ? 'cian' : 'gris';
 
+  // El vídeo va fijo arriba (fuera del desplazamiento): se ve mientras se leen los apartados y, en
+  // pantalla completa, este mismo reproductor ocupa toda la pantalla sin volver a cargarse.
+  const reproductorFijo = (
+    <View style={completa ? estilos.zonaCompleta : estilos.zonaVideo}>
+      <Stack.Screen options={{ headerShown: !completa }} />
+      <StatusBar hidden={completa} />
+      <View style={[estilos.video, completa ? estilos.videoCompleto : sombras.tarjeta]}>
+        <VideoYouTube
+          ref={video}
+          youtubeId={datosVideo.youtubeId}
+          inicio={datos.positionSeconds}
+          duracion={datosVideo.durationSeconds}
+          reproducir={reproducir}
+          onAlternar={() => setReproducir((r) => !r)}
+          onTiempo={onTiempo}
+          onFin={onFin}
+          onEstado={onEstado}
+          alto={Math.round((anchoVideo * 9) / 16)}
+          onPantallaCompleta={setCompleta}
+        />
+      </View>
+    </View>
+  );
+
   return (
-    <Pantalla>
+    <Pantalla arriba={reproductorFijo}>
       {segmentTitle ? (
         <Aviso texto={`Repasando: ${segmentTitle}`}>
           <Boton
@@ -200,22 +227,6 @@ export default function Leccion() {
           <Boton titulo="Reintentar" icono="refresh" compacto variante="secundario" onPress={reintentar} />
         </Aviso>
       ) : null}
-
-      <View style={[estilos.video, sombras.tarjeta]}>
-        <VideoYouTube
-          ref={video}
-          youtubeId={datosVideo.youtubeId}
-          inicio={datos.positionSeconds}
-          duracion={datosVideo.durationSeconds}
-          reproducir={reproducir}
-          onAlternar={() => setReproducir((r) => !r)}
-          onTiempo={onTiempo}
-          onFin={onFin}
-          onEstado={onEstado}
-          alto={Math.round((anchoVideo * 9) / 16)}
-          pantallaCompleta
-        />
-      </View>
 
       <View style={estilos.cabeceraLeccion}>
         <Text style={estilos.titulo} accessibilityRole="header">{lesson.id} {lesson.title}</Text>
@@ -315,7 +326,10 @@ export default function Leccion() {
 }
 
 const estilos = StyleSheet.create({
+  zonaVideo: { paddingHorizontal: medidas.hueco, paddingTop: 4, paddingBottom: 10 },
+  zonaCompleta: { ...StyleSheet.absoluteFill, zIndex: 30, elevation: 30, backgroundColor: '#000' },
   video: { borderRadius: medidas.radio, overflow: 'hidden', backgroundColor: colores.oscuro },
+  videoCompleto: { flex: 1, borderRadius: 0 },
   cabeceraLeccion: { gap: 4, marginTop: 2 },
   titulo: { ...letra.titulo, color: colores.texto },
   detalle: { ...letra.cuerpo, color: colores.textoSuave },

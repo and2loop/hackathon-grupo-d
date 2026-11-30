@@ -57,7 +57,7 @@ export function AnilloAvance({ porcentaje, tamano = 56, grosor = 5 }) {
 }
 
 const estilos = StyleSheet.create({
-  centro: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+  centro: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   texto: {
     fontWeight: '800',
     color: colores.texto,
