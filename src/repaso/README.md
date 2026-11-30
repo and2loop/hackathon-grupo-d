@@ -1,6 +1,6 @@
 # Repaso · Tests · 480 Academy
 
-Genera tests nuevos con el banco de las lecciones que elija el alumno, **primero las que falló**, y guarda el resultado con `POST /intentos`. Sin IA en tiempo real: es inmediato y cuesta 0 €. La pantalla del generador se hace en `User-interface` con este contrato. [Mockup Repaso tests 1 · Generador](../mockups/README.md)
+Genera tests nuevos con el banco de las lecciones que elija el alumno, **primero las que falló**, y guarda el resultado con `POST /intentos`. Sin IA en tiempo real: es inmediato y cuesta 0 €. La pantalla del generador se conecta en `app/src/app/(tabs)/repaso.js` con este contrato. [Mockup Repaso tests 1 · Generador](../../docs/mockups/README.md)
 
 ## Crear el servicio
 
@@ -57,7 +57,7 @@ Desde la raíz, con Node 22.15 o superior. No necesita transcripciones, así que
 
 ```sh
 node --import ./tests/cursos/catalog-loader.mjs --test tests/repaso/repaso.test.mjs
-node --import ./tests/cursos/catalog-loader.mjs --test tests/*/*.test.mjs
+node --import ./tests/cursos/catalog-loader.mjs --test tests/{analitica,cuentas,cursos,data,inicio,leccion,perfil,repaso,resumen,shorts,test}/*.test.mjs
 ```
 
 Las 10 pruebas de `tests/repaso` comprueban: el listado de lecciones con banco (sin la 1.1); el generador con preguntas del banco elegido y lecciones deducidas; las falladas primero, del fallo más reciente, y solo las del banco elegido; los errores de curso, lección y número de preguntas; la corrección con «Ver MM:SS» en los fallos; el destino del repaso con el `lessonId` de la pregunta; el guardado una sola vez con su nota; el historial con nota y fallos; el comportamiento si el historial falla; y, contra la API real, el guardado del repaso con su nota y el historial por alumno.

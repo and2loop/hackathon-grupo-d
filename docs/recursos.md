@@ -210,6 +210,7 @@ Servidor Node con SQLite. El servidor identifica al alumno por el token de sesi�
 | `createApiServer(db, { modelo, modeloResumen }?)` | Servidor HTTP de la API. `modelo` es el del tutor digital y `modeloResumen` el del resumen semanal; sin ellos usa los de demo, y con `null` la ruta se queda sin modelo |
 | `createTutorService(db, modelo)` | `ask(studentId, datos)` valida, borra datos personales, limita 20 mensajes por alumno y día y llama al modelo |
 | `crearModeloDemo()` | Modelo extractivo del tutor: responde con el título y el resumen del tramo que encaja y cita su `segmentId`. 0 € y sin claves |
+| `crearModeloTutorDeepSeek` / `crearModeloResumenDeepSeek` / `conRespaldo` | Modelos opcionales con DeepSeek (`deepseek-chat`, `api/modelo-deepseek.js`) activados en `api/start.mjs` cuando existe `DEEPSEEK_API_KEY`, con respaldo automático al modelo local |
 | `createAccountsService(db)` | Operaciones internas `register`, `login` y `authenticate`. La demo comparte `createAccount` y `verifyCredentials`, que operan sin abrir sesión |
 | `createStudentStorage(db)` | Lectura y escritura de progreso y ajustes, y borrado de ajustes |
 | `createAttemptsService(db)` | `saveAttempt(studentId, datos)` corrige, guarda y suma los fallos. `listAttempts(studentId, lessonId?)` lee el historial de ese alumno |
@@ -291,7 +292,8 @@ Interfaz móvil con Expo SDK 58 y Expo Router. [Guía y arranque](../app/README.
 | `Lista.js` | `Grupo` y `Fila` estilo iOS agrupado |
 | `Estados.js` | `Cargando` y `ErrorConReintento` |
 | `useCarga.js` | Hook de carga asíncrona con estado, error y `recargar` |
-| `VideoYouTube.js` / `VideoYouTube.web.js` | Reproductor de YouTube por segundo de inicio y fin (`ref.irA`, `ref.tiempo`, `onTiempo`, `onFin`, `onEstado`). En móvil usa `react-native-youtube-iframe`; en web, la API de iframes de YouTube (importar sin extensión `.js`) |
+| `VideoYouTube.js` / `VideoYouTube.web.js` | Reproductor de YouTube por segundo de inicio y fin (`ref.irA`, `ref.tiempo`, `onTiempo`, `onFin`, `onEstado`, `onAlternar`, `duracion`). Oculta el slider de YouTube y monta `BarraVideo` abajo (importar sin extensión `.js`) |
+| `BarraVideo.js` | Barra propia de Play/Pausa, tiempo y progreso anti-adelanto (permite volver atrás, bloquea saltar adelante), compartida por móvil y web |
 
 ### Pantallas y componentes propios
 

@@ -68,8 +68,8 @@ Los tiempos son acumulados. Lo que se dice va en cursiva. La chuleta con las res
 
 | Toque | Se dice |
 | --- | --- |
-| Pestaña **Repaso** → **Tutor**. Escribe: *¿Qué es una estructura de control?* | *Un tutor digital, disponible siempre y limitado al temario.* |
-| Llega la respuesta con **Ver 00:21**. Púlsalo. | *También responde con el minuto exacto del vídeo, no con texto inventado.* |
+| Pestaña **Repaso** → **Tutor**. Como acabas de aprobar la `3.2`, se abrirá en la `3.3`: pulsa **Cambiar** y elige la `3.2` (o pregunta sobre la `3.3`, p. ej. *¿Qué es una estructura repetitiva?* → `Ver 00:17`). Escribe: *¿Qué es una estructura de control?* | *Un tutor digital, disponible siempre y limitado al temario.* |
+| Llega la respuesta con **Ver 00:21** (o **Ver 00:17** en la `3.3`). Púlsalo. | *También responde con el minuto exacto del vídeo, no con texto inventado.* |
 | (Si sobra tiempo) Pregunta algo fuera de tema, como *¿Quién ganó el mundial?* | *Si no está en el temario, lo dice.* |
 | | *Al modelo le llega la pregunta y el texto de la lección. Nunca el nombre, el usuario ni el identificador del alumno, y el servidor borra emails, teléfonos y DNI. El modelo de producción está por definir: lo ideal es una IA local, para que la pregunta no salga de nuestro servidor. Hoy responde un modelo de demo que saca las frases del propio catálogo.* |
 
