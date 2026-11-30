@@ -330,3 +330,9 @@ La interfaz Expo aún no estaba en el repositorio. **Resolución.** Se verificó
    **Resolución:** `includeFontPadding: false`, `allowFontScaling={false}` y un `lineHeight` fijo en `AnilloAvance`.
 3. **La cuenta atrás de Shorts se reiniciaba en cada pintado.** La lista crea `onSiguiente` en cada render.
    **Resolución:** el velo final guarda la función en una `ref`.
+
+## Docs · 30/11/2026
+
+- Codex revisó el código y la documentación y añadió el README general en la raíz.
+- Se documentaron la app, el panel, el catálogo, el uso opcional de DeepSeek y el arranque de la demo.
+- Se comprobaron los enlaces internos, el bloque de PowerShell y el diff. El cambio es de documentación.
