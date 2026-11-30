@@ -297,3 +297,14 @@ La interfaz Expo aún no estaba en el repositorio. **Resolución.** Se verificó
    **Resolución:** `Icono.js` usa `aria-hidden` en web y `AnilloAvance.js` rota `<Svg>` con `style={{ transform: [{ rotate: '-90deg' }] }}`.
 3. **Botón de play central en el vídeo de Lección con bajo contraste.**
    **Resolución:** círculo blanco con icono oscuro y sombra suave (`.vp` del mockup) en `VideoYouTube.js` y `VideoYouTube.web.js`.
+
+## Certificados · 30/11/2026
+
+- Codex (GPT-6) preparó el [plan de emisión y verificación empresarial](agents/certificados-instrucciones.md) a partir de la nueva petición de 480.
+- Se revisaron la corrección de intentos en la API, la escritura de progreso y el proveedor que Perfil ya admite. El plan identifica los archivos compartidos con Cuentas e Interfaz.
+- Se contrastaron las ramas con GitHub y se ejecutaron las suites actuales en Node 22.23.1. Pasaron 96 pruebas generales y 18 del tutor. El recorrido de certificados en Expo Go y navegador queda para la implementación.
+
+### Problemas
+
+1. El progreso llega del móvil y la introducción al curso carece de test. **Resolución propuesta:** cotejar cada lección evaluable con los aprobados calculados por la API y documentar la confirmación del alumno como evidencia de la introducción.
+2. El registro de alumnos carece de vínculos laborales. **Resolución propuesta:** 480 valida con la empresa las cuentas de sus empleados y administradores antes de habilitar la consulta empresarial.
