@@ -3,6 +3,8 @@ import { course } from '../src/data/catalog.js';
 import { createStudentStorage, etiqueta } from './almacenamiento.js';
 import { createAccountsService } from './cuentas.js';
 import { createAttemptsService } from './intentos.js';
+import { crearModeloDemo } from './modelo-demo.js';
+import { createTutorService } from './tutor.js';
 import { createStatisticsService } from './estadisticas.js';
 import { crearModeloResumenDemo } from './modelo-resumen-demo.js';
 import { createSummaryService } from './resumen.js';
@@ -56,11 +58,13 @@ function metodoNoAdmitido(response, allow) {
 
 /**
  * @param {import('node:sqlite').DatabaseSync} db
- * @param {{modeloResumen?: import('./resumen.js').ModeloResumen|null}} [opciones] `modeloResumen`
- *   por defecto es el de demo (extractivo, 0 €). Pasa `null` para dejar `GET /resumen` sin modelo
- *   (`503 MODEL_NOT_DEFINED`) o el modelo real de IA local cuando exista.
+ * @param {{modelo?: import('./tutor.js').ModeloTutor|null,
+ *   modeloResumen?: import('./resumen.js').ModeloResumen|null}} [opciones] Los modelos del tutor
+ *   digital (`modelo`) y del resumen semanal (`modeloResumen`). Por defecto, los de demo
+ *   (extractivos, 0 €). Pasa `null` para dejar su ruta sin modelo (`503 MODEL_NOT_DEFINED`) o el
+ *   modelo real de IA local cuando exista.
  */
-export function createApiServer(db, { modeloResumen } = {}) {
+export function createApiServer(db, { modelo, modeloResumen } = {}) {
   const accounts = createAccountsService(db);
   const storage = createStudentStorage(db);
   const attempts = createAttemptsService(db);
@@ -69,6 +73,7 @@ export function createApiServer(db, { modeloResumen } = {}) {
     statistics,
     modelo: modeloResumen === undefined ? crearModeloResumenDemo() : modeloResumen,
   });
+  const tutor = createTutorService(db, modelo === undefined ? crearModeloDemo() : modelo);
 
   /**
    * @param {import('node:http').IncomingMessage} request
@@ -149,6 +154,13 @@ export function createApiServer(db, { modeloResumen } = {}) {
         return responder(response, 201, attempts.saveAttempt(studentId, datos));
       }
       return metodoNoAdmitido(response, 'GET, POST');
+    }
+
+    if (pathname === '/tutor') {
+      const studentId = accounts.authenticate(headers.authorization);
+      if (method !== 'POST') return metodoNoAdmitido(response, 'POST');
+      const datos = await leerJson(request);
+      return responder(response, 200, await tutor.ask(studentId, datos));
     }
 
     throw new ApiError('NOT_FOUND');

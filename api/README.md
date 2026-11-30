@@ -10,7 +10,9 @@ node api/start.mjs
 
 Por defecto escucha en `127.0.0.1:3000` y guarda los datos en `api/datos/academia.sqlite`. Para acceder desde un móvil en la misma red de demo, ejecuta `API_HOST=0.0.0.0 node api/start.mjs` y usa en la app la IP local del equipo que sirve la API. `API_PORT` y `API_DATABASE` permiten cambiar el puerto y el fichero. Para exponer la API fuera del equipo y de la red de demo, sirve las rutas bajo HTTPS.
 
-`createApiServer(db, { modeloResumen }?)` recibe la conexión abierta con `abrirBaseDeDatos(ruta)` y devuelve un servidor de Node. Quien lo crea conserva la responsabilidad de cerrar la conexión. El arranque de la API carga el catálogo mediante `api/catalog-loader.mjs`. El cargador añade el atributo JSON que necesita Node para el import generado para Metro.
+`createApiServer(db, { modelo, modeloResumen }?)` recibe la conexión abierta con `abrirBaseDeDatos(ruta)` y devuelve un servidor de Node. Quien lo crea conserva la responsabilidad de cerrar la conexión. El arranque de la API carga el catálogo mediante `api/catalog-loader.mjs`. El cargador añade el atributo JSON que necesita Node para el import generado para Metro, y el `require` con el que el catálogo carga las transcripciones que usa el tutor digital.
+
+`createApiServer(db, { modelo })` elige el modelo del tutor digital. Sin opciones usa el de demostración (`api/modelo-demo.js`): extractivo, responde con frases del catálogo y no necesita claves ni coste. Con `modelo: null` la ruta responde `503 MODEL_NOT_DEFINED`. Cuando haya IA local se inyecta aquí con la misma interfaz: recibe `{ lesson, tramos, texto, question, messages }` (sin ningún dato del alumno) y devuelve `{ text, segmentIds }`. `modeloResumen` hace lo mismo con el resumen semanal.
 
 ## Rutas
 
@@ -27,6 +29,7 @@ Envía los cuerpos con `Content-Type: application/json`. Las rutas de progreso, 
 | `DELETE /perfil` | — | `200` y `true` si borró ajustes, o `false` si ya estaban vacíos |
 | `POST /intentos` | `{ kind, lessonId, entry, answers: [{ questionId, chosen }] }` | `201` y el [intento corregido y finalizado](../docs/recursos.md#intentos-un-solo-formato) |
 | `GET /intentos` | Filtro opcional `?lessonId=1.2` | `200` y la lista directa del alumno, o `[]`. Ordena por fecha descendente y, si coincide, devuelve primero el último guardado |
+| `POST /tutor` | `{ question, lessonId, messages?: [{ role: 'user'\|'assistant', text }] }` | `200` y `{ answer, citations: [{ segmentId, seconds, label: 'Ver 03:12' }], usage: { used, limit, remaining } }`. [Contrato del tutor](../src/tutor/README.md) |
 | `POST /eventos` | Lote anónimo de hasta 50 eventos `[{ tipo, lessonId, segmentId?, questionId? }]`. Admite `Idempotency-Key` con un UUID v4 por lote. | `200` y `{ guardados }` con el tamaño del lote confirmado |
 | `GET /estadisticas` | Fecha inicial opcional `?desde=AAAA-MM-DD` en UTC. Acceso local. | `200` y `{ alumnosSimulados, tramosMasFallados, leccionesMasSaltadas }` |
 | `GET /resumen` | Fecha inicial opcional `?desde=AAAA-MM-DD` en UTC. Acceso local. | `200` y `{ periodo, tramos, texto }` con los 3 tramos más fallados y el texto del modelo. Sin tramos con 5 fallos, `texto: null` |
@@ -40,6 +43,8 @@ Un intento lleva al menos una respuesta. Cada id debe existir en el catálogo y 
 
 El servidor asigna identidad, id, fecha ISO y corrección. Guarda el intento y suma un `fallo` por respuesta incorrecta en la misma transacción. El día del recuento se toma de la fecha UTC. Si dos respuestas fallan en un mismo tramo, su contador aumenta en dos. La app envía el intento una vez y deja el recuento de fallos a esta ruta.
 
+El tutor exige `lessonId` de una lección del catálogo y una pregunta de 1 a 600 caracteres; `messages` admite como mucho los 4 últimos. Antes de llamar al modelo, la API borra emails, teléfonos y DNI de la pregunta y de los mensajes, y añade el texto de la lección. Al modelo no le llegan ni el `studentId` ni el nombre: la API los usa solo para contar mensajes por alumno y día en la tabla `tutor_mensajes` (20 al día; el 21.º responde `429`). El contador sube solo cuando el modelo responde, así que un fallo del modelo no gasta cuota. La conversación en sí no se guarda en la API: vive en el móvil ([src/tutor](../src/tutor/README.md)).
+
 ### Errores
 
 La API devuelve `{ code, message }`.
@@ -51,30 +56,37 @@ La API devuelve `{ code, message }`.
 | `INVALID_PROGRESS` (400), `INVALID_PROFILE` (400) | El registro no cumple el formato de su ruta. |
 | `INVALID_ATTEMPT` (400) | El tipo, la lección, la entrada o las claves del test son incoherentes. También se aplica a un test de lección sin sus ocho respuestas. |
 | `INVALID_ATTEMPT_ANSWER` (400) | Una pregunta falta, se repite o tiene una opción inválida. También se aplica a un repaso sin respuestas. |
+| `INVALID_TUTOR_QUESTION` (400) | La pregunta del tutor está vacía o pasa de 600 caracteres. |
+| `INVALID_TUTOR_CONTEXT` (400) | Falta la lección, o los mensajes del tutor no son válidos o pasan de 4. |
 | `INVALID_EVENTS` (400) | El cuerpo, un evento o el UUID del lote incumple el contrato de analítica. |
 | `INVALID_DATE` (400) | La fecha inicial falta en un filtro enviado o es inválida. |
 | `INVALID_CREDENTIALS` (401) | El usuario o la contraseña son incorrectos. |
 | `UNAUTHORIZED` (401) | Falta un token vigente. |
 | `PANEL_LOCAL_ONLY` (403) | La consulta de estadísticas, de resumen o del panel llega desde fuera del ordenador de la API. |
 | `NOT_FOUND` (404), `COURSE_NOT_FOUND` (404) | Ruta o curso desconocido. |
+| `LESSON_NOT_FOUND` (404) | El `lessonId` del tutor no existe en el catálogo. |
 | `METHOD_NOT_ALLOWED` (405) | El método no está disponible para esa ruta. |
 | `USER_EXISTS` (409) | Ya existe una cuenta con ese usuario. |
 | `STALE_RECORD` (412) | El registro cambió desde la última lectura. |
 | `BODY_TOO_LARGE` (413) | El cuerpo supera 64 KiB. |
+| `TUTOR_LIMIT` (429) | El alumno llegó a sus 20 preguntas del día al tutor. |
 | `INTERNAL_ERROR` (500) | La API no pudo completar la operación. |
-| `MODEL_ERROR` (500) | El modelo no ha podido responder o ha devuelto un texto vacío. |
-| `MODEL_NOT_DEFINED` (503) | La API no tiene modelo configurado para generar el resumen. |
+| `MODEL_ERROR` (500) | El modelo del tutor o del resumen no ha podido responder, o ha devuelto un texto vacío o con otro formato. |
+| `MODEL_NOT_DEFINED` (503) | La API se arrancó sin modelo para esa ruta (`modelo: null` o `modeloResumen: null`). |
 
 ## Conectar los almacenes a la sesión
 
 Crea un transporte por sesión. Los almacenes verifican el resultado y conservan las firmas de Cursos y Perfil. El `studentId` que recibe el transporte se utiliza para comprobar la sesión activa en el dispositivo.
 
 ```js
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { academyApiPrivacy } from '../src/almacenamiento/privacy.js';
 import { createCoursesService, createHttpProgressStore } from '../src/cursos/index.js';
 import { createHomeService } from '../src/inicio/index.js';
 import { createLessonService } from '../src/leccion/index.js';
 import { createHttpProfileStore, createProfileService } from '../src/perfil/index.js';
+import { createTutorService } from '../src/tutor/index.js';
+import { createAsyncStorageConversationStore } from '../src/tutor/storage.js';
 import { createHttpAttempts, createTestService } from '../src/test/index.js';
 
 export function montarServicios(baseUrl, sesion) {
@@ -112,8 +124,10 @@ export function montarServicios(baseUrl, sesion) {
     home: createHomeService(courses),
     lesson,
     test: createTestService({ lesson, attempts }),
+    tutor: createTutorService({ store: createAsyncStorageConversationStore(AsyncStorage), send: enviar }),
     profile: createProfileService({
       courses, profileStore: createHttpProfileStore(enviar), identity, assessments: attempts,
+      tutor,
     }),
   };
 }
@@ -160,7 +174,7 @@ Sin `desde`, el periodo son los últimos 7 días en UTC. El texto se guarda en m
 
 ## Datos, privacidad y coste
 
-SQLite guarda un identificador opaco por cuenta, el usuario y el nombre visible. La contraseña se deriva con `scrypt` y una sal aleatoria por cuenta. La sesión dura siete días y SQLite conserva la huella del token. Borrar los ajustes de Perfil elimina el nombre visible local y la preferencia de avisos. Conserva el nombre de la cuenta, el progreso y los intentos. El historial privado guarda ids de pregunta, índices elegidos y corrección. Los enunciados, opciones y explicaciones siguen en el catálogo. La tabla `recuentos` guarda solo `dia`, `lessonId`, `segmentId`, `tipo` y `cuenta`. Estas operaciones tienen un coste de inferencia de 0 €. El resumen semanal también cuesta 0 € con el modelo de demo; el modelo real, como el del tutor, está por definir (SPEC §7).
+SQLite guarda un identificador opaco por cuenta, el usuario y el nombre visible. La contraseña se deriva con `scrypt` y una sal aleatoria por cuenta. La sesión dura siete días y SQLite conserva la huella del token. Borrar los ajustes de Perfil elimina el nombre visible local y la preferencia de avisos. Conserva el nombre de la cuenta, el progreso y los intentos. El historial privado guarda ids de pregunta, índices elegidos y corrección. Los enunciados, opciones y explicaciones siguen en el catálogo. La tabla `recuentos` guarda solo `dia`, `lessonId`, `segmentId`, `tipo` y `cuenta`, y `tutor_mensajes` solo `student_id`, `dia` y `cuenta`: del chat no guarda el texto. Estas operaciones tienen un coste de inferencia de 0 €. El tutor digital y el resumen semanal también cuestan 0 € con sus modelos de demo; el modelo real está por definir (SPEC §7).
 
 ## Preparar las cuentas de demo
 
