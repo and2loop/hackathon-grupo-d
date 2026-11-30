@@ -1,6 +1,7 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { colores, medidas, sombras } from '../tema.js';
 import { Icono } from './Icono.js';
+import { Pulsable } from './movimiento.js';
 
 /** Colores de cada variante: fondo, texto y si lleva sombra. */
 const VARIANTES = {
@@ -19,7 +20,7 @@ const VARIANTES = {
 };
 
 /**
- * Botón grande, fácil de pulsar con el pulgar.
+ * Botón grande, fácil de pulsar con el pulgar. Se hunde con un muelle y vibra suave al pulsarlo.
  * @param {{
  *   titulo: string,
  *   onPress: () => void,
@@ -46,19 +47,19 @@ export function Boton({
   const inactivo = desactivado || cargando;
   const v = VARIANTES[variante] ?? VARIANTES.primario;
   return (
-    <Pressable
+    <Pulsable
       accessibilityRole="button"
       accessibilityLabel={etiqueta ?? titulo}
       accessibilityState={{ disabled: inactivo, busy: cargando }}
       onPress={onPress}
       disabled={inactivo}
-      style={({ pressed }) => [
+      escala={0.96}
+      style={[
         estilos.base,
         compacto && estilos.compacto,
         { backgroundColor: v.fondo },
         !inactivo && v.sombra,
-        pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] },
-        inactivo && { opacity: 0.45 },
+        desactivado && { opacity: 0.45 },
         estilo,
       ]}
     >
@@ -72,7 +73,7 @@ export function Boton({
           </Text>
         </View>
       )}
-    </Pressable>
+    </Pulsable>
   );
 }
 

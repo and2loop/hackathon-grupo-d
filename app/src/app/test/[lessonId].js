@@ -1,19 +1,16 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Boton } from '../../componentes/Boton.js';
 import { Cargando, ErrorConReintento } from '../../componentes/Estados.js';
-import { Icono } from '../../componentes/Icono.js';
 import { Aviso, Tarjeta } from '../../componentes/leccion/Piezas.js';
-import { Fila, Grupo } from '../../componentes/Lista.js';
 import { Pantalla } from '../../componentes/Pantalla.js';
-import { Etiqueta } from '../../componentes/Piezas.js';
+import { Correccion, ListaFallos, NotaFinal, vibrarCorreccion } from '../../componentes/test/Piezas.js';
 import { BarraProgreso, TarjetaPregunta } from '../../componentes/test/TarjetaPregunta.js';
 import { useCarga } from '../../componentes/useCarga.js';
 import { COURSE_ID, findLesson } from '../../catalogo.js';
 import { abrirDestino } from '../../navegacion.js';
 import { useSesion } from '../../sesion.js';
-import { colores, letra, medidas, sombras } from '../../tema.js';
 
 /** Respuestas de `getAttempt` → mapa por pregunta. */
 function porPregunta(answers) {
@@ -44,6 +41,7 @@ export default function Test() {
   const [ocupado, setOcupado] = useState(null);
   const [errorAccion, setErrorAccion] = useState(null);
   const [resultado, setResultado] = useState(null);
+  const desplazable = useRef(null);
 
   // Intento nuevo: se empieza de cero.
   useEffect(() => {
@@ -69,7 +67,10 @@ export default function Test() {
     setErrorAccion(null);
     try {
       const correccion = await servicios.test.answerQuestion(studentId, sesionTest, pregunta.id, opcion);
+      vibrarCorreccion(correccion);
       setRespuestas((previas) => new Map(previas).set(pregunta.id, correccion));
+      // Baja hasta la corrección y los botones, que quedan cerca del pulgar.
+      setTimeout(() => desplazable.current?.scrollToEnd({ animated: true }), 80);
     } catch (e) {
       setErrorAccion(e);
     } finally {
@@ -109,7 +110,7 @@ export default function Test() {
 
   if (!servicios) return null;
   const subtitulo = leccion ? `${leccion.id} ${leccion.title}` : lessonId;
-  if (cargando) return <Cargando texto="Preparando el test…" />;
+  if (cargando) return <Pantalla><Cargando forma="test" texto="Preparando el test…" /></Pantalla>;
   if (error) {
     return (
       <Pantalla titulo="Test de la lección" subtitulo={subtitulo}>
@@ -140,24 +141,15 @@ export default function Test() {
     const siguiente = progress?.nextTarget ? findLesson(progress.nextTarget.lessonId) : null;
     return (
       <Pantalla titulo={passed ? '¡Aprobado!' : 'Casi'} subtitulo={subtitulo}>
-        <View style={[estilos.nota, sombras.tarjeta, passed && estilos.notaAprobado]}>
-          <View style={[estilos.notaIcono, passed ? estilos.notaIconoBien : estilos.notaIconoCasi]}>
-            <Icono
-              nombre={passed ? 'trophy' : 'target'}
-              tamano={26}
-              color={passed ? colores.sobrePrimario : colores.texto}
-              grosor={2}
-            />
-          </View>
-          <Text style={estilos.notaNumero}>{attempt.correctAnswers} de {attempt.evaluatedAnswers}</Text>
-          <Text style={estilos.notaTexto}>
-            {passed
-              ? entry === 'before_video'
-                ? 'Ya lo sabías: la lección cuenta como hecha sin ver el vídeo.'
-                : 'Lección completada.'
-              : 'Hacen falta 6 aciertos para aprobar. Repasa los fallos y vuelve a intentarlo.'}
-          </Text>
-        </View>
+        <NotaFinal
+          bien={passed}
+          cifra={`${attempt.correctAnswers} de ${attempt.evaluatedAnswers}`}
+          texto={passed
+            ? entry === 'before_video'
+              ? 'Ya lo sabías: la lección cuenta como hecha sin ver el vídeo.'
+              : 'Lección completada.'
+            : 'Hacen falta 6 aciertos para aprobar. Repasa los fallos y vuelve a intentarlo.'}
+        />
 
         {errorAccion ? <Aviso tono="error" texto={errorAccion.message ?? 'Algo ha fallado.'} /> : null}
 
@@ -186,22 +178,10 @@ export default function Test() {
           </View>
         )}
 
-        {fallos.length > 0 ? (
-          <Grupo titulo="Para repasar">
-            {fallos.map((q, i) => {
-              const etiqueta = respuestas.get(q.id)?.reviewLabel;
-              return (
-                <Fila
-                  key={q.id}
-                  titulo={q.prompt}
-                  derecha={etiqueta ? <Etiqueta texto={etiqueta} tono="verde" icono="play" /> : undefined}
-                  onPress={etiqueta ? () => repasar(q.id) : undefined}
-                  ultima={i === fallos.length - 1}
-                />
-              );
-            })}
-          </Grupo>
-        ) : null}
+        <ListaFallos
+          fallos={fallos.map((q) => ({ id: q.id, prompt: q.prompt, reviewLabel: respuestas.get(q.id)?.reviewLabel }))}
+          onVer={repasar}
+        />
       </Pantalla>
     );
   }
@@ -213,14 +193,8 @@ export default function Test() {
   const verFallo = correccion && !correccion.correct && correccion.reviewLabel;
 
   return (
-    <Pantalla titulo="Test de la lección" subtitulo={subtitulo}>
+    <Pantalla titulo="Test de la lección" subtitulo={subtitulo} desplazableRef={desplazable}>
       <BarraProgreso hechas={respuestas.size} total={total} />
-
-      {correccion && !correccion.correct ? (
-        <Aviso tono="error" texto={`Incorrecta. ${correccion.explanation}`} />
-      ) : null}
-      {correccion?.correct ? <Aviso texto={`Correcta. ${correccion.explanation}`} /> : null}
-      {errorAccion ? <Aviso tono="error" texto={errorAccion.message ?? 'Algo ha fallado.'} /> : null}
 
       <TarjetaPregunta
         numero={indice + 1}
@@ -230,6 +204,10 @@ export default function Test() {
         onElegir={(opcion) => elegir(pregunta, opcion)}
         ocupado={ocupado !== null}
       />
+
+      {/* Debajo de la tarjeta: la corrección no empuja la pregunta que se acaba de tocar. */}
+      {correccion ? <Correccion correccion={{ ...correccion, questionId: pregunta.id }} /> : null}
+      {errorAccion ? <Aviso tono="error" texto={errorAccion.message ?? 'Algo ha fallado.'} /> : null}
 
       <View style={estilos.pie}>
         {verFallo ? (
@@ -258,7 +236,12 @@ export default function Test() {
               cargando={ocupado === 'terminar'}
             />
           ) : (
-            <Boton titulo="Siguiente" icono="arrowRight" onPress={() => setIndice((n) => n + 1)} desactivado={!correccion} />
+            <Boton
+              titulo="Siguiente"
+              icono="arrowRight"
+              onPress={() => { setIndice((n) => n + 1); desplazable.current?.scrollTo({ y: 0, animated: true }); }}
+              desactivado={!correccion}
+            />
           )}
         </View>
       </View>
@@ -271,12 +254,5 @@ export default function Test() {
 }
 
 const estilos = StyleSheet.create({
-  nota: { backgroundColor: colores.superficie, borderRadius: medidas.radio, padding: 22, gap: 8, alignItems: 'center' },
-  notaAprobado: { borderWidth: 1.5, borderColor: colores.primario },
-  notaIcono: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
-  notaIconoBien: { backgroundColor: colores.primario },
-  notaIconoCasi: { backgroundColor: colores.fondo },
-  notaNumero: { fontSize: 40, fontWeight: '800', color: colores.texto, fontVariant: ['tabular-nums'] },
-  notaTexto: { ...letra.cuerpo, color: colores.textoSuave, textAlign: 'center', lineHeight: 21 },
   pie: { flexDirection: 'row', gap: 10 },
 });

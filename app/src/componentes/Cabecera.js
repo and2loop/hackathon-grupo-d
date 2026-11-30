@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { colores, sombras } from '../tema.js';
 import { Icono } from './Icono.js';
+import { Pulsable } from './movimiento.js';
 
 /**
  * Marca de 480 Academy: «480» en verde sobre una pastilla grafito y «Academy» al lado.
@@ -40,30 +41,27 @@ export function Marca({ oscuro = false, grande = false }) {
 
 /**
  * Botón redondo de la cabecera (volver, campana…).
- * @param {{icono: any, etiqueta: string, onPress: () => void, oscuro?: boolean, punto?: boolean}} props
+ * @param {{icono: any, etiqueta: string, onPress: () => void, oscuro?: boolean}} props
  */
-export function BotonRedondo({ icono, etiqueta, onPress, oscuro = false, punto = false }) {
+export function BotonRedondo({ icono, etiqueta, onPress, oscuro = false }) {
   return (
-    <Pressable
+    <Pulsable
       accessibilityRole="button"
       accessibilityLabel={etiqueta}
       hitSlop={6}
       onPress={onPress}
-      style={({ pressed }) => [
-        estilos.redondo,
-        oscuro ? estilos.redondoOscuro : [estilos.redondoClaro, sombras.flotante],
-        pressed && { transform: [{ scale: 0.94 }], opacity: 0.85 },
-      ]}
+      escala={0.9}
+      style={[estilos.redondo, oscuro ? estilos.redondoOscuro : [estilos.redondoClaro, sombras.flotante]]}
     >
       <Icono nombre={icono} tamano={21} color={oscuro ? '#FFFFFF' : colores.texto} />
-      {punto ? <View style={[estilos.punto, { borderColor: oscuro ? colores.oscuro : colores.superficie }]} /> : null}
-    </Pressable>
+    </Pulsable>
   );
 }
 
 /**
  * Cabecera de la app, como la del mockup: volver (si hace falta) · marca 480 · campana.
- * La campana abre los ajustes de notificaciones.
+ * La campana abre los ajustes de notificaciones. No lleva punto de «sin leer»: la app aún no
+ * envía avisos, y un punto fijo haría creer que hay algo pendiente.
  * @param {{atras?: (() => void)|null, oscuro?: boolean, campana?: boolean}} props
  */
 export function Cabecera({ atras = null, oscuro = false, campana = true }) {
@@ -79,7 +77,6 @@ export function Cabecera({ atras = null, oscuro = false, campana = true }) {
           <BotonRedondo
             icono="bell"
             etiqueta="Notificaciones"
-            punto
             oscuro={oscuro}
             onPress={() => router.push('/ajustes/notificaciones')}
           />
@@ -105,14 +102,4 @@ const estilos = StyleSheet.create({
   redondo: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   redondoClaro: { backgroundColor: colores.superficie },
   redondoOscuro: { backgroundColor: 'rgba(255,255,255,0.14)' },
-  punto: {
-    position: 'absolute',
-    top: 8,
-    right: 9,
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    borderWidth: 2,
-    backgroundColor: colores.secundario,
-  },
 });

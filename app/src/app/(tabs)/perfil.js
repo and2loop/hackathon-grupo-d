@@ -54,7 +54,7 @@ export default function Perfil() {
     return { perfil, avisos };
   }, [studentId]);
 
-  if (!datos && cargando) return <Pantalla titulo="Perfil"><Cargando /></Pantalla>;
+  if (!datos && cargando) return <Pantalla><Cargando forma="perfil" /></Pantalla>;
   if (!datos) return <Pantalla titulo="Perfil"><ErrorConReintento error={error} onReintentar={recargar} /></Pantalla>;
 
   const { identity, summary, sections } = datos.perfil;
@@ -64,7 +64,7 @@ export default function Perfil() {
   const desde = antiguedad(identity.joinedAt);
 
   return (
-    <Pantalla>
+    <Pantalla onRefrescar={recargar} cargando={cargando}>
       <View style={estilos.cabecera}>
         <Avatar iniciales={identity.initials} />
         <View style={{ flex: 1, gap: 3 }}>

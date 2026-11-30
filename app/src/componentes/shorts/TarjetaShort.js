@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
 import { secondsToMMSS } from '../../catalogo.js';
 import { colores, medidas } from '../../tema.js';
+import { ALTO_BARRA_FINA } from '../BarraVideo.js';
 import { Icono } from '../Icono.js';
+import { Pulsable } from '../movimiento.js';
 // Sin extensión: así Metro elige VideoYouTube.web.js en el navegador.
 import { VideoYouTube } from '../VideoYouTube';
 import { nombreDelTipo } from './tipos.js';
@@ -10,8 +12,86 @@ import { nombreDelTipo } from './tipos.js';
 /** Espacio reservado arriba para la barra fija (botón volver + marca 480). */
 const ALTO_BARRA_SUPERIOR = 56;
 
-/** Espera antes de pasar automáticamente al siguiente clip al terminar uno. */
-const ESPERA_AUTO_SIGUIENTE_MS = 1500;
+/** Cuenta atrás visible antes de pasar solo al siguiente clip (se puede cancelar). */
+const ESPERA_AUTO_SIGUIENTE_MS = 4000;
+/** Con más clips que esto, las barritas no caben: se pinta una barra continua. */
+const MAXIMO_BARRITAS = 12;
+
+/**
+ * Progreso del feed: una barrita por clip si son pocos; si no, una barra continua.
+ * @param {{indice: number, total: number}} props  `indice` empieza en 1.
+ */
+function ProgresoFeed({ indice, total }) {
+  if (total <= MAXIMO_BARRITAS) {
+    return (
+      <View style={estilos.barras}>
+        {Array.from({ length: total }, (_, i) => (
+          <View key={i} style={[estilos.barra, i < indice && estilos.barraHecha]} />
+        ))}
+      </View>
+    );
+  }
+  return (
+    <View style={[estilos.barras, estilos.barra]}>
+      <View style={[estilos.barraHecha, { width: `${(indice / total) * 100}%`, height: '100%', borderRadius: 3 }]} />
+    </View>
+  );
+}
+
+/**
+ * Velo al acabar un clip: cuenta atrás de 4 s hasta el siguiente, con «Quedarme» para cancelarla
+ * y «Repetir». En el último clip solo ofrece repetir.
+ */
+function VeloFinal({ alto, ultima, onRepetir, onSiguiente }) {
+  const [cuentaAtras, setCuentaAtras] = useState(!ultima);
+  const progreso = useRef(new Animated.Value(0)).current;
+  // En una ref: la lista crea la función en cada pintado y eso no debe reiniciar la cuenta.
+  const siguiente = useRef(onSiguiente);
+  siguiente.current = onSiguiente;
+
+  useEffect(() => {
+    if (!cuentaAtras) return undefined;
+    progreso.setValue(0);
+    const animacion = Animated.timing(progreso, {
+      toValue: 1,
+      duration: ESPERA_AUTO_SIGUIENTE_MS,
+      easing: Easing.linear,
+      useNativeDriver: false,
+    });
+    animacion.start(({ finished }) => { if (finished) siguiente.current?.(); });
+    return () => animacion.stop();
+  }, [cuentaAtras, progreso]);
+
+  const ancho = progreso.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
+
+  return (
+    <View style={[estilos.veloTerminado, { height: alto }]}>
+      {cuentaAtras ? (
+        <>
+          <Text style={estilos.textoVelo}>Siguiente clip…</Text>
+          <View style={estilos.cuenta}>
+            <Animated.View style={[estilos.cuentaRelleno, { width: ancho }]} />
+          </View>
+          <View style={estilos.botonesVelo}>
+            <Pulsable accessibilityRole="button" onPress={() => setCuentaAtras(false)} style={estilos.botonVelo}>
+              <Text style={estilos.botonVeloTexto}>Quedarme</Text>
+            </Pulsable>
+            <Pulsable accessibilityRole="button" onPress={onSiguiente} style={[estilos.botonVelo, estilos.botonVeloPrimario]}>
+              <Text style={[estilos.botonVeloTexto, { color: colores.sobrePrimario }]}>Ir ya</Text>
+            </Pulsable>
+          </View>
+        </>
+      ) : (
+        <Pulsable accessibilityRole="button" accessibilityLabel="Volver a ver el clip" onPress={onRepetir} style={estilos.repetir}>
+          <View style={estilos.circuloGrande}>
+            <Icono nombre="refresh" tamano={24} color={colores.oscuro} grosor={2.2} />
+          </View>
+          <Text style={estilos.textoVelo}>Volver a ver</Text>
+        </Pulsable>
+      )}
+    </View>
+  );
+}
 
 /**
  * Una tarjeta del feed a pantalla completa, con el texto arriba (mockup Shorts 1).
@@ -41,13 +121,6 @@ export function TarjetaShort({ item, ancho, alto, margenes, activa, ultima, ocup
     setPausado(false);
   }, [activa]);
 
-  // Al terminar un clip (si no es el último), pasa automáticamente al siguiente tras 1,5 s.
-  useEffect(() => {
-    if (!activa || !terminado || ultima || !onSiguiente) return undefined;
-    const espera = setTimeout(() => onSiguiente(), ESPERA_AUTO_SIGUIENTE_MS);
-    return () => clearTimeout(espera);
-  }, [activa, terminado, ultima, onSiguiente]);
-
   const tramo = `${secondsToMMSS(item.start)}–${secondsToMMSS(item.end)}`;
 
   return (
@@ -66,10 +139,8 @@ export function TarjetaShort({ item, ancho, alto, margenes, activa, ultima, ocup
       <View pointerEvents="none" style={[estilos.mancha, { width: 220, height: 220, right: -80, top: 70 }]} />
 
       <View style={estilos.progreso}>
-        <View style={estilos.barras} accessibilityLabel={`Clip ${item.clipIndex} de ${item.clipCount}`}>
-          {Array.from({ length: item.clipCount }, (_, i) => (
-            <View key={i} style={[estilos.barra, i < item.clipIndex && estilos.barraHecha]} />
-          ))}
+        <View style={{ flex: 1 }} accessible accessibilityLabel={`Clip ${item.clipIndex} de ${item.clipCount}`}>
+          <ProgresoFeed indice={item.clipIndex} total={item.clipCount} />
         </View>
         <Text style={estilos.contador}>{item.clipIndex}/{item.clipCount}</Text>
       </View>
@@ -104,20 +175,16 @@ export function TarjetaShort({ item, ancho, alto, margenes, activa, ultima, ocup
               onFin={() => setTerminado(true)}
             />
             {terminado ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => { setTerminado(false); setPausado(false); setVuelta((n) => n + 1); }}
-                style={[estilos.veloTerminado, { height: altoVideo }]}
-              >
-                <View style={estilos.circuloGrande}>
-                  <Icono nombre="refresh" tamano={24} color={colores.oscuro} grosor={2.2} />
-                </View>
-                <Text style={estilos.textoVelo}>{ultima ? 'Volver a ver' : 'Siguiente clip… (toca para repetir)'}</Text>
-              </Pressable>
+              <VeloFinal
+                alto={altoVideo}
+                ultima={ultima || !onSiguiente}
+                onRepetir={() => { setTerminado(false); setPausado(false); setVuelta((n) => n + 1); }}
+                onSiguiente={onSiguiente}
+              />
             ) : null}
           </View>
         ) : (
-          <View style={[estilos.miniatura, { height: altoVideo + 46 }]}>
+          <View style={[estilos.miniatura, { height: altoVideo + ALTO_BARRA_FINA }]}>
             {item.youtubeId ? (
               <Image
                 source={{ uri: `https://i.ytimg.com/vi/${item.youtubeId}/mqdefault.jpg` }}
@@ -168,13 +235,14 @@ export function TarjetaShort({ item, ancho, alto, margenes, activa, ultima, ocup
 /** Botón redondo con icono vectorial y texto debajo, como el carril del mockup. */
 function BotonCarril({ icono, texto, onPress, cargando, desactivado, primario = false }) {
   return (
-    <Pressable
+    <Pulsable
       accessibilityRole="button"
       accessibilityLabel={texto}
       accessibilityState={{ disabled: desactivado, busy: cargando }}
       disabled={desactivado}
       onPress={onPress}
-      style={({ pressed }) => [estilos.botonCarril, (pressed || (desactivado && !cargando)) && { opacity: 0.65 }]}
+      escala={0.92}
+      style={[estilos.botonCarril, desactivado && !cargando && { opacity: 0.65 }]}
     >
       <View style={[estilos.circulo, primario && { backgroundColor: colores.primario }]}>
         {cargando ? (
@@ -190,7 +258,7 @@ function BotonCarril({ icono, texto, onPress, cargando, desactivado, primario = 
         )}
       </View>
       <Text style={estilos.textoBoton}>{texto}</Text>
-    </Pressable>
+    </Pulsable>
   );
 }
 
@@ -221,7 +289,22 @@ const estilos = StyleSheet.create({
   motivo: { color: 'rgba(255,255,255,0.82)', fontSize: 15, lineHeight: 21 },
   miniatura: { backgroundColor: '#000', overflow: 'hidden' },
   velo: { alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: 'rgba(0,0,0,0.35)' },
-  veloTerminado: { position: 'absolute', left: 0, right: 0, top: 0, alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: 'rgba(0,0,0,0.5)' },
+  veloTerminado: { position: 'absolute', left: 0, right: 0, top: 0, alignItems: 'center', justifyContent: 'center', gap: 12, backgroundColor: 'rgba(0,0,0,0.62)' },
+  cuenta: { width: 160, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' },
+  cuentaRelleno: { height: '100%', backgroundColor: colores.primario },
+  botonesVelo: { flexDirection: 'row', gap: 10 },
+  botonVelo: {
+    minHeight: 44,
+    minWidth: 110,
+    paddingHorizontal: 16,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.16)',
+  },
+  botonVeloPrimario: { backgroundColor: colores.primario },
+  botonVeloTexto: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  repetir: { alignItems: 'center', gap: 8 },
   circuloGrande: { width: 56, height: 56, borderRadius: 28, backgroundColor: blanco, alignItems: 'center', justifyContent: 'center' },
   textoVelo: { color: blanco, fontSize: 15, fontWeight: '600' },
   pie: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },

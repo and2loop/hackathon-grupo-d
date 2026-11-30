@@ -1,15 +1,46 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Boton } from '../componentes/Boton.js';
 import { Marca } from '../componentes/Cabecera.js';
 import { Icono } from '../componentes/Icono.js';
+import { animarLayout } from '../componentes/movimiento.js';
 import { Pantalla } from '../componentes/Pantalla.js';
 import { Aviso } from '../componentes/Piezas.js';
+import { Segmentado } from '../componentes/repaso/Segmentado.js';
+import { vibrar } from '../haptica.js';
 import { useSesion } from '../sesion.js';
-import { colores, letra, medidas, sombras } from '../tema.js';
+import { colores, medidas, sombras } from '../tema.js';
+
+const MODOS = [
+  { valor: 'entrar', titulo: 'Entrar' },
+  { valor: 'registro', titulo: 'Crear cuenta' },
+];
+
+/**
+ * Campo del formulario: icono, texto y, si se pide, algo a la derecha (ver la contraseña).
+ * La fila se tiñe de verde suave mientras el campo tiene el foco.
+ */
+function Campo({ icono, ultimo = false, derecha = null, entradaRef, ...props }) {
+  const [foco, setFoco] = useState(false);
+  return (
+    <View style={[estilos.filaCampo, !ultimo && estilos.separador, foco && estilos.filaFoco]}>
+      <Icono nombre={icono} tamano={19} color={foco ? colores.primarioTexto : colores.textoTenue} />
+      <TextInput
+        ref={entradaRef}
+        style={estilos.campo}
+        placeholderTextColor={colores.textoTenue}
+        onFocus={() => setFoco(true)}
+        onBlur={() => setFoco(false)}
+        {...props}
+      />
+      {derecha}
+    </View>
+  );
+}
 
 /**
  * Entrar o registrarse. Solo se pide usuario, contraseña y nombre visible: sin email (SPEC §6).
+ * Con el teclado se pasa de un campo al siguiente y el último envía el formulario.
  */
 export default function Entrar() {
   const { entrar, registrarse, baseUrl } = useSesion();
@@ -19,31 +50,43 @@ export default function Entrar() {
   const [nombre, setNombre] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState(null);
+  const [verClave, setVerClave] = useState(false);
+  const campoClave = useRef(null);
+  const campoNombre = useRef(null);
 
   const registro = modo === 'registro';
   const completo = usuario.trim() && contraseña && (!registro || nombre.trim());
 
   async function enviar() {
+    if (!completo || enviando) return;
     setEnviando(true);
     setError(null);
     try {
       if (registro) await registrarse(usuario.trim(), contraseña, nombre.trim());
       else await entrar(usuario.trim(), contraseña);
     } catch (fallo) {
+      vibrar('error');
+      animarLayout();
       setError(fallo.message);
     } finally {
       setEnviando(false);
     }
   }
 
+  function cambiarModo(nuevo) {
+    animarLayout();
+    setModo(nuevo);
+    setError(null);
+  }
+
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colores.fondo }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colores.fondo }} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
       <Pantalla cabecera={false}>
         <View style={[estilos.hero, sombras.tarjeta]}>
           <View pointerEvents="none" style={[estilos.halo, estilos.haloVerde]} />
           <View pointerEvents="none" style={[estilos.halo, estilos.haloCian]} />
           <Marca oscuro grande />
-          <Text style={estilos.lema}>Aprende Java a tu ritmo, desde el móvil.</Text>
+          <Text style={estilos.lema}>Formación en tecnología con certificado, a tu ritmo y desde el móvil.</Text>
           <View style={estilos.pastillas}>
             <View style={estilos.pastilla}>
               <Icono nombre="play" tamano={12} color={colores.primario} />
@@ -60,60 +103,62 @@ export default function Entrar() {
           </View>
         </View>
 
-        <View style={estilos.selector} accessibilityRole="tablist">
-          {[['entrar', 'Entrar'], ['registro', 'Crear cuenta']].map(([clave, texto]) => {
-            const activa = modo === clave;
-            return (
-              <Pressable
-                key={clave}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: activa }}
-                onPress={() => { setModo(clave); setError(null); }}
-                style={[estilos.opcion, activa && [estilos.opcionActiva, sombras.tarjeta]]}
-              >
-                <Text style={[estilos.opcionTexto, activa && estilos.opcionTextoActiva]}>{texto}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <Segmentado opciones={MODOS} valor={modo} onCambio={cambiarModo} />
 
         <View style={[estilos.formulario, sombras.tarjeta]}>
-          <View style={[estilos.filaCampo, estilos.separador]}>
-            <Icono nombre="user" tamano={19} color={colores.textoTenue} />
-            <TextInput
-              style={estilos.campo}
-              placeholder="Usuario"
-              placeholderTextColor={colores.textoTenue}
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete="username"
-              value={usuario}
-              onChangeText={setUsuario}
-            />
-          </View>
-          <View style={[estilos.filaCampo, registro && estilos.separador]}>
-            <Icono nombre="lock" tamano={19} color={colores.textoTenue} />
-            <TextInput
-              style={estilos.campo}
-              placeholder="Contraseña"
-              placeholderTextColor={colores.textoTenue}
-              secureTextEntry
-              autoComplete={registro ? 'new-password' : 'current-password'}
-              value={contraseña}
-              onChangeText={setContraseña}
-            />
-          </View>
+          <Campo
+            icono="user"
+            placeholder="Usuario"
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="username"
+            textContentType="username"
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => campoClave.current?.focus()}
+            value={usuario}
+            onChangeText={setUsuario}
+          />
+          <Campo
+            icono="lock"
+            entradaRef={campoClave}
+            ultimo={!registro}
+            placeholder="Contraseña"
+            secureTextEntry={!verClave}
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete={registro ? 'new-password' : 'current-password'}
+            textContentType={registro ? 'newPassword' : 'password'}
+            returnKeyType={registro ? 'next' : 'go'}
+            submitBehavior={registro ? 'submit' : 'blurAndSubmit'}
+            onSubmitEditing={() => (registro ? campoNombre.current?.focus() : enviar())}
+            value={contraseña}
+            onChangeText={setContraseña}
+            derecha={(
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={verClave ? 'Ocultar la contraseña' : 'Ver la contraseña'}
+                onPress={() => { vibrar('seleccion'); setVerClave((v) => !v); }}
+                hitSlop={8}
+                style={estilos.ojo}
+              >
+                <Icono nombre={verClave ? 'eyeOff' : 'eye'} tamano={20} color={verClave ? colores.primarioTexto : colores.textoTenue} />
+              </Pressable>
+            )}
+          />
           {registro ? (
-            <View style={estilos.filaCampo}>
-              <Icono nombre="spark" tamano={19} color={colores.textoTenue} />
-              <TextInput
-                style={estilos.campo}
-                placeholder="Nombre visible (cómo te saludamos)"
-                placeholderTextColor={colores.textoTenue}
-                value={nombre}
-                onChangeText={setNombre}
-              />
-            </View>
+            <Campo
+              icono="spark"
+              entradaRef={campoNombre}
+              ultimo
+              placeholder="Nombre visible (cómo te saludamos)"
+              autoComplete="off"
+              returnKeyType="go"
+              submitBehavior="blurAndSubmit"
+              onSubmitEditing={enviar}
+              value={nombre}
+              onChangeText={setNombre}
+            />
           ) : null}
         </View>
 
@@ -126,15 +171,6 @@ export default function Entrar() {
           cargando={enviando}
           desactivado={!completo}
         />
-
-        <View style={[estilos.privacidad, sombras.tarjeta]}>
-          <View style={estilos.escudo}>
-            <Icono nombre="shield" tamano={18} color={colores.primarioTexto} grosor={2.1} />
-          </View>
-          <Text style={estilos.notaPrivacidad}>
-            No pedimos email. Tu nombre, tu usuario y tu identificador nunca llegan a ninguna IA.
-          </Text>
-        </View>
 
         {__DEV__ ? <Text style={estilos.api}>API: {baseUrl}</Text> : null}
       </Pantalla>
@@ -169,32 +205,12 @@ const estilos = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.1)',
   },
   pastillaTexto: { fontSize: 12, fontWeight: '700', color: '#FFFFFF' },
-  selector: { flexDirection: 'row', backgroundColor: colores.linea, borderRadius: 10, padding: 3 },
-  opcion: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
-  opcionActiva: { backgroundColor: colores.superficie },
-  opcionTexto: { fontSize: 15, fontWeight: '600', color: colores.textoSuave },
-  opcionTextoActiva: { color: colores.texto, fontWeight: '700' },
-  formulario: { backgroundColor: colores.superficie, borderRadius: medidas.radio, paddingHorizontal: 16, overflow: 'hidden' },
-  filaCampo: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54 },
+  formulario: { backgroundColor: colores.superficie, borderRadius: medidas.radio, overflow: 'hidden' },
+  filaCampo: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, paddingHorizontal: 16 },
+  filaFoco: { backgroundColor: '#F4FDF8' },
+  ojo: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', marginRight: -8 },
   separador: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#D8D8DE' },
-  campo: { flex: 1, minHeight: 50, fontSize: 16, color: colores.texto },
-  privacidad: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    backgroundColor: colores.superficie,
-    borderRadius: medidas.radio,
-    padding: 14,
-    marginTop: 4,
-  },
-  escudo: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    backgroundColor: colores.primarioSuave,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  notaPrivacidad: { flex: 1, ...letra.pequena, color: colores.textoSuave, lineHeight: 18 },
-  api: { ...letra.pequena, color: colores.textoTenue, textAlign: 'center', marginTop: 4 },
+  // En el navegador, sin el borde del foco: la fila ya se tiñe de verde.
+  campo: { flex: 1, minHeight: 50, fontSize: 16, color: colores.texto, ...Platform.select({ web: { outlineStyle: 'none' }, default: {} }) },
+  api: { fontSize: 13, lineHeight: 18, color: colores.textoTenue, textAlign: 'center', marginTop: 4 },
 });

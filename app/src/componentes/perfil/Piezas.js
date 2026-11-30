@@ -1,16 +1,22 @@
 /**
  * Piezas propias de Perfil y sus ajustes. Las comunes (Grupo, Fila, Boton…) están en ../.
  */
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { Platform, StyleSheet, Switch, Text, View } from 'react-native';
 import { colores, letra, medidas, sombras } from '../../tema.js';
 import { Boton } from '../Boton.js';
 import { Icono } from '../Icono.js';
 import { Baldosa } from '../Lista.js';
+import { vibrar } from '../../haptica.js';
+
+/** Oculta una pieza decorativa al lector de pantalla, sin avisos de React en el navegador. */
+const OCULTO = Platform.OS === 'web'
+  ? { 'aria-hidden': true }
+  : { accessibilityElementsHidden: true, importantForAccessibility: 'no' };
 
 /** Círculo con las iniciales del alumno (el `.av` verde 480 del mockup de Perfil). */
 export function Avatar({ iniciales }) {
   return (
-    <View style={[estilos.avatar, sombras.boton]} accessibilityElementsHidden importantForAccessibility="no">
+    <View style={[estilos.avatar, sombras.boton]} {...OCULTO}>
       <Text style={estilos.avatarTexto}>{iniciales}</Text>
     </View>
   );
@@ -43,7 +49,7 @@ export function FilaInterruptor({ titulo, detalle, icono, tono = 'secundario', v
       <Switch
         accessibilityLabel={titulo}
         value={valor}
-        onValueChange={onCambio}
+        onValueChange={(nuevo) => { vibrar('seleccion'); onCambio(nuevo); }}
         disabled={desactivado}
         trackColor={{ true: colores.primarioTexto, false: colores.linea }}
         thumbColor="#FFFFFF"

@@ -1,8 +1,9 @@
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { secondsToMMSS } from '../../catalogo.js';
 import { colores, medidas, sombras } from '../../tema.js';
 import { Icono } from '../Icono.js';
 import { Etiqueta } from '../Piezas.js';
+import { Pulsable } from '../movimiento.js';
 
 /**
  * Miniatura ligera de YouTube (320×180, unos 10 KB): carga bien en 4G.
@@ -41,13 +42,14 @@ export function TarjetaVideo({
 }) {
   const avance = durationSeconds ? Math.min(1, positionSeconds / durationSeconds) : 0;
   return (
-    <Pressable
+    <Pulsable
       accessibilityRole="button"
       accessibilityLabel={`${etiqueta}. ${titulo}. ${lineas.join('. ')}`}
       accessibilityState={{ busy: ocupado, disabled: ocupado }}
       disabled={ocupado}
       onPress={onPress}
-      style={({ pressed }) => [estilos.tarjeta, sombras.tarjeta, (pressed || ocupado) && { opacity: 0.88, transform: [{ scale: 0.99 }] }]}
+      escala={0.98}
+      style={[estilos.tarjeta, sombras.tarjeta]}
     >
       <View style={estilos.video}>
         {youtubeId ? (
@@ -88,7 +90,7 @@ export function TarjetaVideo({
           <Text style={estilos.botonTexto}>{ocupado ? 'Abriendo…' : etiqueta}</Text>
         </View>
       </View>
-    </Pressable>
+    </Pulsable>
   );
 }
 

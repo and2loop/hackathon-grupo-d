@@ -57,6 +57,9 @@ export function TestsDeRepaso() {
           sesionTest={sesionTest}
           onSalir={salir}
           onGuardado={historial.recargar}
+          onDesplazar={(destino) => (destino === 'abajo'
+            ? desplazable.current?.scrollToEnd({ animated: true })
+            : desplazable.current?.scrollTo({ y: 0, animated: true }))}
         />
       ) : null}
       {/* El generador sigue montado durante el test: al acabar, conserva las lecciones elegidas. */}

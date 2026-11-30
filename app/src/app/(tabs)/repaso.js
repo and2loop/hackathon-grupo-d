@@ -29,7 +29,7 @@ export default function Repaso() {
   return (
     <SafeAreaView style={estilos.fondo} edges={['top', 'left', 'right']}>
       {/* Raíz de la pestaña: así el desplazamiento por el teclado no necesita desfase. */}
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
         <Cabecera />
         <View style={estilos.cabecera}>
           <Text style={estilos.titulo} accessibilityRole="header">Repaso</Text>

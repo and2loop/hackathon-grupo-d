@@ -7,6 +7,11 @@ export const colores = {
   primario: '#39FE90',
   /** Texto encima del verde. */
   sobrePrimario: '#10231A',
+  /**
+   * Verde 480 reforzado para trazos finos sobre blanco (barras y anillos de progreso). El verde 480
+   * sobre blanco tiene un contraste de 1,4:1 y al sol casi no se ve; este llega a 3,3:1.
+   */
+  progreso: '#16A35A',
   /** Verde oscuro para texto e iconos activos sobre fondo claro (el verde 480 con un 40 % de negro). */
   primarioTexto: '#178045',
   /** Verde muy suave: fondos de chips y de la sección activa. */
@@ -46,13 +51,14 @@ export const medidas = {
   toque: 48,
 };
 
+/** Estilos de texto. El `lineHeight` explícito mantiene el mismo ritmo en Android, iOS y web. */
 export const letra = {
-  tituloGrande: { fontSize: 34, fontWeight: '800', letterSpacing: -1 },
-  titulo: { fontSize: 22, fontWeight: '700', letterSpacing: -0.3 },
-  seccion: { fontSize: 18, fontWeight: '700', letterSpacing: -0.2 },
-  subtitulo: { fontSize: 17, fontWeight: '600' },
-  cuerpo: { fontSize: 15 },
-  pequena: { fontSize: 13 },
+  tituloGrande: { fontSize: 34, lineHeight: 40, fontWeight: '800', letterSpacing: -1 },
+  titulo: { fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: -0.3 },
+  seccion: { fontSize: 18, lineHeight: 24, fontWeight: '700', letterSpacing: -0.2 },
+  subtitulo: { fontSize: 17, lineHeight: 22, fontWeight: '600' },
+  cuerpo: { fontSize: 15, lineHeight: 21 },
+  pequena: { fontSize: 13, lineHeight: 18 },
 };
 
 /**

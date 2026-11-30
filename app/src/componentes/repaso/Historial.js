@@ -1,11 +1,28 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { findSegment } from '../../catalogo.js';
 import { irALeccion } from '../../navegacion.js';
 import { colores, letra, medidas, sombras } from '../../tema.js';
+import { vibrar } from '../../haptica.js';
 import { Icono } from '../Icono.js';
+import { animarLayout, NATIVO } from '../movimiento.js';
+import { BotonMinuto } from '../test/Piezas.js';
 import { fechaCorta, listaDeLecciones } from './util.js';
+
+/** Flecha que gira con suavidad al desplegar. */
+function Flecha({ abierta }) {
+  const giro = useRef(new Animated.Value(abierta ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.timing(giro, { toValue: abierta ? 1 : 0, duration: 220, useNativeDriver: NATIVO }).start();
+  }, [abierta, giro]);
+  const rotate = giro.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] });
+  return (
+    <Animated.View style={{ transform: [{ rotate }] }}>
+      <Icono nombre="chevDown" tamano={18} color={colores.textoTenue} grosor={2.2} />
+    </Animated.View>
+  );
+}
 
 /**
  * «Tests anteriores»: fecha, nota y las preguntas falladas con su «Ver MM:SS».
@@ -50,8 +67,12 @@ export function Historial({ intentos }) {
               accessibilityRole="button"
               accessibilityState={{ expanded: desplegado }}
               disabled={sinFallos}
-              onPress={() => setAbierto(desplegado ? null : intento.id)}
-              style={({ pressed }) => [estilos.fila, pressed && { opacity: 0.7 }]}
+              onPress={() => {
+                vibrar('seleccion');
+                animarLayout();
+                setAbierto(desplegado ? null : intento.id);
+              }}
+              style={({ pressed }) => [estilos.fila, pressed && { backgroundColor: 'rgba(17,17,20,0.03)' }]}
             >
               <View style={[estilos.notaCaja, sinFallos && estilos.notaCajaBien]}>
                 <Text style={[estilos.nota, sinFallos && estilos.notaBien]}>
@@ -64,27 +85,14 @@ export function Historial({ intentos }) {
                   {fechaCorta(intento.createdAt)} · {resumen}
                 </Text>
               </View>
-              {sinFallos ? null : (
-                <View style={desplegado && { transform: [{ rotate: '180deg' }] }}>
-                  <Icono nombre="chevDown" tamano={18} color={colores.textoTenue} grosor={2.2} />
-                </View>
-              )}
+              {sinFallos ? null : <Flecha abierta={desplegado} />}
             </Pressable>
             {desplegado ? (
               <View style={estilos.fallosLista}>
                 {intento.failed.map((fallo) => (
                   <View key={fallo.questionId} style={estilos.fallo}>
                     <Text style={estilos.falloTexto}>{fallo.prompt}</Text>
-                    {fallo.reviewLabel ? (
-                      <Pressable
-                        accessibilityRole="button"
-                        onPress={() => ver(fallo)}
-                        style={({ pressed }) => [estilos.enlace, pressed && { opacity: 0.75 }]}
-                      >
-                        <Icono nombre="play" tamano={12} color={colores.primario} />
-                        <Text style={estilos.enlaceTexto}>{fallo.reviewLabel}</Text>
-                      </Pressable>
-                    ) : null}
+                    {fallo.reviewLabel ? <BotonMinuto texto={fallo.reviewLabel} onPress={() => ver(fallo)} /> : null}
                   </View>
                 ))}
               </View>
@@ -132,14 +140,4 @@ const estilos = StyleSheet.create({
     padding: 10,
   },
   falloTexto: { flex: 1, fontSize: 14, color: colores.texto, lineHeight: 19 },
-  enlace: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    minHeight: 36,
-    paddingHorizontal: 11,
-    borderRadius: 18,
-    backgroundColor: colores.oscuro,
-  },
-  enlaceTexto: { fontSize: 13, fontWeight: '700', color: colores.primario, fontVariant: ['tabular-nums'] },
 });

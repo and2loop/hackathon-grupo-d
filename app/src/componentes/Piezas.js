@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colores, letra, medidas, sombras } from '../tema.js';
 import { Icono } from './Icono.js';
+import { Pulsable, useProporcionAnimada } from './movimiento.js';
 
 /**
  * Piezas visuales comunes del estilo «Agrupado»: tarjeta, título de sección, barra de progreso,
@@ -15,14 +16,9 @@ export function Tarjeta({ children, estilo, onPress, relleno = 16, etiqueta }) {
   const base = [estilos.tarjeta, sombras.tarjeta, { padding: relleno }, estilo];
   if (!onPress) return <View style={base}>{children}</View>;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={etiqueta}
-      onPress={onPress}
-      style={({ pressed }) => [base, pressed && { opacity: 0.85, transform: [{ scale: 0.985 }] }]}
-    >
+    <Pulsable accessibilityRole="button" accessibilityLabel={etiqueta} onPress={onPress} escala={0.98} style={base}>
       {children}
-    </Pressable>
+    </Pulsable>
   );
 }
 
@@ -44,11 +40,14 @@ export function Seccion({ titulo, accion, onAccion }) {
 }
 
 /**
- * Barra de progreso fina y redondeada.
+ * Barra de progreso fina y redondeada. El relleno crece con una animación corta.
+ * Sobre fondo claro usa el verde reforzado (`colores.progreso`), que se ve al sol.
  * @param {{valor: number, alto?: number, color?: string, fondo?: string}} props  `valor` de 0 a 1.
  */
-export function BarraProgreso({ valor, alto = 6, color = colores.primario, fondo = colores.linea }) {
+export function BarraProgreso({ valor, alto = 6, color = colores.progreso, fondo = colores.linea }) {
   const v = Math.max(0, Math.min(1, valor || 0));
+  const animado = useProporcionAnimada(v);
+  const ancho = animado.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
   return (
     <View
       style={[estilos.barra, { height: alto, borderRadius: alto, backgroundColor: fondo }]}
@@ -56,7 +55,7 @@ export function BarraProgreso({ valor, alto = 6, color = colores.primario, fondo
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 0, max: 100, now: Math.round(v * 100) }}
     >
-      <View style={{ width: `${v * 100}%`, height: '100%', borderRadius: alto, backgroundColor: color }} />
+      <Animated.View style={{ width: ancho, height: '100%', borderRadius: alto, backgroundColor: color }} />
     </View>
   );
 }
@@ -68,22 +67,23 @@ export function BarraProgreso({ valor, alto = 6, color = colores.primario, fondo
 export function Chip({ texto, activo = false, onPress, icono, desactivado = false }) {
   const color = activo ? '#FFFFFF' : colores.texto;
   return (
-    <Pressable
+    <Pulsable
       accessibilityRole={onPress ? 'checkbox' : undefined}
       accessibilityState={onPress ? { checked: activo, disabled: desactivado } : undefined}
       disabled={!onPress || desactivado}
       onPress={onPress}
-      hitSlop={4}
-      style={({ pressed }) => [
+      haptica="seleccion"
+      escala={0.94}
+      hitSlop={6}
+      style={[
         estilos.chip,
         activo ? estilos.chipActivo : estilos.chipInactivo,
-        pressed && { opacity: 0.75 },
         desactivado && { opacity: 0.4 },
       ]}
     >
       {icono ? <Icono nombre={icono} tamano={15} color={color} grosor={2.4} /> : null}
       <Text style={[estilos.chipTexto, { color }]}>{texto}</Text>
-    </Pressable>
+    </Pulsable>
   );
 }
 
@@ -137,9 +137,9 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    minHeight: 36,
-    paddingHorizontal: 14,
-    borderRadius: 18,
+    minHeight: 40,
+    paddingHorizontal: 15,
+    borderRadius: 20,
   },
   chipActivo: { backgroundColor: colores.texto },
   chipInactivo: { backgroundColor: colores.superficie, borderWidth: 1.5, borderColor: colores.linea },

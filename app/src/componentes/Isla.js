@@ -1,8 +1,10 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Animated, Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { vibrar } from '../haptica.js';
 import { colores, sombras } from '../tema.js';
 import { Icono } from './Icono.js';
+import { NATIVO } from './movimiento.js';
 
 /** Medidas de la isla: cada pestaña mide 68 × 52 y la isla tiene 6 de relleno. */
 const ANCHO_PESTANA = 68;
@@ -51,9 +53,23 @@ export function useTecladoAbierto() {
   return abierto;
 }
 
+/** Icono de una pestaña: crece un poco con un muelle cuando la pestaña pasa a estar activa. */
+function IconoPestana({ nombre, activa, color }) {
+  const escala = useRef(new Animated.Value(activa ? 1.08 : 1)).current;
+  useEffect(() => {
+    Animated.spring(escala, { toValue: activa ? 1.08 : 1, useNativeDriver: NATIVO, speed: 20, bounciness: 10 }).start();
+  }, [activa, escala]);
+  return (
+    <Animated.View style={{ transform: [{ scale: escala }] }}>
+      <Icono nombre={nombre} tamano={23} color={color} grosor={activa ? 2.2 : 1.9} />
+    </Animated.View>
+  );
+}
+
 /**
- * Barra inferior en forma de isla flotante (mockup «Agrupado»): cápsula blanca con sombra suave,
- * separada de los bordes, y una píldora verde que se desliza hasta la pestaña activa.
+ * Barra inferior en forma de isla flotante (mockup «Agrupado»): cápsula translúcida con sombra
+ * suave (en el navegador, efecto cristal), separada de los bordes, y una píldora verde que se
+ * desliza hasta la pestaña activa. Al cambiar de pestaña, vibra suave.
  * Se pasa a `<Tabs tabBar={…}>`.
  */
 export function IslaNavegacion({ state, descriptors, emitter, navigateToTab, navigation }) {
@@ -64,7 +80,7 @@ export function IslaNavegacion({ state, descriptors, emitter, navigateToTab, nav
   useEffect(() => {
     Animated.spring(posicion, {
       toValue: state.index,
-      useNativeDriver: Platform.OS !== 'web',
+      useNativeDriver: NATIVO,
       speed: 18,
       bounciness: 6,
     }).start();
@@ -93,6 +109,7 @@ export function IslaNavegacion({ state, descriptors, emitter, navigateToTab, nav
             const emisor = emitter ?? navigation;
             const evento = emisor?.emit?.({ type: 'tabPress', target: ruta.key, canPreventDefault: true });
             if (!activa && !evento?.defaultPrevented) {
+              vibrar('seleccion');
               if (navigateToTab) navigateToTab(ruta.key);
               else navigation?.navigate?.(ruta.name, ruta.params);
             }
@@ -107,7 +124,7 @@ export function IslaNavegacion({ state, descriptors, emitter, navigateToTab, nav
               onLongPress={() => (emitter ?? navigation)?.emit?.({ type: 'tabLongPress', target: ruta.key })}
               style={({ pressed }) => [estilos.pestana, pressed && !activa && { opacity: 0.6 }]}
             >
-              <Icono nombre={ICONOS[ruta.name] ?? 'circle'} tamano={23} color={color} grosor={activa ? 2.2 : 1.9} />
+              <IconoPestana nombre={ICONOS[ruta.name] ?? 'circle'} activa={activa} color={color} />
               <Text style={[estilos.etiqueta, { color }, activa && estilos.etiquetaActiva]}>{titulo}</Text>
             </Pressable>
           );
@@ -124,7 +141,12 @@ const estilos = StyleSheet.create({
     gap: HUECO,
     padding: RELLENO,
     borderRadius: ALTO_ISLA / 2,
-    backgroundColor: 'rgba(255,255,255,0.97)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.7)',
+    ...Platform.select({
+      web: { backgroundColor: 'rgba(255,255,255,0.72)', backdropFilter: 'blur(14px) saturate(180%)' },
+      default: { backgroundColor: 'rgba(255,255,255,0.92)' },
+    }),
   },
   pildora: {
     position: 'absolute',
