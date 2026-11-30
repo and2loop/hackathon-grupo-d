@@ -246,3 +246,15 @@ La interfaz Expo aún no estaba en el repositorio. **Resolución.** Se verificó
    **Resolución:** en Shorts, `fullSegment` vale `true` por defecto; el segundo exacto se pide a mano.
 3. La rama `Shorts` estaba por detrás de `main`.
    **Resolución:** se recreó desde `main` actualizado, como pide AGENTS.md.
+
+## Interfaz · Base de la app · 30/11/2026
+
+- Andrés, con Claude Code (Claude Opus 5.5), creó la base de la app en `app/`: Expo SDK 58, Expo Router, la barra inferior, la sesión, el montaje de todos los servicios y la pantalla de entrar. [Plan y reparto](agents/user-interface-instrucciones.md) · [README de la app](app/README.md)
+- Las pantallas se reparten en hilos que no se tocan entre ellos: Inicio y Cursos, Lección y Test, Shorts, Repaso y tutor, Perfil, y demo y presentación.
+- Se comprobó que la app empaqueta para Android y web (`npx expo export`). El montaje de los servicios se probó en Node contra la API real: registro, inscripción, ficha, test, shorts, tutor, Perfil, Repaso y analítica.
+- Se añadió `flake.nix` con Node 22, para no depender de instalaciones globales.
+
+### Problemas
+
+1. La app vive en `app/` y la lógica en `src/`, fuera del proyecto Expo. **Resolución.** `metro.config.js` vigila la raíz del repo y busca los paquetes en `app/node_modules`.
+2. El ejemplo de montaje de `api/README.md` usaba el tutor antes de crearlo. **Resolución.** `app/src/servicios.js` crea el tutor antes y se lo pasa a Perfil.
