@@ -17,7 +17,7 @@
 
 ## Decisiones de diseño
 
-- **Primero la lógica, la interfaz al final** ([AGENTS.md](../../AGENTS.md)): el deslizamiento es de la pantalla, que va en `User-interface`. Aquí queda el contrato que esa pantalla consume, documentado en el [README de Shorts](../../src/shorts/README.md).
+- **Primero la lógica, la interfaz al final** ([AGENTS.md](../AGENTS.md)): el deslizamiento es de la pantalla, que va en `User-interface`. Aquí queda el contrato que esa pantalla consume, documentado en el [README de Shorts](../src/shorts/README.md).
 - **Un servicio, dos feeds:** con `lessonId` da los clips de esa lección (`clipIndex`/`clipCount` para «Clip 2 de 5»); sin él, los 51 del curso. El `Feed` trae `shortId` e `index` del punto en el que va el alumno.
 - **Reanudar sin leer las 15 lecciones:** el feed de curso usa `courses.getResumeTarget(studentId, courseId, 'shorts')`, que ya devuelve el short guardado de la lección de reanudación.
 - **Guardar en cada deslizamiento:** `moveTo` delega en `courses.saveLessonPosition(..., { mode: 'shorts', segmentId })`, que es lo que ya Lección y Cursos esperan.

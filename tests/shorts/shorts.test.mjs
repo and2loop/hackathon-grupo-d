@@ -140,10 +140,13 @@ test('guardar el short en el que va el alumno y reanudar al recargar el feed', a
 test('el feed del curso reanuda en el short guardado de su lección', async () => {
   const { shorts } = await enrolled();
   const target = getShorts('2.1')[1];
-  await shorts.moveTo(studentId, { courseId, shortId: target.id });
+  const saved = await shorts.moveTo(studentId, { courseId, shortId: target.id });
 
   const feed = await shorts.loadFeed(studentId, { courseId });
   assert.equal(feed.shortId, target.id);
+  // moveTo devuelve la posición en el feed del curso, la misma que pinta la pantalla.
+  assert.equal(saved.index, feed.index);
+  assert.ok(saved.index > 1);
   assert.equal(feed.items[feed.index].lessonId, '2.1');
   assert.equal(feed.items[feed.index].clipIndex, 2);
 });

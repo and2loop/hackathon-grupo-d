@@ -1,10 +1,10 @@
 # Integración de Shorts · 480 Academy
 
-Shorts es el feed de clips de una lección (o de todo el curso) que se pasa **deslizando**: la app pinta una tarjeta por pantalla y, al arrastrar hacia arriba o hacia abajo, aparece la siguiente, como en TikTok. Este servicio resuelve el feed, el short en el que va el alumno y las acciones de cada clip. La pantalla se hace en la rama `User-interface` con este contrato. [Mockup Shorts 1 · Texto arriba](../mockups/README.md)
+Shorts es el feed de clips de una lección (o de todo el curso) que se pasa **deslizando**: la app pinta una tarjeta por pantalla y, al arrastrar hacia arriba o hacia abajo, aparece la siguiente, como en TikTok. Este servicio resuelve el feed, el short en el que va el alumno y las acciones de cada clip. La pantalla se hace en la rama `User-interface` con este contrato. [Mockup Shorts 1 · Texto arriba](../../docs/mockups/README.md)
 
 ## Crear el servicio
 
-Comparte la misma instancia de Cursos y el mismo `studentId` que Lección. [Montar los servicios](../recursos.md#montar-los-servicios)
+Comparte la misma instancia de Cursos y el mismo `studentId` que Lección. [Montar los servicios](../../docs/recursos.md#montar-los-servicios)
 
 ```js
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -39,7 +39,7 @@ El feed de lección exige inscripción (lo valida Cursos). El de curso es de sol
 
 ### Cómo se pasa deslizando
 
-- `FlatList` **vertical** con `pagingEnabled` y una tarjeta por pantalla; `initialScrollIndex={feed.index}` para abrir en el short guardado.
+- `FlatList` **vertical** con `pagingEnabled` y una tarjeta por pantalla; `initialScrollIndex={feed.index}` para abrir en el short guardado, junto con `getItemLayout` (cada tarjeta mide el alto de la pantalla): sin él, `FlatList` no sabe dónde está ese índice y no salta.
 - Al terminar el gesto (`onMomentumScrollEnd`), calcula el índice visible y llama a `moveTo` con `feed.items[índice].shortId`. Espera a que termine antes de pintar de nuevo.
 - `adjacentShort(feed, shortId, 1 | -1)` (importado del módulo, sin `await`) da el siguiente y el anterior (para botones o para saber cuándo termina: `null`).
 - En cada tarjeta: el vídeo de YouTube entre `start` y `end` (`initialPlayerParams={{ start, end, controls: false }}`), debajo `title` y `reason`, el contador `clipIndex`/`clipCount`, y los botones «Ver en el vídeo» y «Preguntar al tutor».

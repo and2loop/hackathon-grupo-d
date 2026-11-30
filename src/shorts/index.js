@@ -198,7 +198,11 @@ export function createShortsService({ courses, lesson }) {
       await courses.saveLessonPosition(studentId, courseId, match.lesson.id, {
         mode: 'shorts', segmentId: match.short.id,
       });
-      const items = feedItems(getShorts(match.lesson.id).map((short) => ({ ...short, lessonId: match.lesson.id })));
+      // El índice tiene que ser el del feed que tiene abierto la pantalla: el de la lección o el del curso.
+      const courseFeed = lessonId === undefined || lessonId === null;
+      const items = courseFeed
+        ? feedItems(getAllShorts())
+        : feedItems(getShorts(match.lesson.id).map((short) => ({ ...short, lessonId: match.lesson.id })));
       return items.find((item) => item.shortId === match.short.id) ?? feedItem(match.short, match.lesson.id, {
         index: 0, clipIndex: 1, clipCount: items.length,
       });
