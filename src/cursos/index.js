@@ -1,6 +1,7 @@
 import { course, findLesson, findModuleOfLesson, findShort, getNextLesson, getShorts } from '../data/catalog.js';
 
 export { createAsyncStorageProgressStore } from './storage.js';
+export { createHttpProgressStore } from './http-storage.js';
 
 /** @typedef {import('./storage.js').CourseProgress} CourseProgress */
 /** @typedef {import('./storage.js').LessonPosition} LessonPosition */
@@ -182,6 +183,8 @@ export function createCoursesService(store) {
   }
 
   return {
+    privacy: store.privacy,
+
     /** @param {string} studentId @param {string} courseId @returns {Promise<CourseSummary>} */
     async enrollCourse(studentId, courseId) {
       validateCourse(studentId, courseId);
@@ -270,19 +273,27 @@ export function createCoursesService(store) {
       return viewProgress(progress).summary;
     },
 
-    /** @param {string} studentId @param {string} courseId @param {string} lessonId */
-    async completeLesson(studentId, courseId, lessonId) {
+    /**
+     * @param {string} studentId
+     * @param {string} courseId
+     * @param {string} lessonId
+     * @param {() => Promise<void>} [onCompleted] Se ejecuta tras guardar una lección recién completada.
+     */
+    async completeLesson(studentId, courseId, lessonId, onCompleted) {
       validateCourse(studentId, courseId);
       requireLesson(lessonId);
+      let completedNow = false;
       const progress = await updateProgress(studentId, courseId, (current) => {
         if (!current) throw new CoursesError('NOT_ENROLLED');
-        if (current.completedLessonIds.includes(lessonId)) return current;
+        completedNow = !current.completedLessonIds.includes(lessonId);
+        if (!completedNow) return current;
         return {
           ...current,
           completedLessonIds: [...current.completedLessonIds, lessonId],
           resumeLessonId: current.resumeLessonId === lessonId ? null : current.resumeLessonId,
         };
       });
+      if (completedNow && onCompleted) await onCompleted();
       const { summary, completed } = viewProgress(progress);
       return { ...summary, nextLessonId: nextPendingLesson(lessonId, completed)?.id ?? null };
     },

@@ -5,6 +5,7 @@ export { CoursesError };
 export { secondsToMMSS } from '../data/catalog.js';
 
 /** @typedef {ReturnType<typeof import('../cursos/index.js').createCoursesService>} CoursesService */
+/** @typedef {Pick<ReturnType<typeof import('../analitica/index.js').createAnalyticsService>, 'track'>} Analytics */
 /** @typedef {import('../cursos/index.js').Checkpoint} Checkpoint */
 /** @typedef {import('../cursos/index.js').PlaybackMode} PlaybackMode */
 /** @typedef {import('../cursos/index.js').ResumeTarget} PlaybackTarget */
@@ -55,8 +56,9 @@ function requestedPlayback({ mode = 'video', positionSeconds, segmentId }) {
 /**
  * Resuelve las acciones de Lección con el catálogo y el progreso compartidos.
  * @param {Pick<CoursesService, 'getLessonTarget'|'saveLessonPosition'|'completeLesson'>} courses
+ * @param {{analytics?: Analytics}} [options]
  */
-export function createLessonService(courses) {
+export function createLessonService(courses, { analytics } = {}) {
   /** @param {string} studentId @param {LessonIds} ids @param {PlaybackMode|Checkpoint} [playback] */
   async function readLesson(studentId, { courseId, lessonId }, playback = 'video') {
     const state = await courses.getLessonTarget(studentId, courseId, lessonId, playback);
@@ -128,6 +130,7 @@ export function createLessonService(courses) {
       const { lesson } = await readLesson(studentId, ids);
       const match = findSegment(segmentId);
       if (match?.lesson.id !== lesson.id) throw new LessonError('REVIEW_SEGMENT_NOT_FOUND');
+      await analytics?.track({ tipo: 'repaso', lessonId: lesson.id, segmentId }).catch(() => {});
       return {
         courseId: ids.courseId,
         lessonId: ids.lessonId,
@@ -148,7 +151,7 @@ export function createLessonService(courses) {
       return { progress, test, canConfirm: !test.available };
     },
 
-    /** @param {string} studentId @param {LessonIds} ids @param {LessonConfirmation} confirmation */
+    /** @param {string} studentId @param {LessonIds & {entry?: TestEntry}} ids @param {LessonConfirmation} confirmation */
     async confirmAndContinue(studentId, ids, confirmation) {
       const { courseId, lessonId } = ids;
       const { lesson, target, status } = await readLesson(studentId, ids);
@@ -158,7 +161,10 @@ export function createLessonService(courses) {
         : confirmation === 'video_finished' && (videoFinished || status === 'completed');
       if (!confirmed) throw new LessonError('INVALID_CONFIRMATION');
 
-      const progress = await courses.completeLesson(studentId, courseId, lessonId);
+      const registrarSalto = analytics && confirmation === 'test_passed' && ids.entry === 'before_video' && !videoFinished
+        ? () => analytics.track({ tipo: 'leccion_saltada', lessonId }).catch(() => {})
+        : undefined;
+      const progress = await courses.completeLesson(studentId, courseId, lessonId, registrarSalto);
       const nextTarget = progress.nextLessonId === null ? null : { courseId, lessonId: progress.nextLessonId };
       return { ...progress, nextTarget };
     },

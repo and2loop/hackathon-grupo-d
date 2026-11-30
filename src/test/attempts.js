@@ -1,3 +1,5 @@
+import { academyApiPrivacy } from '../almacenamiento/privacy.js';
+
 /** @typedef {{questionId: string, chosen: number}} AttemptAnswer */
 /** @typedef {import('../leccion/index.js').TestEntry} TestEntry */
 /** @typedef {{kind: 'lesson'|'review', lessonId: string|null, entry: TestEntry|null, answers: AttemptAnswer[]}} AttemptSubmission */
@@ -27,6 +29,8 @@ function readResponse({ status, body }) {
  */
 export function createHttpAttempts(send) {
   return {
+    privacy: academyApiPrivacy,
+
     /** @param {string} studentId @returns {Promise<Attempt[]>} */
     async listAttempts(studentId) {
       const response = await send(studentId, { method: 'GET', path: '/intentos' });

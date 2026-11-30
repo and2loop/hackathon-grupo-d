@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="referrer" content="no-referrer">
+  <title>Panel de tutores · 480 Academy</title>
+  <link rel="stylesheet" href="/panel/estilos.css">
+  <script type="module" src="/panel/actualizar.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="marca">480 Academy</p>
+      <h1>Panel de tutores</h1>
+      <p class="descripcion">Consulta qué partes del curso necesitan más refuerzo.</p>
+    </header>
+
+    <form id="filtros" aria-label="Periodo del panel">
+      <label for="desde">Desde (UTC)</label>
+      <input id="desde" type="date">
+      <button type="button" id="todo">Todo el periodo</button>
+      <p id="estado" role="status">Cargando recuentos…</p>
+    </form>
+
+    <p id="simulacion" class="simulacion" hidden></p>
+
+    <div class="rankings">
+      <section aria-labelledby="fallos-titulo">
+        <h2 id="fallos-titulo">Tramos más fallados</h2>
+        <p id="fallos-vacio" hidden>No hay tramos con al menos 5 fallos en este periodo.</p>
+        <ol id="fallos"></ol>
+        <details id="mas-fallos" hidden>
+          <summary>Ver más tramos</summary>
+          <ol start="6"></ol>
+        </details>
+      </section>
+      <section aria-labelledby="saltos-titulo">
+        <h2 id="saltos-titulo">Lecciones más saltadas</h2>
+        <p id="saltos-vacio" hidden>No hay lecciones con al menos 5 saltos en este periodo.</p>
+        <ol id="saltos"></ol>
+        <details id="mas-saltos" hidden>
+          <summary>Ver más lecciones</summary>
+          <ol start="6"></ol>
+        </details>
+      </section>
+    </div>
+    <section class="resumen" aria-labelledby="resumen-titulo">
+      <h2 id="resumen-titulo">Resumen semanal para tutores</h2>
+      <p id="resumen-periodo" class="resumen-periodo" hidden></p>
+      <p id="resumen-texto" class="resumen-texto" hidden></p>
+      <p id="resumen-vacio" hidden>No hay tramos con al menos 5 fallos en este periodo, así que no hay nada que resumir.</p>
+    </section>
+    <footer>Recuentos anónimos. Solo se muestran grupos con 5 eventos o más.</footer>
+  </main>
+</body>
+</html>

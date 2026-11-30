@@ -45,6 +45,8 @@ Pasa el mismo `studentId` opaco de la sesión a todas las operaciones. En la dem
 
 En «Mis datos y privacidad», lee las descripciones de los alcances disponibles y `preserved` para preparar la confirmación. Para la demo, confirma solo `['profile']`. Con borrado en Tutor, puedes confirmar `['tutor']` o `['profile', 'tutor']`. Cada resultado trae `scope`, `status` y `message`, más `code` cuando hay un error. `deleted` confirma un borrado, `empty` indica que ya estaba vacío y `unavailable` explica la capacidad ausente. El estado global es `success` cuando todos los alcances se borraron o ya estaban vacíos, `partial` cuando algunos se resolvieron, `error` cuando ninguno se resolvió y alguno falló, o `unavailable` cuando todos carecen de integración. Muestra los resultados por alcance. Para reintentar un resultado parcial, envía solo el alcance que falló. Después del borrado local, vuelve a consultar la cabecera y los ajustes visibles.
 
+El alcance `profile` borra el nombre visible local y la preferencia de avisos en el almacén conectado. Conserva el nombre de la cuenta, el progreso y los intentos. La ficha de Privacidad muestra AsyncStorage y el dispositivo con los almacenes locales, o SQLite y la API de 480 Academy con los almacenes HTTP.
+
 ### Estados de lectura
 
 | Estado | Aciertos | Certificados |
@@ -122,9 +124,11 @@ Inyéctalos junto a `courses` y `profileStore` cuando sus servicios estén dispo
 | `certificates` | `listIssuedCertificates(studentId)` devuelve certificados ya emitidos como `{ id, studentId, title, issuedAt? }`. Completar Java actualiza las métricas de Cursos. La lista de certificados depende del emisor. |
 | `tutor` | Admite `deleteHistory(studentId)` cuando hay historial y un borrado disponible. Debe ser idempotente y resolver `'deleted'` tras borrar o `'empty'` si ya estaba vacío. Si el método falta, Privacidad informa de que el borrado no está disponible. |
 
-La demo funciona con Cursos, el catálogo empaquetado y AsyncStorage. Usa las API inyectadas como punto de entrada para futuros servicios. La plataforma de 480 carece de API pública y las 15 lecciones del catálogo actual tienen el banco vacío. La consulta de Perfil y sus ajustes locales funcionan sin vídeos, transcripciones ni inferencia. El coste adicional de inferencia es **0 € por alumno y mes**. [Preparación y coste de producción](../../SPEC.md#9-coste)
+Con una cuenta de la API, monta `createHttpProfileStore(enviar)` y comparte con Test el mismo `createHttpAttempts(enviar)` como proveedor `assessments`. Usa el `nombre` de la sesión como `displayName` en `identity`. Los almacenes pueden declarar su propiedad opcional `privacy`, con la misma forma que los proveedores. Cursos traslada la información de su almacén a Perfil. [Montaje con sesión HTTP](../../api/README.md#conectar-los-almacenes-a-la-sesión)
 
-El adaptador de Perfil usa `getItem`, `setItem` y `removeItem` sobre una clave versionada por alumno. Las ediciones y borrados del mismo alumno se ejecutan en orden sobre el mismo backend. Solo la ausencia de un registro devuelve los valores iniciales. El borrado de Perfil usa su propia clave. El ID, nombre, correo, ajustes, progreso y respuestas quedan fuera de los registros de diagnóstico y de las peticiones a reproducción o IA que pudiera iniciar Perfil.
+La consulta de Perfil usa Cursos, el catálogo empaquetado y los almacenes conectados. El coste adicional de inferencia es **0 € por alumno y mes**. [Preparación y coste de producción](../../SPEC.md#9-coste)
+
+El adaptador de AsyncStorage usa `getItem`, `setItem` y `removeItem` sobre una clave versionada por alumno. Las ediciones y borrados del mismo alumno se ejecutan en orden sobre el mismo almacén. Solo la ausencia de un registro devuelve los valores iniciales. El borrado de Perfil usa su propio registro. El ID, nombre, ajustes, progreso y respuestas quedan fuera de los registros de diagnóstico y de las peticiones a reproducción o IA que pudiera iniciar Perfil.
 
 ## Verificación y demo de cinco minutos
 

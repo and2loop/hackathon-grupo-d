@@ -51,4 +51,4 @@ La selección, el barajado y la explicación usan el catálogo empaquetado. Al t
 node --import ./tests/cursos/catalog-loader.mjs --test tests/*/*.test.mjs
 ```
 
-Las pruebas usan el banco de la `1.2`, Lección y Perfil reales y un transporte en memoria que devuelve el estado y el cuerpo HTTP. La comprobación por red queda pendiente de las rutas de intentos del servidor de Cuentas.
+Las pruebas usan el banco de la `1.2`, Lección y Perfil. La suite de Cuentas ejecuta el flujo de Test contra las rutas del servidor con SQLite temporal, incluidos el aprobado, el suspenso y el reintento de confirmación de progreso. [Comprobación por HTTP local y demo](../../api/README.md#comprobaciones-de-node-y-expo-go)

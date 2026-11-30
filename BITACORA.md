@@ -136,6 +136,101 @@
 
 El GET 200 devolvía el objeto `{ status, body, etag }` donde Test esperaba una lista. También fallaban el guardado y la consulta de aciertos. **Resolución.** El adaptador devuelve el cuerpo de las respuestas 2xx y conserva el código y el mensaje cuando la API responde con un error. La reproducción ahora devuelve `[]`.
 
+## Test · Verificación con SQLite · 29/11/2026
+
+- Sebastián, con GPT-6 en Codex Desktop, actualizó la rama de Test con la API de Cuentas integrada en `main`.
+- Se comprobó el recorrido después del vídeo con el catálogo real. El fallo abrió su tramo, se conservó la respuesta al volver y el aprobado con 7/8 llevó a la lección 2.1.
+- Pasaron 61 pruebas de Node. En ese recorrido, SQLite guardó ocho respuestas y un fallo anónimo, y Perfil mostró un 88 % de aciertos.
+
+### Problemas
+
+La prueba de integración cubría la entrada antes del vídeo. **Resolución.** Se añadió el recorrido desde el fin del vídeo hasta Perfil y el recuento por tramo.
+
+## Cuentas · 29/11/2026
+
+- Sebastián trabajó con Codex Desktop (GPT-6) para implementar los dos primeros criterios de la issue #1. El plan de GPT-6.2 Astra con esfuerzo alto se conserva en el repositorio. [Plan de Cuentas](agents/cuentas-instrucciones.md)
+- La API guarda las cuentas en SQLite, deriva la contraseña con una sal por cuenta y reconoce al alumno por el token. Cursos, Inicio, Lección y Perfil comparten el progreso y los ajustes mediante los almacenes HTTP. El borrado de ajustes conserva la cuenta y los marcadores.
+- Dos clientes independientes recuperaron la lección `1.1` en el segundo `42.5` y el short guardado, incluso tras reabrir SQLite. Se comprobaron el aislamiento entre alumnos, el borrado repetido y los cambios concurrentes con versiones HTTP.
+- Pasaron 43 pruebas con Node 22.23.1 y la red aislada. También se comprobó el arranque y el registro por HTTP local. La prueba en teléfonos queda con la integración de interfaz. [Comandos y contrato](api/README.md)
+
+### Problemas
+
+El banco y `findQuestion` seguían fuera de `main` tras actualizar las referencias. **Resolución.** Se verificaron primero registro, progreso y perfil. Los intentos, los recuentos de fallos y las cuentas de demo quedan pendientes de la integración del banco. [PR #24](https://github.com/and2loop/hackathon-grupo-d/pull/24)
+
+## Cuentas · Intentos y demo · 29/11/2026
+
+- Sebastián continuó el PR #26 con GPT-6 en Codex Desktop, a partir del plan de GPT-6.2 Astra con esfuerzo alto. Integró el banco de preguntas y el servicio de Test de `main`. [Plan y verificación previa](agents/cuentas-instrucciones.md)
+- Perfil muestra dónde se guardan los ajustes y el progreso según el almacén conectado. La API corrige y guarda los intentos y suma los fallos por tramo y día en una tabla aparte.
+- Pasaron 60 de 60 pruebas con Node 22.23.1 y la red aislada. Por HTTP local, un test de la `1.2` con 6/8 avanzó a la `2.1`. Una segunda sesión leyó el intento y Perfil mostró 75 %. La actualización de una base anterior conservó la cuenta, los ajustes y el progreso.
+- La cuenta con avance retomó la `3.2` en 118 s después de mover el marcador desde 96 s, repetir la preparación y reiniciar la API. Conservó el intento de 5/8 y tres fallos. La cuenta nueva siguió sin cursos, continuación ni intentos. Pendiente en teléfonos con la integración de interfaz.
+- Las operaciones de la API y la preparación de la demo tienen un coste de inferencia de 0 €. [Arranque y cuentas de demo](api/README.md)
+
+### Problemas
+
+1. La fusión tenía conflictos en la bitácora y el índice de recursos. **Resolución.** Se conservaron las entradas de Cuentas y Test y se reunieron los contratos de ambos.
+2. Privacidad indicaba AsyncStorage con el montaje HTTP. **Resolución.** Los almacenes proporcionan los datos de almacenamiento y destinatarios. La prueba de Perfil cubre los dos montajes.
+3. Una interrupción al preparar una cuenta podía dejar una preparación a medias. **Resolución.** Se guardan juntos la cuenta, su marca de demo y sus datos iniciales. Si falla una escritura, se revierte esa cuenta completa y el comando se puede repetir.
+
+## Estadísticas · 30/11/2026
+
+- Con GPT-6 en Codex se implementaron la cola de eventos, las tres rutas y el panel de tutores de la issue #19. [Plan de trabajo](agents/estadisticas-instrucciones.md)
+- El panel muestra los tramos, el minuto y las lecciones más saltadas. Oculta los grupos con menos de cinco eventos. La demo carga por comando los recuentos de 1.200 alumnos simulados. [Instrucciones](api/README.md#estadísticas-y-panel-de-tutores)
+- Pasaron 65 pruebas con Node y la red aislada. Una petición HTTP con un test de la lección 3.2 elevó de 157 a 158 los fallos del tramo «Qué es una estructura de control» a 00:21. El panel se actualizó sin recargar la página y se comprobó en el navegador a tamaño móvil.
+- La analítica consume 0 € de inferencia por alumno y mes.
+
+### Problemas
+
+La interfaz Expo aún no estaba en el repositorio. **Resolución.** Se verificó la demo por HTTP y en un navegador a tamaño móvil, según el acuerdo de alcance. La comprobación física queda para la integración de la app.
+
+## Resumen semanal · 30/11/2026
+
+- Con MiMo v2.6 Flash en OpenCode se implementó el resumen semanal para tutores de la issue #20, sobre la rama `Estadisticas`. `GET /resumen` reutiliza los recuentos existentes, toma los 3 tramos más fallados y devuelve el texto del modelo con su título, su minuto y su resumen. [Plan de trabajo](agents/resumen-instrucciones.md) · [Contrato](api/README.md#resumen-semanal-para-tutores)
+- Al modelo solo llegan el periodo y, por tramo, título de la lección, título del tramo, minuto, recuento y resumen del catálogo: ni `studentId`, ni nombre, ni usuario (SPEC §7). El modelo de demo es extractivo, cuesta 0 € y pega el resumen del tramo literal, así que no inventa causas. El modelo real sigue por definir.
+- El panel pinta el resumen con su periodo al cargar y al cambiar de fecha; el sondeo de dos segundos solo refresca los recuentos. El texto se guarda en memoria por periodo y recuento para no repetir llamadas al modelo.
+- Pasaron 73 pruebas con Node y la red aislada (65 de Estadísticas más 8 nuevas). Se comprobó por HTTP local el texto con los tres tramos, el `503` sin modelo y el `403` desde fuera del ordenador de la demo.
+
+### Problemas
+
+1. La issue #20 depende del #19, que sigue sin fusionar (PR #29). **Resolución.** Se creó `Resumen-semanal` desde `origin/Estadisticas` y el PR apunta a esa rama, para revisar cada issue por separado y fusionar en orden.
+2. `createApiServer(db)` no admitía opciones y las pruebas compartidas creaban el servidor sin poder inyectar el modelo. **Resolución.** `conServidor(t, opciones)` se las pasa al servidor y `reopen()` las conserva. Las pruebas existentes siguen igual.
+3. En la prueba de la caché, repetir el mismo recuento chocaba con la clave única de la tabla. **Resolución.** El ayudante de pruebas suma 1 cuando la fila ya existe, como haría un evento nuevo.
+4. No estaba decidido cada cuánto se pedía el resumen, y cada consulta puede costar inferencia. **Resolución.** Se pide una vez al cargar y al cambiar de periodo, no en el sondeo de dos segundos.
+
+## Tutor digital · 30/11/2026
+
+- Pedro, con la ayuda de un agente de IA (MiMo en OpenCode), implementó el tutor digital de la [Issue #7](https://github.com/and2loop/hackathon-grupo-d/issues/7) en la rama `Repaso-tutor`. [Plan](agents/tutor-instrucciones.md) · [Contrato](src/tutor/README.md)
+- `POST /tutor` en la API: valida la pregunta, borra emails, teléfonos y DNI, añade el texto de la lección y llama al modelo con un límite de 20 mensajes por alumno y día. El modelo está por definir, así que la API lleva uno de demostración inyectable (`createApiServer(db, { modelo })`): extractivo, responde con el tramo que encaja y cita «Ver MM:SS». Cuesta 0 € y no necesita claves.
+- En la app, `src/tutor` guarda la conversación en el móvil (`createAsyncStorageConversationStore`), envía la pregunta con los últimos 4 mensajes y ofrece `deleteHistory`, que Perfil ya conecta en «Mis datos y privacidad». La API no guarda el texto del chat, solo el contador del día.
+- Se comprobaron 74 pruebas sin red: 60 de la suite general y 14 nuevas del tutor con su propio cargador (cita al minuto, nada de datos personales hacia el modelo, límite, lecciones y campos inválidos, historial y borrado).
+- Queda la pantalla del chat en `User-interface` (mockup Repaso tutor 3) y probarla en Expo Go.
+
+### Problemas
+
+1. `loadTranscript` fallaba en Node con `require is not defined`: el catálogo carga las transcripciones con `require`, que Metro sí tiene pero Node no en un módulo ES.
+   **Resolución:** el cargador de `tests/tutor` inyecta `createRequire` en el catálogo; documentado en Errores aprendidos.
+2. El tutor citaba tramos para preguntas fuera de tema («¿Quién ganó el partido ayer?»).
+   **Resolución:** la lista de palabras vacías estaba escrita con tildes que la normalización ya había quitado; ahora exige además que la pregunta toque el título o el resumen de algún tramo.
+3. La limpieza de teléfonos no borraba nada: la expresión exigía prefijo 6–9 en los dos grupos de tres cifras.
+   **Resolución:** solo el primer grupo lleva prefijo; la prueba cubre «612 345 678».
+4. La rama remota `Repaso-tutor` estaba por detrás de `main`.
+   **Resolución:** se creó la rama local desde `origin/Cuentas` ya fusionado en `main` (PR #26), que es lo que pide la issue.
+
+## Repaso-tests · 30/11/2026
+
+- Pedro, con MiMo en OpenCode, implementó el generador de tests de repaso de la Issue #18 siguiendo el plan de [instrucciones](agents/repaso-tests-instrucciones.md). [Contrato de Repaso](src/repaso/README.md) · [PR #31](https://github.com/and2loop/hackathon-grupo-d/pull/31)
+- `createRepasoService({ attempts, random })` ofrece el listado de lecciones con banco, el generador (primero los fallos, del más reciente al más antiguo), la corrección con «Ver MM:SS», el destino del vídeo, el guardado con `kind: 'review'` y el historial con nota. Usa el mismo transporte de intentos que Test y Perfil; sin IA en tiempo real (0 €) y sin tocar el progreso.
+- Pasaron 70 pruebas de Node con la red aislada: las 60 de `main` más las 10 nuevas de `tests/repaso`, que incluyen una contra la API real de Cuentas.
+- Pendiente: la pantalla del generador en `User-interface`.
+
+### Problemas
+
+1. `history` devolvía todas las respuestas como falladas al filtrar mal el array.
+   **Resolución:** filtrar con `correct === false` antes de montar `failed`; una prueba de integración lo dejó en evidencia.
+2. En `lessonIds` se coló el `.filter` dentro de `new Set(...)`, que no tiene `filter`.
+   **Resolución:** cerrar el `Set` primero y filtrar después el array de ids.
+3. El helper de respuestas usaba un `studentId` fijo y la prueba contra la API real fallaba con la sesión del registro.
+   **Resolución:** el helper recibe el alumno como parámetro opcional.
+
 ## Shorts · 29/11/2026
 
 - Pedro, con la ayuda de un agente de IA (MiMo en OpenCode), creó el servicio del feed de Shorts en la rama `Shorts` para la [Issue #4](https://github.com/and2loop/hackathon-grupo-d/issues/4). [Plan](agents/shorts-instrucciones.md) · [Contrato](src/shorts/README.md)
