@@ -11,3 +11,8 @@
 1. Reproducir en el PR #24 el GET 200 con `body: []`. La lista que recibe Test debe ser `[]`.
 2. Leer el estado y extraer `body` dentro de `createHttpAttempts`. Conservar el código y el mensaje de error de la API. El adaptador debe funcionar en la rama de Test.
 3. Compartir el adaptador con Perfil y simular respuestas HTTP 200, 201 y 401. Verificar la suite de Test y repetirla en una copia temporal junto a Cuentas.
+
+## Completar la integración del issue #5
+
+1. Actualizar `Test-de-la-lección` con `main`, que ya contiene la API de intentos y su recuento anónimo.
+2. Verificar con los servicios y SQLite el flujo desde el fin del vídeo, la consulta del tramo, la recuperación del intento y su guardado y lectura desde Perfil.

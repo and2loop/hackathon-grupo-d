@@ -136,6 +136,16 @@
 
 El GET 200 devolvía el objeto `{ status, body, etag }` donde Test esperaba una lista. También fallaban el guardado y la consulta de aciertos. **Resolución.** El adaptador devuelve el cuerpo de las respuestas 2xx y conserva el código y el mensaje cuando la API responde con un error. La reproducción ahora devuelve `[]`.
 
+## Test · Verificación con SQLite · 29/11/2026
+
+- Sebastián, con GPT-6 en Codex Desktop, actualizó la rama de Test con la API de Cuentas integrada en `main`.
+- Se comprobó el recorrido después del vídeo con el catálogo real. El fallo abrió su tramo, se conservó la respuesta al volver y el aprobado con 7/8 llevó a la lección 2.1.
+- Pasaron 61 pruebas de Node. En ese recorrido, SQLite guardó ocho respuestas y un fallo anónimo, y Perfil mostró un 88 % de aciertos.
+
+### Problemas
+
+La prueba de integración cubría la entrada antes del vídeo. **Resolución.** Se añadió el recorrido desde el fin del vídeo hasta Perfil y el recuento por tramo.
+
 ## Cuentas · 29/11/2026
 
 - Sebastián trabajó con Codex Desktop (GPT-6) para implementar los dos primeros criterios de la issue #1. El plan de GPT-6.2 Astra con esfuerzo alto se conserva en el repositorio. [Plan de Cuentas](agents/cuentas-instrucciones.md)
