@@ -12,7 +12,7 @@
 | `src/test` | Test de la lección, corrección y guardado del intento | [src/test/README.md](../src/test/README.md) | `tests/test` |
 | `src/perfil` | Pantalla Perfil: métricas, privacidad y borrado, avisos y nombre | [src/perfil/README.md](../src/perfil/README.md) | `tests/perfil` |
 | `src/analitica` | Cola anónima persistente, envío en lote y reintentos | [src/analitica/README.md](../src/analitica/README.md) | `tests/analitica` |
-| `api/` | Cuentas, progreso, intentos y estadísticas de tutores en SQLite | [api/README.md](../api/README.md) | `tests/cuentas` y `tests/analitica` |
+| `api/` | Cuentas, progreso, intentos, estadísticas y resumen semanal de tutores en SQLite | [api/README.md](../api/README.md) | `tests/cuentas`, `tests/analitica` y `tests/resumen` |
 
 ## Montar los servicios
 
@@ -159,13 +159,14 @@ Servidor Node con SQLite. El servidor identifica al alumno por el token de sesi�
 | `abrirBaseDeDatos(ruta)` | Conexión SQLite con el esquema de Cuentas y Estadísticas |
 | `abrirBaseDeDatosApi()` | Conexión al fichero de `API_DATABASE` o a `api/datos/academia.sqlite` |
 | `enTransaccion(db, ejecutar)` | Resultado de una operación síncrona en una transacción SQLite |
-| `createApiServer(db)` | Servidor HTTP de la API |
+| `createApiServer(db, { modeloResumen }?)` | Servidor HTTP de la API. `modeloResumen` es el modelo del resumen semanal; sin él usa el de demo |
 | `createAccountsService(db)` | Operaciones internas `register`, `login` y `authenticate`. La demo comparte `createAccount` y `verifyCredentials`, que operan sin abrir sesión |
 | `createStudentStorage(db)` | Lectura y escritura de progreso y ajustes, y borrado de ajustes |
 | `createAttemptsService(db)` | `saveAttempt(studentId, datos)` corrige, guarda y suma los fallos. `listAttempts(studentId, lessonId?)` lee el historial de ese alumno |
 | `prepararCuentasDemo(db, credenciales)` | Crea los estados iniciales de las dos cuentas y conserva el avance cuando se repite. Se usa desde `node api/preparar-demo.mjs` |
 | `createStatisticsService(db)` | `guardarEventos(lote, idDeLote?)` valida y suma en SQLite. `consultar(desde?)` devuelve los dos rankings |
 | `prepararEstadisticasDemo(db, hoy?)` | Carga una sola vez los recuentos de 1.200 alumnos simulados. Se usa desde `node api/preparar-estadisticas-demo.mjs` |
+| `createSummaryService({ statistics, modelo })` | `generar(desde?)` → `{ periodo, tramos, texto }`. Toma los 3 tramos más fallados, añade el resumen del tramo y se lo pasa al modelo. Solo recuentos y datos del catálogo |
 | `etiqueta(datos)` | Versión de un registro para la cabecera HTTP `ETag` |
 | `createHttpRecords(enviar)` | Operaciones comunes de los almacenes HTTP con escrituras en cola por alumno y ruta |
 
@@ -186,6 +187,7 @@ Servidor Node con SQLite. El servidor identifica al alumno por el token de sesi�
 | --- | --- | --- |
 | `POST /eventos` | Hasta 50 eventos anónimos y UUID opcional de lote | `{ guardados }`. La API añade el día UTC y suma en SQLite |
 | `GET /estadisticas` | `?desde=AAAA-MM-DD` opcional y acceso local | Tramos más fallados con título y minuto, lecciones más saltadas y marca de simulación. Solo incluye grupos con al menos 5 eventos |
+| `GET /resumen` | `?desde=AAAA-MM-DD` opcional y acceso local | `{ periodo, tramos, texto }`: los 3 tramos más fallados y el texto del modelo. Sin `desde`, los últimos 7 días. Con modelo de demo cuesta 0 € |
 | `GET /panel` | Acceso local | Página web de tutores. Consulta `/estadisticas` cada dos segundos |
 
 La ruta pendiente `POST /tutor` recibirá `{ lessonId, mensajes }` (los 4 últimos, sin datos del alumno) y devolverá `{ respuesta, tramos }`, con los `segmentId` citados para pintar «Ver MM:SS».

@@ -17,6 +17,8 @@ const errores = {
   STALE_RECORD: [412, 'El registro cambió desde la última lectura.'],
   BODY_TOO_LARGE: [413, 'La solicitud supera el tamaño permitido.'],
   INTERNAL_ERROR: [500, 'No se ha podido completar la solicitud.'],
+  MODEL_ERROR: [500, 'El modelo no ha podido responder. Inténtalo de nuevo.'],
+  MODEL_NOT_DEFINED: [503, 'El modelo de IA no está configurado en la API.'],
 };
 
 export class ApiError extends Error {

@@ -4,6 +4,8 @@ import { createStudentStorage, etiqueta } from './almacenamiento.js';
 import { createAccountsService } from './cuentas.js';
 import { createAttemptsService } from './intentos.js';
 import { createStatisticsService } from './estadisticas.js';
+import { crearModeloResumenDemo } from './modelo-resumen-demo.js';
+import { createSummaryService } from './resumen.js';
 import { obtenerRecursoPanel, verificarAccesoLocal } from './panel.js';
 import { ApiError } from './errores.js';
 
@@ -52,12 +54,21 @@ function metodoNoAdmitido(response, allow) {
   throw new ApiError('METHOD_NOT_ALLOWED');
 }
 
-/** @param {import('node:sqlite').DatabaseSync} db */
-export function createApiServer(db) {
+/**
+ * @param {import('node:sqlite').DatabaseSync} db
+ * @param {{modeloResumen?: import('./resumen.js').ModeloResumen|null}} [opciones] `modeloResumen`
+ *   por defecto es el de demo (extractivo, 0 €). Pasa `null` para dejar `GET /resumen` sin modelo
+ *   (`503 MODEL_NOT_DEFINED`) o el modelo real de IA local cuando exista.
+ */
+export function createApiServer(db, { modeloResumen } = {}) {
   const accounts = createAccountsService(db);
   const storage = createStudentStorage(db);
   const attempts = createAttemptsService(db);
   const statistics = createStatisticsService(db);
+  const summary = createSummaryService({
+    statistics,
+    modelo: modeloResumen === undefined ? crearModeloResumenDemo() : modeloResumen,
+  });
 
   /**
    * @param {import('node:http').IncomingMessage} request
@@ -77,6 +88,12 @@ export function createApiServer(db) {
       verificarAccesoLocal(request);
       if (method !== 'GET') return metodoNoAdmitido(response, 'GET');
       return responder(response, 200, statistics.consultar(searchParams.get('desde')));
+    }
+
+    if (pathname === '/resumen') {
+      verificarAccesoLocal(request);
+      if (method !== 'GET') return metodoNoAdmitido(response, 'GET');
+      return responder(response, 200, await summary.generar(searchParams.get('desde')));
     }
 
     const recursoPanel = obtenerRecursoPanel(pathname);

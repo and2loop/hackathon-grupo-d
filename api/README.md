@@ -10,7 +10,7 @@ node api/start.mjs
 
 Por defecto escucha en `127.0.0.1:3000` y guarda los datos en `api/datos/academia.sqlite`. Para acceder desde un móvil en la misma red de demo, ejecuta `API_HOST=0.0.0.0 node api/start.mjs` y usa en la app la IP local del equipo que sirve la API. `API_PORT` y `API_DATABASE` permiten cambiar el puerto y el fichero. Para exponer la API fuera del equipo y de la red de demo, sirve las rutas bajo HTTPS.
 
-`createApiServer(db)` recibe la conexión abierta con `abrirBaseDeDatos(ruta)` y devuelve un servidor de Node. Quien lo crea conserva la responsabilidad de cerrar la conexión. El arranque de la API carga el catálogo mediante `api/catalog-loader.mjs`. El cargador añade el atributo JSON que necesita Node para el import generado para Metro.
+`createApiServer(db, { modeloResumen }?)` recibe la conexión abierta con `abrirBaseDeDatos(ruta)` y devuelve un servidor de Node. Quien lo crea conserva la responsabilidad de cerrar la conexión. El arranque de la API carga el catálogo mediante `api/catalog-loader.mjs`. El cargador añade el atributo JSON que necesita Node para el import generado para Metro.
 
 ## Rutas
 
@@ -29,6 +29,7 @@ Envía los cuerpos con `Content-Type: application/json`. Las rutas de progreso, 
 | `GET /intentos` | Filtro opcional `?lessonId=1.2` | `200` y la lista directa del alumno, o `[]`. Ordena por fecha descendente y, si coincide, devuelve primero el último guardado |
 | `POST /eventos` | Lote anónimo de hasta 50 eventos `[{ tipo, lessonId, segmentId?, questionId? }]`. Admite `Idempotency-Key` con un UUID v4 por lote. | `200` y `{ guardados }` con el tamaño del lote confirmado |
 | `GET /estadisticas` | Fecha inicial opcional `?desde=AAAA-MM-DD` en UTC. Acceso local. | `200` y `{ alumnosSimulados, tramosMasFallados, leccionesMasSaltadas }` |
+| `GET /resumen` | Fecha inicial opcional `?desde=AAAA-MM-DD` en UTC. Acceso local. | `200` y `{ periodo, tramos, texto }` con los 3 tramos más fallados y el texto del modelo. Sin tramos con 5 fallos, `texto: null` |
 | `GET /panel` | Acceso local | `200` y la página de los tutores |
 
 `GET` y `PUT` de progreso y perfil devuelven `ETag`. Para actualizar a partir de un registro leído, envía su `ETag` en `If-Match`. Si otro cliente lo modificó durante la operación, la API devuelve `412` y el almacén HTTP vuelve a leer y aplicar el cambio, hasta tres escrituras. La función de cambio debe ser síncrona y carecer de efectos externos. El servidor también acepta un `PUT` directo sin `If-Match` para sustituir el registro completo.
@@ -54,13 +55,15 @@ La API devuelve `{ code, message }`.
 | `INVALID_DATE` (400) | La fecha inicial falta en un filtro enviado o es inválida. |
 | `INVALID_CREDENTIALS` (401) | El usuario o la contraseña son incorrectos. |
 | `UNAUTHORIZED` (401) | Falta un token vigente. |
-| `PANEL_LOCAL_ONLY` (403) | La consulta de estadísticas o del panel llega desde fuera del ordenador de la API. |
+| `PANEL_LOCAL_ONLY` (403) | La consulta de estadísticas, de resumen o del panel llega desde fuera del ordenador de la API. |
 | `NOT_FOUND` (404), `COURSE_NOT_FOUND` (404) | Ruta o curso desconocido. |
 | `METHOD_NOT_ALLOWED` (405) | El método no está disponible para esa ruta. |
 | `USER_EXISTS` (409) | Ya existe una cuenta con ese usuario. |
 | `STALE_RECORD` (412) | El registro cambió desde la última lectura. |
 | `BODY_TOO_LARGE` (413) | El cuerpo supera 64 KiB. |
 | `INTERNAL_ERROR` (500) | La API no pudo completar la operación. |
+| `MODEL_ERROR` (500) | El modelo no ha podido responder o ha devuelto un texto vacío. |
+| `MODEL_NOT_DEFINED` (503) | La API no tiene modelo configurado para generar el resumen. |
 
 ## Conectar los almacenes a la sesión
 
@@ -134,9 +137,30 @@ API_HOST=0.0.0.0 node api/start.mjs
 
 Abre [el panel local](http://127.0.0.1:3000/panel) en el ordenador donde corre la API. El móvil puede usar la IP local del equipo para enviar intentos. En la lección `3.2`, falla solo la primera pregunta y termina el test. El contador de «Qué es una estructura de control» (`00:21`) sube en la siguiente consulta del panel, que se hace cada dos segundos. Las filas que incluyen recuentos simulados llevan una marca visible.
 
+## Resumen semanal para tutores
+
+`GET /resumen` explica en pocas frases dónde se atascan más los alumnos (SPEC §4 historia 8 y §7). Reutiliza `createStatisticsService(db)`, así que comparte umbral de cinco eventos, orden por frecuencia y fecha UTC con `/estadisticas`.
+
+```js
+import { createSummaryService } from './resumen.js';
+
+const resumen = createSummaryService({ statistics, modelo });
+await resumen.generar('2026-11-24'); // → { periodo, tramos, texto }
+```
+
+| Llamada | Devuelve |
+| --- | --- |
+| `generar(desde?)` | `{ periodo: { desde, hasta }, tramos, texto }`. `tramos` son los 3 primeros con `segmentId`, `lessonTitle`, `segmentTitle`, `minuto`, `cuenta` y `resumen` (el resumen del tramo del catálogo). `texto` es `null` si no hay tramos con 5 fallos |
+
+Sin `desde`, el periodo son los últimos 7 días en UTC. El texto se guarda en memoria por periodo y por recuento: el panel repite la consulta sin repetir llamadas al modelo, y un recuento nuevo genera un texto nuevo.
+
+**Qué recibe el modelo.** Solo el periodo y, por tramo, `lessonTitle`, `segmentTitle`, `minuto`, `cuenta` y `resumen`. No llegan `studentId`, nombre, usuario, token ni identificadores de alumno (SPEC §7: «solo recuentos, nada de alumnos»). El modelo debe citar tramo y minuto y no inventar causas que no estén en el tramo.
+
+**Cómo se comprueba.** Con el modelo de demo, que pega el `resumen` del tramo literal: `node --import ./tests/cursos/catalog-loader.mjs --test tests/resumen/resumen.test.mjs`. En el panel, abre [la sección de resumen](http://127.0.0.1:3000/panel) y comprueba que aparece el texto con su periodo al cargar y al cambiar de fecha. `createApiServer(db, { modeloResumen: null })` deja la ruta sin modelo (`503 MODEL_NOT_DEFINED`) y otro modelo con la misma firma sustituye al de demo cuando exista el real.
+
 ## Datos, privacidad y coste
 
-SQLite guarda un identificador opaco por cuenta, el usuario y el nombre visible. La contraseña se deriva con `scrypt` y una sal aleatoria por cuenta. La sesión dura siete días y SQLite conserva la huella del token. Borrar los ajustes de Perfil elimina el nombre visible local y la preferencia de avisos. Conserva el nombre de la cuenta, el progreso y los intentos. El historial privado guarda ids de pregunta, índices elegidos y corrección. Los enunciados, opciones y explicaciones siguen en el catálogo. La tabla `recuentos` guarda solo `dia`, `lessonId`, `segmentId`, `tipo` y `cuenta`. Estas operaciones tienen un coste de inferencia de 0 €.
+SQLite guarda un identificador opaco por cuenta, el usuario y el nombre visible. La contraseña se deriva con `scrypt` y una sal aleatoria por cuenta. La sesión dura siete días y SQLite conserva la huella del token. Borrar los ajustes de Perfil elimina el nombre visible local y la preferencia de avisos. Conserva el nombre de la cuenta, el progreso y los intentos. El historial privado guarda ids de pregunta, índices elegidos y corrección. Los enunciados, opciones y explicaciones siguen en el catálogo. La tabla `recuentos` guarda solo `dia`, `lessonId`, `segmentId`, `tipo` y `cuenta`. Estas operaciones tienen un coste de inferencia de 0 €. El resumen semanal también cuesta 0 € con el modelo de demo; el modelo real, como el del tutor, está por definir (SPEC §7).
 
 ## Preparar las cuentas de demo
 
