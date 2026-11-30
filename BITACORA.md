@@ -160,3 +160,22 @@ El banco y `findQuestion` seguían fuera de `main` tras actualizar las referenci
 1. La fusión tenía conflictos en la bitácora y el índice de recursos. **Resolución.** Se conservaron las entradas de Cuentas y Test y se reunieron los contratos de ambos.
 2. Privacidad indicaba AsyncStorage con el montaje HTTP. **Resolución.** Los almacenes proporcionan los datos de almacenamiento y destinatarios. La prueba de Perfil cubre los dos montajes.
 3. Una interrupción al preparar una cuenta podía dejar una preparación a medias. **Resolución.** Se guardan juntos la cuenta, su marca de demo y sus datos iniciales. Si falla una escritura, se revierte esa cuenta completa y el comando se puede repetir.
+
+## Tutor digital · 30/11/2026
+
+- Pedro, con la ayuda de un agente de IA (MiMo en OpenCode), implementó el tutor digital de la [Issue #7](https://github.com/and2loop/hackathon-grupo-d/issues/7) en la rama `Repaso-tutor`. [Plan](agents/tutor-instrucciones.md) · [Contrato](src/tutor/README.md)
+- `POST /tutor` en la API: valida la pregunta, borra emails, teléfonos y DNI, añade el texto de la lección y llama al modelo con un límite de 20 mensajes por alumno y día. El modelo está por definir, así que la API lleva uno de demostración inyectable (`createApiServer(db, { modelo })`): extractivo, responde con el tramo que encaja y cita «Ver MM:SS». Cuesta 0 € y no necesita claves.
+- En la app, `src/tutor` guarda la conversación en el móvil (`createAsyncStorageConversationStore`), envía la pregunta con los últimos 4 mensajes y ofrece `deleteHistory`, que Perfil ya conecta en «Mis datos y privacidad». La API no guarda el texto del chat, solo el contador del día.
+- Se comprobaron 74 pruebas sin red: 60 de la suite general y 14 nuevas del tutor con su propio cargador (cita al minuto, nada de datos personales hacia el modelo, límite, lecciones y campos inválidos, historial y borrado).
+- Queda la pantalla del chat en `User-interface` (mockup Repaso tutor 3) y probarla en Expo Go.
+
+### Problemas
+
+1. `loadTranscript` fallaba en Node con `require is not defined`: el catálogo carga las transcripciones con `require`, que Metro sí tiene pero Node no en un módulo ES.
+   **Resolución:** el cargador de `tests/tutor` inyecta `createRequire` en el catálogo; documentado en Errores aprendidos.
+2. El tutor citaba tramos para preguntas fuera de tema («¿Quién ganó el partido ayer?»).
+   **Resolución:** la lista de palabras vacías estaba escrita con tildes que la normalización ya había quitado; ahora exige además que la pregunta toque el título o el resumen de algún tramo.
+3. La limpieza de teléfonos no borraba nada: la expresión exigía prefijo 6–9 en los dos grupos de tres cifras.
+   **Resolución:** solo el primer grupo lleva prefijo; la prueba cubre «612 345 678».
+4. La rama remota `Repaso-tutor` estaba por detrás de `main`.
+   **Resolución:** se creó la rama local desde `origin/Cuentas` ya fusionado en `main` (PR #26), que es lo que pide la issue.

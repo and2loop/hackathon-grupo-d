@@ -98,7 +98,10 @@ Salen de lo que ya hay en `src/`. Síguelas para que todo encaje.
 ## Pruebas
 
 ```bash
-node --import ./tests/cursos/catalog-loader.mjs --test tests/*/*.test.mjs
+# La suite general (sin transcripciones):
+node --import ./tests/cursos/catalog-loader.mjs --test tests/{cursos,cuentas,data,inicio,leccion,perfil,test}/*.test.mjs
+# El tutor (carga transcripciones, así que usa su propio cargador):
+node --import ./tests/tutor/catalog-loader.mjs --test tests/tutor/*.test.mjs
 ```
 
 - Son pruebas de Node (`node:test`). En `main` pasan las 39; con el banco de preguntas (`tests/data`) son 43.
@@ -106,7 +109,7 @@ node --import ./tests/cursos/catalog-loader.mjs --test tests/*/*.test.mjs
   - deja a Node importar `manifest.json` como lo hace Metro;
   - **prohíbe cargar transcripciones**.
 
-  Si tu módulo las necesita (como el tutor), usa tu propio cargador. El banco de preguntas no las necesita: va en `manifest.json`.
+  Si tu módulo las necesita, usa tu propio cargador. El tutor ya tiene el suyo (`tests/tutor/catalog-loader.mjs`), que además da a `require` el significado de Metro, porque el catálogo carga las transcripciones con `require` y Node no lo trae en un módulo ES. El banco de preguntas no las necesita: va en `manifest.json`.
 - Las pruebas no deben depender de la red. Para comprobarlo, en Linux: `unshare --user --map-root-user --net <comando>`.
 - No digas que algo está "hecho" sin haber pasado las pruebas y, si toca pantalla, sin probarlo en el móvil.
 
@@ -158,7 +161,7 @@ Hasta ahora cada uno escribía a su manera; desde aquí, así:
 | Servicio del test | Falta | `Test-de-la-lección` |
 | Shorts (feed) | Datos listos; falta el servicio o la pantalla | `Shorts` |
 | Repaso: tests (sacados del banco, primero los fallos) | Falta | `Repaso-tests` |
-| Repaso: tutor digital (API Node; modelo por definir) | Falta | `Repaso-tutor` |
+| Repaso: tutor digital (`POST /tutor` con modelo de demo inyectable, historial en el móvil, límite diario y borrado desde Perfil; 14 pruebas) | Hecho (PR) | `Repaso-tutor` |
 | Estadísticas: `src/analitica`, `POST /eventos`, `GET /estadisticas`, panel de tutores y SQLite | Falta | `Estadisticas` |
 | Interfaz Expo (8 pantallas + barra inferior) | Falta; se hace la última | `User-interface` |
 | Presentación (2–3 diapositivas) | Se hace en la sesión 2 | — |
@@ -186,4 +189,6 @@ Si te equivocas en algo que otro agente podría repetir, añádelo aquí.
 - **Las ramas `Lección` y `Test-de-la-lección` llevan tilde:** en la terminal, ponlas entre comillas (`git switch "Lección"`).
 - **Si apilas ramas (Cursos → Inicio → Lección → Perfil), abre un PR por rama y fusiona en orden.** Si no, el trabajo se queda fuera de `main`.
 - **Con banco de preguntas, una lección solo se completa con `test_passed`.** `video_finished` lo rechaza (`INVALID_CONFIRMATION`); solo vale en la 1.1, que no tiene test. En las pruebas, usa el helper `confirmation(lessonId)`.
+- **El catálogo carga las transcripciones con `require`** (Metro lo tiene, Node no lo trae en un módulo ES): `loadTranscript` falla con `require is not defined` si usas el cargador de Cursos. El de `tests/tutor` inyecta `createRequire`; cópialo si tu módulo necesita transcripciones.
+- **Las stopwords con tilde no valen si ya normalizas el texto.** El primer modelo de demo tenía `qué` y `cómo` en su lista, pero como quitaba los acentos antes de comparar, esas palabras puntúaban y el tutor citaba tramos para preguntas fuera de tema. Guarda las listas en la misma forma que vayas a comparar.
 - **El test de la lección no es el banco entero:** son 8 preguntas, una variante de cada clave (`getTestSlots`). No muestres las 24–30 ni uses `questions.length` como número de preguntas del test.

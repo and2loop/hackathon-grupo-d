@@ -3,6 +3,8 @@ import { course } from '../src/data/catalog.js';
 import { createStudentStorage, etiqueta } from './almacenamiento.js';
 import { createAccountsService } from './cuentas.js';
 import { createAttemptsService } from './intentos.js';
+import { crearModeloDemo } from './modelo-demo.js';
+import { createTutorService } from './tutor.js';
 import { ApiError } from './errores.js';
 
 const limiteJson = 64 * 1024;
@@ -48,11 +50,17 @@ function metodoNoAdmitido(response, allow) {
   throw new ApiError('METHOD_NOT_ALLOWED');
 }
 
-/** @param {import('node:sqlite').DatabaseSync} db */
-export function createApiServer(db) {
+/**
+ * @param {import('node:sqlite').DatabaseSync} db
+ * @param {{modelo?: import('./tutor.js').ModeloTutor|null}} [opciones] `modelo` por defecto es el de
+ *   demo (extractivo, 0 €). Pasa `null` para dejar `POST /tutor` sin modelo (`503 MODEL_NOT_DEFINED`)
+ *   o el modelo real de IA local cuando exista.
+ */
+export function createApiServer(db, { modelo } = {}) {
   const accounts = createAccountsService(db);
   const storage = createStudentStorage(db);
   const attempts = createAttemptsService(db);
+  const tutor = createTutorService(db, modelo === undefined ? crearModeloDemo() : modelo);
 
   /**
    * @param {import('node:http').IncomingMessage} request
@@ -102,6 +110,13 @@ export function createApiServer(db) {
         return responder(response, 201, attempts.saveAttempt(studentId, datos));
       }
       return metodoNoAdmitido(response, 'GET, POST');
+    }
+
+    if (pathname === '/tutor') {
+      const studentId = accounts.authenticate(headers.authorization);
+      if (method !== 'POST') return metodoNoAdmitido(response, 'POST');
+      const datos = await leerJson(request);
+      return responder(response, 200, await tutor.ask(studentId, datos));
     }
 
     throw new ApiError('NOT_FOUND');
