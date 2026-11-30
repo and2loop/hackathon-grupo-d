@@ -148,6 +148,14 @@ export default function Shorts() {
     else router.replace('/');
   }, [router]);
 
+  const avanzarDesde = useCallback((indice) => {
+    if (!feed || !enFocoRef.current || activoRef.current !== indice) return;
+    const siguiente = indice + 1;
+    if (siguiente >= feed.items.length) return;
+    setActivo(siguiente);
+    lista.current?.scrollToIndex({ index: siguiente, animated: true });
+  }, [feed]);
+
   // --- Pintar ------------------------------------------------------------------------------
   const botonVolver = (
     <Pressable
@@ -199,6 +207,7 @@ export default function Shorts() {
             ocupado={ocupado?.shortId === item.shortId ? ocupado.accion : ocupado ? 'otro' : null}
             onVerVideo={() => verEnVideo(item)}
             onTutor={() => preguntarAlTutor(item)}
+            onSiguiente={() => avanzarDesde(index)}
           />
         )}
         extraData={`${activo}|${enFoco}|${ocupado?.shortId ?? ''}${ocupado?.accion ?? ''}|${tamano.alto}`}

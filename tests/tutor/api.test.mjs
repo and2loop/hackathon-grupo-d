@@ -44,6 +44,26 @@ test('fuera del temario no inventa: responde sin citar tramos', async (t) => {
   assert.equal(respuesta.status, 200);
   assert.deepEqual(respuesta.body.citations, []);
   assert.match(respuesta.body.answer, /No encuentro esa duda en el temario/);
+
+  // También tras una pregunta válida del temario: no hereda el tramo anterior.
+  const primera = await preguntar({ question: pregunta, lessonId });
+  const segunda = await preguntar({
+    question: '¿Quién ganó el mundial de fútbol?',
+    lessonId,
+    messages: [{ role: 'user', text: pregunta }, { role: 'assistant', text: primera.body.answer }],
+  });
+  assert.equal(segunda.status, 200);
+  assert.deepEqual(segunda.body.citations, []);
+  assert.match(segunda.body.answer, /No encuentro esa duda en el temario/);
+
+  // En cambio, un seguimiento corto sin términos nuevos sí aprovecha la pregunta anterior.
+  const seguimiento = await preguntar({
+    question: '¿Puedes repetirlo?',
+    lessonId,
+    messages: [{ role: 'user', text: pregunta }, { role: 'assistant', text: primera.body.answer }],
+  });
+  assert.equal(seguimiento.status, 200);
+  assert.ok(seguimiento.body.citations.length > 0);
 });
 
 test('al modelo no llegan datos del alumno: solo pregunta, mensajes y lección', async (t) => {

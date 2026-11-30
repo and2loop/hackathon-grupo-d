@@ -1,6 +1,6 @@
 # Tutor digital · 480 Academy
 
-El tutor digital es el **chat con IA** en el que el alumno pregunta dudas sobre la lección en la que está. Responde **solo sobre el temario** y enlaza al minuto del vídeo que lo explica («Ver 03:12»). La conversación **vive en el móvil**; las respuestas vienen de nuestra API (`POST /tutor`), que añade el texto de la lección y llama al modelo. [Mockup Repaso tutor 3 · Conversación](../mockups/README.md)
+El tutor digital es el **chat con IA** en el que el alumno pregunta dudas sobre la lección en la que está. Responde **solo sobre el temario** y enlaza al minuto del vídeo que lo explica («Ver 03:12»). La conversación **vive en el móvil**; las respuestas vienen de nuestra API (`POST /tutor`), que añade el texto de la lección y llama al modelo. [Mockup Repaso tutor 3 · Conversación](../../docs/mockups/README.md)
 
 ## Crear el servicio
 
@@ -8,13 +8,12 @@ El envío (`send`) es el mismo transporte autenticado que ya usan Cursos y Perfi
 
 ```js
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createHttpRecords } from './src/almacenamiento/http.js';
 import { createTutorService } from './src/tutor/index.js';
 import { createAsyncStorageConversationStore } from './src/tutor/storage.js';
 
 export const tutor = createTutorService({
   store: createAsyncStorageConversationStore(AsyncStorage),
-  send: createHttpRecords(enviar), // el transporte de la sesión activa
+  send: enviar, // transporte autenticado de la sesión activa (app/src/servicios.js)
 });
 ```
 
@@ -62,6 +61,6 @@ El tutor **sí** necesita las transcripciones (su modelo responde con el texto d
 node --import ./tests/tutor/catalog-loader.mjs --test tests/tutor/*.test.mjs
 ```
 
-Las 14 pruebas de `tests/tutor` comprueban, con la API real en memoria y sin red: que la respuesta cita un tramo existente de la lección con su «Ver MM:SS»; que al modelo no llega ni el email, ni el teléfono, ni el DNI, ni el `studentId`, ni el nombre; el límite diario (20 y 429 al 21.º, y por alumno); los errores de lección y campos inválidos; `modelo: null` y un modelo que falla; y en la app: el historial por alumno, los últimos 4 mensajes, el borrado desde Perfil y los códigos de error.
+Las 15 pruebas de `tests/tutor` comprueban, con la API real en memoria y sin red: que la respuesta cita un tramo existente de la lección con su «Ver MM:SS»; que al modelo no llega ni el email, ni el teléfono, ni el DNI, ni el `studentId`, ni el nombre; el límite diario (20 y 429 al 21.º, y por alumno); los errores de lección y campos inválidos; `modelo: null` y un modelo que falla; y en la app: el historial por alumno, los últimos 4 mensajes, el borrado desde Perfil y los códigos de error.
 
 Con la red aislada en Linux: `unshare --user --map-root-user --net <comando>`. En Expo Go: entra con una cuenta, abre Repaso → Tutor, pregunta algo de la lección («¿Qué es un algoritmo?») y comprueba que la respuesta trae su enlace al minuto; repite 20 veces para ver el aviso del límite, y borra el historial desde Perfil → Mis datos y privacidad.

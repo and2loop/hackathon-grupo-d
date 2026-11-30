@@ -113,7 +113,7 @@ node --import ./tests/tutor/catalog-loader.mjs --test tests/tutor/*.test.mjs
 
 - **Ojo:** no lances el tutor con el cargador de Cursos (`tests/*/*.test.mjs` lo incluye). Sus pruebas darán 7 fallos, y no es un error: necesitan las transcripciones, que ese cargador prohíbe. Lanza siempre los dos comandos.
 
-- Son pruebas de Node (`node:test`). Con el banco de preguntas, Estadísticas, el resumen semanal, el repaso, los shorts y CORS pasan 96 en la suite general y 15 en la del tutor.
+- Son pruebas de Node (`node:test`). Con el banco de preguntas, Estadísticas, el resumen semanal, el repaso, los shorts y CORS pasan 96 en la suite general y 18 en la del tutor.
 - El cargador `catalog-loader.mjs` hace dos cosas:
   - deja a Node importar `manifest.json` como lo hace Metro;
   - **prohíbe cargar transcripciones**.
@@ -161,7 +161,7 @@ Hasta ahora cada uno escribía a su manera; desde aquí, así:
 
 ## Estado a 30/11 y qué falta
 
-Toda la lógica y las 8 pantallas de la app Expo están en `main`, con 96 pruebas en la suite general y 15 en la del tutor. **Lo que falta es probar y ensayar la app en el móvil con Expo Go.**
+Toda la lógica y las 8 pantallas de la app Expo están en `main`, con 96 pruebas en la suite general y 18 en la del tutor. **Lo que falta es pulir la interfaz según los mockups y ensayar la demo en el móvil.**
 
 | Pieza | Estado | PR |
 | --- | --- | --- |

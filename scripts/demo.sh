@@ -167,6 +167,13 @@ fi
 
 # 6. API ---------------------------------------------------------------------------------------
 
+# Si existe una clave de DeepSeek fuera del repo y no viene por entorno, la cargamos sin mostrarla.
+clave_deepseek="${XDG_STATE_HOME:-$HOME/.local/state}/480-academy/deepseek.key"
+if [[ -z "${DEEPSEEK_API_KEY:-}" && -r "$clave_deepseek" ]]; then
+  DEEPSEEK_API_KEY="$(tr -d '\r\n' < "$clave_deepseek")"
+  export DEEPSEEK_API_KEY
+fi
+
 aviso "Arrancando la API (Ctrl+C para pararla)"
 export API_HOST=0.0.0.0
 exec node api/start.mjs
